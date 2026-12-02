@@ -37,7 +37,7 @@ on both the robot and the remote computer.
 | dome_pad | both | Yellow Pad gamepad: firmware, joy + teleop on the robot, rosbridge + button actions on the remote |
 | dome_semantic | both | Semantic map: confirmed object targets in the `map` frame |
 | dome_semantic_msgs | both | `SemanticTarget` / `SemanticTargetArray` messages |
-| dome_telemetry | robot | Battery telemetry from the INA219 UPS |
+| dome_telemetry | robot | Stack telemetry: battery node; planned shared library, sampler and `domelog` analyzer (then needed on both) |
 | dome_telemetry_msgs | both | `BatteryStats` / `OakStats` messages |
 | dome_vision | robot | OAK-D object detection and its ROS bridge |
 | dome_viz | remote | Read-only web view of the map as it is built |

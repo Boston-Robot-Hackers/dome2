@@ -3,6 +3,14 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-02: `make pull` prints `CLEAN`/`PULLED`/`FAIL` per package
+  instead of `ok` (chore).
+- 2026-11-23 to 2026-12-02: F10 per-entry launch args done.
+  - `LAUNCH_FILES` entries may carry fixed args, e.g.
+    `("dome_nav", "robot.launch.py", {"unit": "nav2"})`; placement rule in
+    `stack/launch_conventions.md`.
+  - TF10.6 verified: slam + Nav2 on the robot, explorer on the VM, each
+    started once.
 - 2026-11-19: F05 TF05.4 and F08.
   - **TF05.4:** `gendrv.launch.py` → `drivers.launch.py`; new `slam` (`sl`)
     and `semantic` (`se`) subsystems; `--sim_time` and `--map_name` reach the

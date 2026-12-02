@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_stack_ops.py — tests for the cross-package stack tool, git mocked
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-16
-# Updated: 2026-11-19
+# Updated: 2026-12-02
 # Open Source Under MIT license
 
 import subprocess
@@ -119,6 +119,19 @@ class TestSummaryLines:
         lines = summary_lines([PackageResult("dome_a", True, "")], "pull")
         assert len(lines) == 2
         assert lines[-1].startswith("pull")
+
+    @pytest.mark.parametrize(
+        ("operation", "is_ok", "detail", "label"),
+        [
+            ("pull", True, "Already up to date.", "CLEAN "),
+            ("pull", True, "Updating 1a2b..3c4d", "PULLED"),
+            ("pull", False, "fatal: x", "FAIL  "),
+            ("clone", True, "Cloning into 'dome_a'...", "ok    "),
+        ],
+    )
+    def test_line_label(self, operation, is_ok, detail, label):
+        lines = summary_lines([PackageResult("dome_a", is_ok, detail)], operation)
+        assert lines[0] == f"{label} dome_a: {detail}"
 
     def test_failures_are_named(self):
         results = [

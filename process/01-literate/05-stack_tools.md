@@ -130,9 +130,20 @@ counts = behind_ahead(package_dir)        # git rev-list --left-right --count @{
 - **Uncommitted files** are the lines of `git status --porcelain`, which is git's stable, script-friendly format.
 - **A repo with no upstream is a failure, not "clean".** There is nothing to compare against, and guessing a branch would hide that.
 
-### Its own output format
+### Output formats
 
-Every other operation prints `ok`/`FAIL` lines and a summary. `status` prints only one line per repo, the format the user asked for:
+`clone` and `pull` print one labelled line per package plus a summary line. `result_label` picks the label:
+
+- **`clone`** prints `ok` or `FAIL`.
+- **`pull`** prints `CLEAN` when git said `Already up to date.`, `PULLED` when commits came down, and `FAIL` otherwise, so a glance shows which repos actually changed.
+
+```
+CLEAN  dome_a: Already up to date.
+PULLED dome_b: Updating 1a2b..3c4d
+FAIL   dome_c: not checked out; run: make clone
+```
+
+`status` prints only one line per repo, the format the user asked for:
 
 ```
 DIRTY  dome2

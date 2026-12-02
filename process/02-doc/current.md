@@ -2,27 +2,16 @@
 
 ## Open
 
-### Pick up here (2026-11-23)
+### Pick up here (2026-12-02)
 
-**F10 per-entry launch args: code, tests and docs done; robot + VM run left.**
-Driven from dome_nav's F36 (launch units) session.
+**`make pull` labels each package `CLEAN`, `PULLED` or `FAIL`** (was `ok`).
+`CLEAN` = git said "Already up to date."; `make clone` still prints `ok`.
+Chore logged; test `TestSummaryLines.test_line_label`. 220 passed, 9 skipped.
 
-- `LAUNCH_FILES` entries may carry fixed args:
-  `("dome_nav", "robot.launch.py", {"unit": "nav2"})`. Pure
-  `launch_options.entry_parts`; `launch_subsystems` passes them to
-  `bl.include`. A better_launch spike (TF10.0) confirmed double includes and
-  that per-include args beat forwarded ones.
-- **Placement rule** written into `stack/launch_conventions.md`: each
-  launcher offers every sub-launch that *can* run on its side; "either" units
-  are in both; double starts are the operator's call.
-- New subsystems: robot `nav2`, `explorer` (and `slam` now with
-  `unit=slam`); remote `slam`, `explorer`. `remote.launch.py` now forwards
-  `map_name`. Explore = `d sl n e`, or `d sl n` + remote `e`.
-- Tests: 150 passed, 9 skipped (`/usr/bin/python3 -m pytest`; no `uv` on the
-  Pi). Convention test checks per-entry args against their targets.
-- **Do next (TF10.6):** robot `--options "d sl n" --map_name <name>`, VM
-  `remote.launch.py --options "e" --map_name <name>`; check each node runs
-  once, on the intended machine.
+- **F10 is done** (TF10.6 verified on robot + VM, commit bf424d8); see
+  `history.md`.
+- **F11 (launch presets) is open**: feature and task file in `notdone/`,
+  committed in 5679119. Check TF11 for which steps remain.
 
 ### Before that (2026-11-22, late): the session moves to the Pi
 
@@ -77,7 +66,7 @@ and VM. Results are in TF09 (`process/04-tasks/done/`).
 
 ### Next
 
-0. **F10:** TF10.6 robot + VM run (commands above).
+0. **F11:** launch presets; see TF11 for the remaining steps.
 1. **F05:** robot-test TF05.4 (commands in TF05). Then TF05.5 (stack docs) and TF05.7 (verify on robot and VM, including `--is_interactive`).
 2. **dome_vision's shutdown-abort chore**, then re-test a UI stop for the
    abort and I06's flood.

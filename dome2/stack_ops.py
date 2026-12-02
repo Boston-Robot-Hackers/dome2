@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # stack_ops — operations across every DOME package in the stack registry
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-16
-# Updated: 2026-11-19
+# Updated: 2026-12-02
 # Open Source Under MIT license
 """Command-line tool for operations that span the DOME stack.
 
@@ -19,7 +19,8 @@ dome2 under `--src` (the workspace `src/` directory).
 - `clone` runs `git clone <repo> <src>/<name>` for each package whose path
   doesn't exist yet. An existing path is left alone, whatever is in it.
 - `pull` runs `git pull --ff-only` in each package. A missing package is a
-  failure that points to `clone`; `pull` never clones by itself.
+  failure that points to `clone`; `pull` never clones by itself. Each line
+  starts `CLEAN` (already up to date), `PULLED` (new commits) or `FAIL`.
 - `status` runs `git fetch`, then prints `CLEAN  <name>` or `DIRTY  <name>`
   per repo. DIRTY means uncommitted files, commits to push or commits to
   pull. A repo with no upstream branch, a failed fetch or a missing checkout
@@ -131,10 +132,22 @@ OPERATIONS: dict[str, Callable[[StackPackage, Path], PackageResult]] = {
 }
 
 
+UP_TO_DATE_DETAIL = "Already up to date."
+
+
+def result_label(result: PackageResult, operation: str) -> str:
+    """FAIL on failure; for pull, CLEAN if nothing came down, else PULLED."""
+    if not result.is_ok:
+        return "FAIL"
+    if operation != "pull":
+        return "ok"
+    return "CLEAN" if result.detail.startswith(UP_TO_DATE_DETAIL) else "PULLED"
+
+
 def summary_lines(results: list[PackageResult], operation: str) -> list[str]:
     """One line per package, then a total line naming any failures."""
     lines = [
-        f"{'ok  ' if result.is_ok else 'FAIL'} {result.name}: {result.detail}"
+        f"{result_label(result, operation):<6} {result.name}: {result.detail}"
         for result in results
     ]
     failed = [result.name for result in results if not result.is_ok]

@@ -48,10 +48,23 @@ All of them sit side by side in the workspace `src/` directory (`~/ros2_ws/src/<
 
 ## Launching
 
-- **Robot**: `bl dome2 robot.launch.py --options "d c vi"`. Subsystems: drivers, slam, control, vision, semantic, voice, foxglove, battery, pad. `--map_name` and `--sim_time` pass through to the files that take them. The Nav2 modes are launched separately from `dome_nav`.
-- **Remote**: `bl dome2 remote.launch.py --options "vi vo p"`. Subsystems: viz, voice, pad.
+Type the same `--preset` on both computers; each launcher starts its own half.
 
-Both take `--profile <env var>` (defaults `$DOME_PROFILE` / `$DOME_REMOTE_PROFILE`) and `--is_interactive`.
+| Run | Command on each computer | `--map_name` |
+|---|---|---|
+| Yellow Pad, with voice | `--preset pad` | no |
+| Explore, all on the robot | `--preset explore` (robot only) | yes |
+| Explore, explorer on the remote | `--preset explore-split` | yes |
+| Semantic mapping | `--preset semantic` (robot only) | yes |
+| Drivers, control, vision | `--preset dev` (robot only) | no |
+| Add services to any of them | `--preset "explore-split voice viz"` | as the activity |
+
+Services are `voice`, `viz`, `foxglove` and `battery`. The full table and the rules are in [`launch_conventions.md`](launch_conventions.md), *Presets*.
+
+- **Robot**: `bl dome2 robot.launch.py --preset dev`. Subsystems: drivers, slam, nav2, explorer, announcer, control, vision, semantic, voice, foxglove, battery, pad.
+- **Remote**: `bl dome2 remote.launch.py --preset "voice viz"`. Subsystems: viz, voice, pad, slam, explorer.
+
+`--options "d c vi"` selects subsystems one by one, by any unambiguous prefix, alone or added to a preset. A wrong or ambiguous preset or option lists what is allowed and starts nothing. `--map_name` and `--sim_time` pass through to the files that take them. `voice` on the remote computer needs `ANTHROPIC_API_KEY`. Both launchers take `--is_interactive`.
 
 ## Cross-package operations
 
@@ -68,7 +81,7 @@ Both keep going past a failure, list every failure at the end, and exit nonzero 
 1. Clone dome2 into the workspace: `git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2`.
 2. Run `make clone` in `~/ros2_ws/src/dome2`. It clones the other 12 packages next to dome2.
 3. From `~/ros2_ws`, run `colcon build --symlink-install`, then `source install/setup.bash`. With `--symlink-install`, edits to a package's `config/` take effect without a rebuild ([`config_conventions.md`](config_conventions.md)).
-4. Run `bl dome2 remote.launch.py --options "vi"` (or `"vi vo p"` for the LLM node and the Yellow Pad too).
+4. Run `bl dome2 remote.launch.py --preset viz` (or `--preset "viz pad"` for the LLM node and the Yellow Pad too).
 
 ## Other stack-wide docs
 

@@ -7,7 +7,9 @@ on both the robot and the remote computer.
 
 - **Launch orchestration.** `robot.launch.py` on the robot and
   `remote.launch.py` on the remote computer, both choosing subsystems with
-  the same `--profile` / `--options` / `--is_interactive` interface. No
+  the same `--preset` / `--options` / `--is_interactive` interface. A
+  *preset* names a common run and holds both computers' halves; a wrong or
+  ambiguous preset or option lists what is allowed and starts nothing. No
   robot logic lives here.
 - **Global vs package launch files.** A DOME package's launch files start
   only its own nodes, plus any outside (non-DOME) packages they need. They

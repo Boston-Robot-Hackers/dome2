@@ -22,15 +22,27 @@ dome2 owns only the top-level launchers and the driver bringup. Every other subs
 | File | Purpose |
 |---|---|
 | `robot.launch.py` | The robot: chosen subsystems in one command |
-| `remote.launch.py` | The remote computer: `viz` (dome_viz), `voice` (dome_voice's LLM node), `pad` (dome_pad's rosbridge and button node) |
+| `remote.launch.py` | The remote computer: `viz` (dome_viz), `voice` (dome_voice's LLM node), `pad` (dome_pad's rosbridge and button node), `slam` and `explorer` (dome_nav) |
 | `drivers.launch.py` | Base driver + EKF + URDF state publisher (the `drivers` subsystem) |
 
-`robot.launch.py`'s subsystems, chosen with `--options` (any unambiguous prefix):
+**Presets** are the short way to start a common run. Type the same `--preset` on the robot and the remote computer; each starts its own half:
+
+```bash
+bl dome2 robot.launch.py --preset "explore-split voice viz" --map_name kitchen
+bl dome2 remote.launch.py --preset "explore-split voice viz" --map_name kitchen
+```
+
+Activities are `pad`, `explore`, `explore-split`, `semantic`, `dev` and `drivers`; services are `voice`, `viz`, `foxglove` and `battery`. See [`stack/launch_conventions.md`](stack/launch_conventions.md), *Presets*. A wrong or ambiguous preset or option lists what is allowed and starts nothing.
+
+`robot.launch.py`'s subsystems, chosen one by one with `--options` (any unambiguous prefix):
 
 | Subsystem | Launches |
 |---|---|
 | `drivers` | `dome2 drivers.launch.py` |
 | `slam` | `dome_nav robot.launch.py` (SLAM mapping; needs `--map_name`) |
+| `nav2` | `dome_nav robot.launch.py` (Nav2) |
+| `explorer` | `dome_nav robot.launch.py` (frontier exploration; needs `--map_name`) |
+| `announcer` | `dome_nav robot.launch.py` (spoken navigation announcements) |
 | `control` | `dome_control robot.launch.py` |
 | `vision` | `dome_vision_ros robot.launch.py` |
 | `semantic` | `dome_semantic robot.launch.py` (needs `--map_name`) |
@@ -53,7 +65,7 @@ bl dome2 robot.launch.py --options "d b sl vi se" --map_name kitchen
 
 | Variable | Default | Values |
 |---|---|---|
-| `DOME_PROFILE` | `robot` | name of an env var holding a subsystem token string |
+| `ANTHROPIC_API_KEY` | _(none)_ | Claude API key; `voice` on the remote computer won't start without it |
 | `DOME_CAMERA` | `oak` | `oak` — OAK-D required |
 | `ROBOFLOW_API_KEY` | _(none)_ | API key for Roboflow model download |
 
@@ -85,10 +97,10 @@ source install/setup.bash
 ## Usage
 
 ```bash
-bl dome2 robot.launch.py --options "d c vi"   # drivers + control + vision
-bl dome2 robot.launch.py --options "d f"      # drivers + Foxglove bridge
-bl dome2 robot.launch.py                      # subsystems from $DOME_PROFILE
-bl dome2 remote.launch.py --options "vi vo"  # on the remote computer: the viewer and the LLM node
+bl dome2 robot.launch.py --preset dev           # drivers + control + vision
+bl dome2 robot.launch.py --options "d f"        # drivers + Foxglove bridge, by prefix
+bl dome2 robot.launch.py                        # list the presets and subsystems
+bl dome2 remote.launch.py --preset "voice viz"  # on the remote computer: the LLM node and the viewer
 ```
 
 ## Config files

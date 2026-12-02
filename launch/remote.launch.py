@@ -1,35 +1,35 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome2 launcher for the remote computer's side of the stack
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-11-16
-# Updated: 2026-11-23
+# Updated: 2026-12-02
 # Open Source Under MIT license
 #
-# Examples:
-#   bl dome2 remote.launch.py                        # use $DOME_REMOTE_PROFILE env var
-#   bl dome2 remote.launch.py --options "vi"         # dome_viz map view
-#   bl dome2 remote.launch.py --options "vo"         # dome_voice LLM node (Whisper + Claude)
-#   bl dome2 remote.launch.py --options "vi vo"      # both
-#   bl dome2 remote.launch.py --options "vo p"       # LLM node + Yellow Pad (rosbridge, buttons)
-#   bl dome2 remote.launch.py --options "vi" --sim_time True  # bag replay or simulator
-#   bl dome2 remote.launch.py --options "e" --map_name <name> # dome_nav explorer, off-robot
-#   bl dome2 remote.launch.py --is_interactive       # confirm each subsystem
+# Examples (type the same --preset as on the robot):
+#   bl dome2 remote.launch.py                        # list presets and subsystems
+#   bl dome2 remote.launch.py --preset viz           # dome_viz map view
+#   bl dome2 remote.launch.py --preset voice         # dome_voice LLM node (Whisper + Claude)
+#   bl dome2 remote.launch.py --preset "voice viz"   # both
+#   bl dome2 remote.launch.py --preset pad           # LLM node + Yellow Pad (rosbridge, buttons)
+#   bl dome2 remote.launch.py --preset explore-split --map_name <name>  # explorer, off-robot
+#   bl dome2 remote.launch.py --preset "explore-split voice viz" --map_name <name>
+#   bl dome2 remote.launch.py --options "vi" --sim_time True  # à la carte, by prefix
+#   bl dome2 remote.launch.py --preset viz --is_interactive   # confirm each subsystem
 """Remote-computer counterpart of `robot.launch.py`, with the same interface.
 
 Subsystems that run off the robot are listed here: dome_viz's map view,
 dome_voice's LLM node (F14), dome_pad's rosbridge and button node (F09), and
-dome_nav's remote-capable units `slam` and `explorer` (dome_nav F36), which
-also appear in `robot.launch.py`: the operator picks the side (stack launch
-conventions, *Placement*). `v` alone is ambiguous between viz and voice; use
-`vi` or `vo`. `sim_time` and `map_name` aren't used here: better_launch
+dome_nav's remote-capable `slam` and `explorer`, which also appear in
+`robot.launch.py`: a preset fixes the side, and with `--options` the operator
+picks it (stack launch conventions, *Placement*). `v` alone is ambiguous
+between viz and voice; use `vi` or `vo`. `voice` needs `ANTHROPIC_API_KEY`. `sim_time` and `map_name` aren't used here: better_launch
 passes them to every included file that declares them.
 """
 
-import os
-
 from better_launch import launch_this
 
+from dome2.launch_options import LaunchRequest
 from dome2.subsystem_launcher import launch_subsystems
 
 # Ordered: this order is the interactive prompt order and the include order.
@@ -43,37 +43,36 @@ LAUNCH_FILES = {
 
 SUBSYSTEMS = list(LAUNCH_FILES)
 
-DEFAULT_PROFILE = os.environ.get("DOME_REMOTE_PROFILE", "remote")
-
 
 @launch_this(ui=True)
 def remote_launch(
-    profile: str = "",
+    preset: str = "",
     options: str = "",
     is_interactive: bool = False,
     sim_time: bool = False,
     map_name: str = "",
 ):
-    """Launch remote-side subsystems by profile, token string, or interactively.
+    """Launch remote-side subsystems by preset, by option prefixes, or both.
 
-    Subsystems (use any unambiguous prefix): viz (dome_viz live map view),
-    voice (dome_voice LLM node: Whisper and Claude), pad (rosbridge for the
-    Yellow Pad's ROS tab, and pad_buttons: A asks the LLM for a robot joke),
-    slam and explorer (dome_nav units, also offered on the robot).
+    Presets: the same names as on the robot; this launcher takes each one's
+    remote half (pad, explore-split, voice and viz have one). Subsystems (any
+    unambiguous prefix): viz (dome_viz live map view), voice (dome_voice LLM
+    node: Whisper and Claude), pad (rosbridge for the Yellow Pad's ROS tab,
+    and pad_buttons), slam and explorer (dome_nav, also offered on the robot).
+    A wrong or ambiguous name lists what is allowed and starts nothing.
 
     Parameters
     ----------
-    profile : str
-        Env var name whose value is a token string. Default: $DOME_REMOTE_PROFILE,
-        else the env var named `remote`.
+    preset : str
+        Space-separated preset names; this launcher takes each one's remote half.
     options : str
-        Space-separated subsystem token prefixes. Overrides profile.
+        Space-separated subsystem prefixes, added to the presets' subsystems.
     is_interactive : bool
         Prompt yes/no for each subsystem before launching.
     sim_time : bool
-        Passed to the included files that take it (viz, dome_nav units).
+        Passed to the included files that take it (viz, dome_nav).
     map_name : str
         Passed to the included files that take it. slam and explorer need it.
     """
-    # Literal "" default: bl parses the signature statically and can't evaluate names.
-    launch_subsystems(profile or DEFAULT_PROFILE, options, is_interactive, LAUNCH_FILES)
+    request = LaunchRequest("remote", preset, options, map_name)
+    launch_subsystems(request, is_interactive, LAUNCH_FILES)

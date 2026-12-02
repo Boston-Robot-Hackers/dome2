@@ -38,7 +38,7 @@ This feature reviews every launch file in the registered DOME packages
   launch arguments select variants (mode, config, sim time), so there is no
   separate file per variant.
 - **Top level.** dome2's `robot.launch.py` and `remote.launch.py` include the
-  package-level files directly, chosen with the existing `--profile` /
+  package-level files directly, chosen with the `--preset` (F11) /
   `--options` / `--is_interactive` interface. Since F04, they list the
   subsystems and stop when neither `--options` nor the profile env var is
   set.

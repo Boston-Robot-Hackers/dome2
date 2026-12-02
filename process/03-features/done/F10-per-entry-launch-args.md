@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-11-23
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
 **Tests Written:** yes
 
-**Test Passing:** yes (dome2 150 passed, 9 skipped; TF10.6 robot/VM run pending)
+**Test Passing:** yes (dome2 152 passed, 9 skipped, 2026-12-02; TF10.6 robot/VM run done 2026-11-23)
 
 **Description**: dome2's top-level launchers can't select part of a package's
 launch file. `LAUNCH_FILES` maps a subsystem to a `(package, file)` with no

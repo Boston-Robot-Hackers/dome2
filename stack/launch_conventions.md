@@ -23,9 +23,9 @@ its status.
   `remote.launch.py` if it runs on the remote computer. Nothing else.
 - **dome2:** `robot.launch.py` and `remote.launch.py` (top level), plus
   `drivers.launch.py`, because dome2 owns the driver bringup.
-- **Variants are arguments, not files.** A mode, config or sim-time choice
-  is a launch argument (e.g. `dome_nav`'s `--unit slam`), never a second
-  file.
+- **Variants are arguments, not files.** A choice of what to start, config
+  or sim time is a launch argument (e.g. `dome_nav`'s `--unit slam`), never a
+  second file.
 
 ### Known exceptions
 
@@ -59,8 +59,8 @@ feature file). Anything else is deleted; git history keeps it.
 better_launch reads launch arguments by parsing the source, and hands each
 annotation to `click`. So:
 
-- **Literal defaults only.** `profile: str = ""`, never a name such as
-  `DEFAULT_PROFILE` or a call such as `os.environ.get(...)`. Read the
+- **Literal defaults only.** `preset: str = ""`, never a name such as
+  `DEFAULT_PRESET` or a call such as `os.environ.get(...)`. Read the
   environment in the body instead.
 - **Plain types only.** `str`, `bool`, `int`, `float`, or a `Literal[...]`.
   No unions such as `str | None`.
@@ -71,10 +71,21 @@ annotation to `click`. So:
 - Each launcher declares an ordered `LAUNCH_FILES` table that maps a
   subsystem name to a package and launch file. It points **directly** at
   the package-level file, with no wrapper files in between.
-- **Subsystems are chosen** with `--options` (token prefixes), `--profile`
-  (an env var holding a token string), or `--is_interactive`.
-- **With neither `--options` nor the profile env var**, the launcher lists
-  the subsystems and stops (F04).
+- **Subsystems are chosen** with `--preset` (named common runs, see
+  *Presets*), `--options` (subsystem-name prefixes), or both. The selection
+  is their union. `--is_interactive` then asks yes/no per subsystem.
+- **Selection is strict** (F11). The launcher lists the allowed presets and
+  subsystems and starts nothing when:
+  - a preset or option is unknown or ambiguous (every bad name is reported,
+    not just the first);
+  - neither `--preset` nor `--options` is given;
+  - the presets given have nothing for this computer.
+- **Requirements are checked before anything starts** (F11):
+  - `slam`, `explorer` and `semantic` need `--map_name`;
+  - `voice` on the remote computer needs `ANTHROPIC_API_KEY`.
+- **One word: *subsystem*.** What the operator selects is a subsystem,
+  whichever package file serves it. "Unit" is only the name of `dome_nav`'s
+  own argument.
 - **Arguments are forwarded** (`--sim_time`, `--map_name`). The launcher
   only declares them: better_launch's `include` passes the top launcher's
   arguments to every included file, and a better_launch file keeps only the
@@ -82,7 +93,7 @@ annotation to `click`. So:
   - **A forwarded name means the same thing everywhere.** It must be declared
     by at least one target, with the same type in every target that has it.
     `test_forwarded_args_reach_a_target_with_the_same_type` checks this.
-  - **No target may declare `profile`, `options` or `is_interactive`**, or
+  - **No target may declare `preset`, `options` or `is_interactive`**, or
     it would receive the launcher's selection arguments.
   - Non-better_launch targets (XML, stock ROS launch) receive the same
     arguments as launch arguments and ignore the ones they don't declare.
@@ -100,9 +111,48 @@ annotation to `click`. So:
   each one:
   - is **declared by its target**, with a **matching Python type** —
     include values are passed as-is, not converted by click;
-  - is **not a selection argument** (`profile`, `options`, `is_interactive`);
+  - is **not a selection argument** (`preset`, `options`, `is_interactive`);
   - **doesn't share a name with an argument the launcher declares**, which
     it would silently override for that entry.
+
+## Presets
+
+Added 2026-12-02 (F11). `PRESETS` in `dome2/launch_options.py` is the one
+table of common runs. Each preset has a robot half and a remote half, as
+option strings.
+
+- **Type the same `--preset` on both computers.** Each launcher takes its own
+  half, so the table decides where each node runs.
+- **Presets compose.** `--preset "explore-split voice viz"` is the union of
+  the three; a subsystem named twice starts once.
+- **Two kinds.** An *activity* is what the robot is doing. A *service* is
+  orthogonal to it. Combine them; don't add an activity-with-service preset.
+- **Nothing is on by default.** Only what is named starts.
+- A preset name may be shortened to an unambiguous prefix. An exact name
+  wins, so `explore` is not ambiguous with `explore-split`.
+
+| Kind | Preset | Robot | Remote |
+|---|---|---|---|
+| activity | `pad` | `d c vo p` | `vo p` |
+| activity | `explore` | `d sl n e` | none |
+| activity | `explore-split` | `d sl n` | `e` |
+| activity | `semantic` | `d b sl vi se` | none |
+| activity | `dev` | `d c vi` | none |
+| activity | `drivers` | `d` | none |
+| service | `voice` | `vo a` (speech in and out, nav announcements) | `vo` (LLM node) |
+| service | `viz` | none | `vi` |
+| service | `foxglove` | `f` | none |
+| service | `battery` | `b` | none |
+
+`pad` carries voice itself because button A needs the LLM. `voice` includes
+`announcer`, which speaks dome_nav's events through the robot's speech output. The tests in
+`test_launch_selection.py` (`TestPresetTable`) check that every token
+resolves to one subsystem on its side and that no preset starts a node on
+both.
+
+Services can run in their own launch and stay up while an activity is
+restarted, e.g. `--preset "voice viz"` in one terminal on the remote
+computer and `--preset explore-split` in another.
 
 ## Placement: robot or remote
 
@@ -111,12 +161,14 @@ remote only, or either.
 
 - **`robot.launch.py` offers every sub-launch that *can* run on the robot**;
   **`remote.launch.py` offers every one that *can* run remotely.**
-- A sub-launch that can run on either machine is listed in **both**. The
-  operator picks where it runs by which side's `--options` selects it.
+- A sub-launch that can run on either machine is listed in **both**. A
+  preset fixes where it runs; with `--options` the operator picks, by which
+  side selects it.
 - A robot-only sub-launch (e.g. a safety stop) is listed only in
   `robot.launch.py`, so it can't be placed remotely by mistake.
-- **Double starts are the operator's responsibility.** Selecting the same
-  sub-launch on both sides starts it twice; nothing guards against it.
+- **Double starts are the operator's responsibility** outside the presets.
+  Selecting the same sub-launch on both sides with `--options`, or in two
+  launches on one computer, starts it twice; nothing guards against it.
 
 ## Entry function
 

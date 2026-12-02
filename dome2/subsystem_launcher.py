@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 # subsystem_launcher — include the chosen subsystems' launch files
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-11-16
-# Updated: 2026-11-23
+# Updated: 2026-12-02
 # Open Source Under MIT license
 """The better_launch side of dome2's launchers.
 
 `robot.launch.py` and `remote.launch.py` each declare an ordered
 `LAUNCH_FILES` table (subsystem name → package and launch file, optionally
-with fixed per-entry args) and call `launch_subsystems`. It resolves the profile or options with
-`launch_options`, optionally asks yes/no per subsystem, and includes the
-launch file of each enabled one. With neither `--options` nor the profile's
-env var, it logs the available subsystems and shuts down without launching
-anything. It can't prompt (better_launch's UI owns the terminal) and can't
-`sys.exit` (the launch function runs in a worker thread under the UI, so the
-exit would end only that thread). Shutting the `BetterLaunch` instance down
-makes the UI quit on its own; the exit status is then 0.
+with fixed per-entry args) and call `launch_subsystems`. It resolves the
+presets and options with `launch_options`, optionally asks yes/no per
+subsystem, checks what the chosen subsystems need, and includes the launch
+file of each one. On a bad or empty selection, or a missing requirement, it
+logs the reason and shuts down without launching anything. It can't prompt
+(better_launch's UI owns the terminal) and can't `sys.exit` (the launch
+function runs in a worker thread under the UI, so the exit would end only
+that thread). Shutting the `BetterLaunch` instance down makes the UI quit on
+its own; the exit status is then 0.
 """
 
 import logging
@@ -27,35 +28,40 @@ from better_launch import BetterLaunch
 
 from dome2.launch_options import (
     LaunchEntry,
+    LaunchRequest,
+    SelectionError,
+    check_requirements,
     entry_parts,
-    missing_profile_message,
-    resolve_tokens,
-    token_string,
+    select_subsystems,
 )
 
 
+def confirmed(chosen: list[str], subsystems: list[str]) -> list[str]:
+    logging.info("Confirm each subsystem:")
+    return [
+        name
+        for name in subsystems
+        if click.confirm(f"  Launch {name}?", default=name in chosen)
+    ]
+
+
 def launch_subsystems(
-    profile: str,
-    options: str,
+    request: LaunchRequest,
     is_interactive: bool,
     launch_files: dict[str, LaunchEntry],
 ):
     subsystems = list(launch_files)
-    if not options and profile not in os.environ:
-        logging.error(missing_profile_message(profile, subsystems))
-        BetterLaunch().shutdown("no subsystems selected")
+    try:
+        chosen = select_subsystems(request, subsystems)
+        if is_interactive:
+            chosen = confirmed(chosen, subsystems)
+        check_requirements(request, chosen, os.environ)
+    except SelectionError as error:
+        logging.error(str(error))
+        BetterLaunch().shutdown("nothing launched")
         return
-    token_str = token_string(profile, options, os.environ)
-    active = set(resolve_tokens(token_str, subsystems))
-    cfg = {name: name in active for name in subsystems}
-
-    if is_interactive:
-        logging.info(f"Profile '{profile}' — confirm each subsystem:")
-        for name in subsystems:
-            cfg[name] = click.confirm(f"  Launch {name}?", default=cfg[name])
 
     bl = BetterLaunch()
-    for name, is_enabled in cfg.items():
-        if is_enabled:
-            pkg, launch_file, entry_args = entry_parts(launch_files[name])
-            bl.include(pkg, launch_file, **entry_args)
+    for name in chosen:
+        pkg, launch_file, entry_args = entry_parts(launch_files[name])
+        bl.include(pkg, launch_file, **entry_args)

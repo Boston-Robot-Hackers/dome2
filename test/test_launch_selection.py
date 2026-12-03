@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 # test_launch_selection.py — tests for the launchers' preset and option logic
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-11-16
 # Updated: 2026-12-03
 # Open Source Under MIT license
 
 import ast
 import inspect
-import logging
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -17,10 +16,12 @@ from conftest import install_better_launch_stub
 
 from dome2.launch_options import (
     API_KEY_VAR,
+    BOX_RULE,
     NEEDS_MAP_NAME,
     PRESETS,
     LaunchRequest,
     SelectionError,
+    boxed,
     check_requirements,
     entry_parts,
     match_names,
@@ -209,6 +210,11 @@ class TestCheckRequirements:
         assert "explorer" in message
 
 
+class TestBoxed:
+    def test_message_sits_between_two_rules(self):
+        assert boxed("one\ntwo").split("\n") == ["", BOX_RULE, "one", "two", BOX_RULE]
+
+
 class TestEntryParts:
     def test_two_element_entry_has_no_args(self):
         assert entry_parts(("dome_viz", "remote.launch.py")) == (
@@ -298,16 +304,24 @@ class TestLaunchSubsystemsRefusals:
     # the BetterLaunch instance down, which makes the UI quit.
     @pytest.mark.parametrize(("side", "preset", "options", "map_name"), REFUSED)
     def test_shuts_down_without_launching(
-        self, launcher, caplog, side, preset, options, map_name
+        self, launcher, side, preset, options, map_name
     ):
         subsystem_launcher, bl_instance = launcher
         launch_files = dict(UNIT_LAUNCH_FILES, voice=("dome_voice", "remote.launch.py"))
         request = LaunchRequest(side, preset, options, map_name)
-        with caplog.at_level(logging.ERROR):
-            subsystem_launcher.launch_subsystems(request, False, launch_files)
+        subsystem_launcher.launch_subsystems(request, False, launch_files)
         bl_instance.shutdown.assert_called_once()
         bl_instance.include.assert_not_called()
-        assert caplog.records
+
+    def test_reason_is_logged_before_the_shutdown(self, launcher):
+        subsystem_launcher, bl_instance = launcher
+        request = LaunchRequest("robot", "", "zz", "")
+        subsystem_launcher.launch_subsystems(request, False, UNIT_LAUNCH_FILES)
+        called = [call[0] for call in bl_instance.method_calls]
+        assert called == ["logger.error", "shutdown"]
+        logged = bl_instance.logger.error.call_args.args[0]
+        assert "zz" in logged
+        assert logged.count(BOX_RULE) == 2
 
     def test_no_selection_shuts_down_even_when_interactive(self, launcher):
         subsystem_launcher, bl_instance = launcher

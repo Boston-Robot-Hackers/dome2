@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # launch_options — pure preset and option resolution shared by dome2's launchers
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-11-16
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 # Open Source Under MIT license
 """Turns a launcher's `--preset` / `--options` into a list of subsystems.
 
@@ -69,8 +69,16 @@ NEEDS_MAP_NAME = {"slam", "explorer", "semantic"}
 API_KEY_VAR = "ANTHROPIC_API_KEY"
 
 
+BOX_RULE = "*" * 72
+
+
 class SelectionError(ValueError):
     """The operator's selection can't be launched; the message says why."""
+
+
+def boxed(message: str) -> str:
+    """The message between two rules of stars, so it stands out on screen."""
+    return f"\n{BOX_RULE}\n{message}\n{BOX_RULE}"
 
 
 @dataclass(frozen=True)

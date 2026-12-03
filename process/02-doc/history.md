@@ -3,6 +3,13 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-03: `.claude/` synced with the j3 kit (b59b667), adding
+  `/literate`. Open task files moved to the top `## Status` table, with
+  long results in `process/04-tasks/results/` (chore).
+- 2026-12-03: remote `viz` turns on dome_viz's drive arrows (dea7a93, chore).
+- 2026-11-22: F09 done, the Yellow Pad as `dome_pad` (repo
+  `Boston-Robot-Hackers/dome_pad`, was `yellow_pad`, now archived); `pad`
+  subsystem on both launchers. Confirmed on the robot and VM; see TF09.
 - 2026-12-02: `make pull` prints `CLEAN`/`PULLED`/`FAIL` per package
   instead of `ok` (chore).
 - 2026-11-23 to 2026-12-02: F10 per-entry launch args done.

@@ -6,9 +6,23 @@ Pure logic goes in `dome2/launch_options.py` (no ROS imports) and is tested
 with plain pytest. The better_launch side, `dome2/subsystem_launcher.py`,
 only calls it and shuts down on an error.
 
-## TF11.0 — Settle the open decisions
+## Status
 
-**Status**: done (2026-12-02)
+| Step | Title | Status |
+|---|---|---|
+| TF11.0 | Settle the open decisions | done (2026-12-02) |
+| TF11.1 | Strict option resolution | done (2026-12-02) |
+| TF11.2 | The `PRESETS` table and its resolver | done (2026-12-02) |
+| TF11.3 | `--preset` on both launchers | done (2026-12-02) |
+| TF11.4 | `--map_name` check before launch | done (2026-12-02) |
+| TF11.5 | `ANTHROPIC_API_KEY` check for remote `voice` | done (2026-12-02) |
+| TF11.6 | Retire `--profile` | done (2026-12-02) |
+| TF11.7 | Add `announcer` to the robot table | done (2026-12-02) |
+| TF11.8 | Test-writing pass | done (2026-12-02) |
+| TF11.9 | Docs and vocabulary | done (2026-12-02) |
+| TF11.10 | Verify on the robot and the VM | not done |
+
+## TF11.0 — Settle the open decisions
 
 **Description**: The user decided: retire `--profile`; the preset names are
 approved; `announcer` joins the robot table; presets compose, with service
@@ -18,7 +32,7 @@ presets. Recorded in F11's *Decisions*.
 
 ## TF11.1 — Strict option resolution
 
-**Status**: done (2026-12-02) — `resolve_names` returns the resolved names and the bad tokens; `select_subsystems` raises `SelectionError`.
+**Note**: `resolve_names` returns the resolved names and the bad tokens; `select_subsystems` raises `SelectionError`.
 
 **Description**: Replace `resolve_tokens`'s warn-and-skip with a resolver
 that returns the resolved subsystems *and* the list of bad tokens, each
@@ -35,7 +49,7 @@ leads to no `bl.include` call (extend the existing `launch_subsystems` tests).
 
 ## TF11.2 — The `PRESETS` table and its resolver
 
-**Status**: done (2026-12-02) — `PRESETS` and `match_names` (exact name first). Preset resolution is inside `select_subsystems`, sharing `resolve_names` with the options, so there is no separate `resolve_presets`.
+**Note**: `PRESETS` and `match_names` (exact name first). Preset resolution is inside `select_subsystems`, sharing `resolve_names` with the options, so there is no separate `resolve_presets`.
 
 **Description**: Add `PRESETS` to `launch_options.py`: preset name → its
 kind (`activity` or `service`) and a token string for each side, with F11's
@@ -55,7 +69,7 @@ share a subsystem.
 
 ## TF11.3 — `--preset` on both launchers
 
-**Status**: done (2026-12-02) — both launchers build a `LaunchRequest` (side, preset, options, map_name).
+**Note**: Both launchers build a `LaunchRequest` (side, preset, options, map_name).
 
 **Description**: Add `preset: str = ""` to `robot_launch` and
 `remote_launch` and pass it, with the launcher's side, to
@@ -76,7 +90,7 @@ selection.
 
 ## TF11.4 — `--map_name` check before launch
 
-**Status**: done (2026-12-02) — **Finding:** `slam` and `explorer` raise in `dome_nav/launch_units.py` (`require_map_name`), `semantic` raises in `dome_semantic/launch/robot.launch.py`. `nav2` and `announcer` don't use it. So `NEEDS_MAP_NAME = {slam, explorer, semantic}`, checked in `check_requirements`.
+**Note**: **Finding:** `slam` and `explorer` raise in `dome_nav/launch_units.py` (`require_map_name`), `semantic` raises in `dome_semantic/launch/robot.launch.py`. `nav2` and `announcer` don't use it. So `NEEDS_MAP_NAME = {slam, explorer, semantic}`, checked in `check_requirements`.
 
 **Description**: First read the target launch files (dome_nav's units,
 dome_semantic) to find which subsystems fail or misbehave without
@@ -91,7 +105,7 @@ needs-map set is a real subsystem in a launcher table.
 
 ## TF11.5 — `ANTHROPIC_API_KEY` check for remote `voice`
 
-**Status**: done (2026-12-02) — **Finding:** `llm_node.py` builds `anthropic.Anthropic()` with no key argument, so the key can only come from the environment and the node can't answer without it. Whether it fails at start or at the first request is unverified. The check is kept.
+**Note**: **Finding:** `llm_node.py` builds `anthropic.Anthropic()` with no key argument, so the key can only come from the environment and the node can't answer without it. Whether it fails at start or at the first request is unverified. The check is kept.
 
 **Description**: First read dome_voice's `remote.launch.py` and LLM node to
 see what happens without the key, and record the finding here. If the node
@@ -104,8 +118,6 @@ environment mapping, and for a selection without `voice`.
 
 ## TF11.6 — Retire `--profile`
 
-**Status**: done (2026-12-02)
-
 **Description**: Remove the `profile` argument, `DEFAULT_PROFILE`,
 `token_string` and the env-var lookup from both launchers and the shared
 modules. The no-selection message no longer suggests `export`.
@@ -115,7 +127,7 @@ launchers' shared arguments is updated to the new argument list.
 
 ## TF11.7 — Add `announcer` to the robot table
 
-**Status**: done (2026-12-02) — no existing token became ambiguous; `a` selects it.
+**Note**: No existing token became ambiguous; `a` selects it.
 
 **Description**: Add `"announcer": ("dome_nav", "robot.launch.py",
 {"unit": "announcer"})` to `robot.launch.py`'s `LAUNCH_FILES`. Check that no
@@ -126,7 +138,7 @@ check that every documented example token string still resolves.
 
 ## TF11.8 — Test-writing pass
 
-**Status**: done (2026-12-02) — dome2 suite 215 passed, 9 skipped. The third convention check became "no target declares `preset`" (`SELECTION_ARGS`): preset names that equal subsystem names (`voice`, `pad`) are intended, and the two flags keep them apart.
+**Note**: Dome2 suite 215 passed, 9 skipped. The third convention check became "no target declares `preset`" (`SELECTION_ARGS`): preset names that equal subsystem names (`voice`, `pad`) are intended, and the two flags keep them apart.
 
 **Description**: Make sure every behavior from TF11.1–TF11.7 has a test, and
 add the convention tests:
@@ -144,7 +156,7 @@ Run the whole dome2 suite.
 
 ## TF11.9 — Docs and vocabulary
 
-**Status**: done (2026-12-02) — also the package `README.md`.
+**Note**: Also the package `README.md`.
 
 **Description**:
 
@@ -162,25 +174,13 @@ parts.
 
 ## TF11.10 — Verify on the robot and the VM
 
-**Status**: not done
-
 **Description**: Run F11's demo steps on the Pi and the VM. Check the three
 refusals start nothing, and that `"explore-split voice viz"` runs each node
 once, on the intended machine. Also run services in their own launch on the
 VM (`--preset "voice viz"`) next to an activity launch. Record the results
-here.
+in the results file.
 
 **Test**: manual. Launching moves a physical robot, so it is not part of the
 plain test run.
 
-### Results so far (Pi, 2026-12-02, after a rebuild)
-
-- `bl dome2 robot.launch.py --preset bogus`: **refused.** Printed "Preset
-  'bogus' is unknown", the activities, the services and the 12 robot
-  subsystems, then "Shutdown requested: nothing launched".
-- `bl dome2 robot.launch.py --options "zz v"`: **refused**, same shutdown.
-  (Run without the `d` of demo step 2, so that nothing could start even if
-  the check had been wrong.)
-- Both were run from a non-terminal shell. Still to do, by the operator in a
-  real terminal: demo steps 2 to 5 and the services-in-their-own-launch run.
-
+**Results**: `../results/TF11-results.md`, under TF11.10.

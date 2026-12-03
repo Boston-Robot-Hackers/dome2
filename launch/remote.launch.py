@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome2 launcher for the remote computer's side of the stack
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-11-16
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 # Open Source Under MIT license
 #
 # Examples (type the same --preset as on the robot):
 #   bl dome2 remote.launch.py                        # list presets and subsystems
-#   bl dome2 remote.launch.py --preset viz           # dome_viz map view
+#   bl dome2 remote.launch.py --preset viz           # dome_viz map view, with drive arrows
 #   bl dome2 remote.launch.py --preset voice         # dome_voice LLM node (Whisper + Claude)
 #   bl dome2 remote.launch.py --preset "voice viz"   # both
 #   bl dome2 remote.launch.py --preset pad           # LLM node + Yellow Pad (rosbridge, buttons)
@@ -23,7 +23,9 @@ dome_voice's LLM node (F14), dome_pad's rosbridge and button node (F09), and
 dome_nav's remote-capable `slam` and `explorer`, which also appear in
 `robot.launch.py`: a preset fixes the side, and with `--options` the operator
 picks it (stack launch conventions, *Placement*). `v` alone is ambiguous
-between viz and voice; use `vi` or `vo`. `voice` needs `ANTHROPIC_API_KEY`. `sim_time` and `map_name` aren't used here: better_launch
+between viz and voice; use `vi` or `vo`. `viz` turns on the page's drive
+arrows, so anyone who can open the page can move the robot; for view only, run
+`bl dome_viz remote.launch.py`. `voice` needs `ANTHROPIC_API_KEY`. `sim_time` and `map_name` aren't used here: better_launch
 passes them to every included file that declares them.
 """
 
@@ -34,7 +36,7 @@ from dome2.subsystem_launcher import launch_subsystems
 
 # Ordered: this order is the interactive prompt order and the include order.
 LAUNCH_FILES = {
-    "viz": ("dome_viz", "remote.launch.py"),
+    "viz": ("dome_viz", "remote.launch.py", {"teleop": True}),
     "voice": ("dome_voice", "remote.launch.py"),
     "pad": ("dome_pad", "remote.launch.py"),
     "slam": ("dome_nav", "remote.launch.py", {"unit": "slam"}),

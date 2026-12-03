@@ -61,6 +61,8 @@ bl dome2 robot.launch.py --options "d b sl vi se" --map_name kitchen
 
 `remote.launch.py` takes `--sim_time` the same way, for dome_viz.
 
+**`viz` includes the page's drive arrows**, which publish `/cmd_vel`. The page has no login, so anyone who can open it can move the robot, and nothing arbitrates between it, the pad and Nav2. For view only, run `bl dome_viz remote.launch.py`.
+
 ## Environment variables
 
 | Variable | Default | Values |

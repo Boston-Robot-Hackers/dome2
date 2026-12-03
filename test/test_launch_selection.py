@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch_selection.py — tests for the launchers' preset and option logic
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-11-16
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 # Open Source Under MIT license
 
 import ast
@@ -371,7 +371,11 @@ class TestRobotLaunch:
 class TestRemoteLaunch:
     def test_remote_subsystems(self, remote_launch):
         assert remote_launch.SUBSYSTEMS == REMOTE_SUBSYSTEMS
-        assert remote_launch.LAUNCH_FILES["viz"] == ("dome_viz", "remote.launch.py")
+        assert remote_launch.LAUNCH_FILES["viz"] == (
+            "dome_viz",
+            "remote.launch.py",
+            {"teleop": True},
+        )
         assert remote_launch.LAUNCH_FILES["voice"] == (
             "dome_voice",
             "remote.launch.py",

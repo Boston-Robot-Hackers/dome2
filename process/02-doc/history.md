@@ -3,6 +3,10 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-03: a refused launch logs its reason after better_launch's
+  banner, boxed in stars (b6fabf6, chore).
+- 2026-12-03: voice runs on the Pi (heard during TF11.10); the "voice
+  runtime missing" blocker of 2026-11-19 is closed.
 - 2026-12-03: `.claude/` synced with the j3 kit (b59b667), adding
   `/literate`. Open task files moved to the top `## Status` table, with
   long results in `process/04-tasks/results/` (chore).

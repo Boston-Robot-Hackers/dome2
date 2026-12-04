@@ -2,26 +2,31 @@
 
 ## Open
 
-### Pick up here (2026-12-03)
+### Pick up here (2026-12-03, evening)
 
-**`.claude/` is synced with the j3 kit (b59b667).** New rules to note:
-tests are written once in the test-writing task, literate docs only with
-`/literate`, task status in a `## Status` table at the top of each task
-file, long results in `process/04-tasks/results/`. 220 passed, 9 skipped.
+**F11's TF11.10 is half done.** Results are in
+`process/04-tasks/results/TF11-results.md`. 222 passed, 9 skipped.
 
-- **Next: F11's TF11.10**, the last open step. The operator runs these in a
-  real terminal, robot on blocks or with room to move:
-  1. Pi, must refuse: `bl dome2 robot.launch.py --options "d zz v"`
-  2. Pi, must refuse (no map name): `bl dome2 robot.launch.py --preset explore`
-  3. Pi: `bl dome2 robot.launch.py --preset "explore-split voice viz" --map_name f11`
-  4. VM, `ANTHROPIC_API_KEY` set: `bl dome2 remote.launch.py --preset
-     "explore-split voice viz" --map_name f11`
-  5. VM: `--preset "voice viz"` in its own launch, next to an activity launch.
-- Record results in `process/04-tasks/results/TF11-results.md`, then
-  `/close-feature 11`.
-- **Remote `viz` now includes dome_viz's drive arrows** (dea7a93), so step 4
-  brings up a page that can drive the robot.
-- Step 3 starts Nav2 and voice; see *Blocked* for what may stop them.
+- **Done on the Pi:** all three refusals start nothing. The robot half of
+  `--preset "explore-split voice viz" --map_name f11` came up: drivers, slam,
+  Nav2, voice and the announcer. The robot spoke but did not move, because
+  no explorer was running (the VM half had not been started).
+- **Still to do, on the VM** with `ANTHROPIC_API_KEY` set, robot half up:
+  1. Stop any directly started viz (`make stop` in dome_viz).
+  2. `bl dome2 remote.launch.py --preset "explore-split voice viz" --map_name f11`
+     Expect the explorer, the LLM node and viz; no node on both machines.
+  3. The explorer idles until a goal: `ros2 action send_goal /explore_area
+     dome_nav_msgs/action/ExploreArea "{map_name: ''}"` (action name
+     inferred from dome_mission's client; the robot then drives).
+  4. `--preset "voice viz"` in its own launch, next to an activity launch.
+- Then record the results and `/close-feature 11`.
+- **Unexplained:** `/explore_manager_node` was listed 9 times with no
+  explorer process on the VM and no `/explore_area` server; the robot said
+  "exploring" anyway. Run `pgrep -af explore` on the Pi.
+- **A refused launch now shows its reason below better_launch's banner,
+  boxed in stars** (b6fabf6; confirmed on the Pi).
+- **The viz arrows are on only through dome2** (`--options viz`, `--preset
+  viz`) or dome_viz's `make drive`; `make view` leaves them off. Intended.
 - **TF05.6 may be finished:** `NOT_YET_CONVERTED` is empty, but whether
   `colcon test` still runs 0 tests in dome2 is unchecked.
 
@@ -83,9 +88,6 @@ file, long results in `process/04-tasks/results/`. 220 passed, 9 skipped.
 
 ### Blocked
 
-- **Voice may not run on the Pi:** on 2026-11-19 piper and its model,
-  `openwakeword`, `vosk` and `hey_marvin` were missing (TF05.2, dome_voice).
-  The robot was heard speaking on 2026-11-22, so this may be stale; verify.
 - **F02 is parked pending `dome_control`'s F19.** `behavior_manager` and
   `mission_node` both subscribe to `/intent` with no coordination.
 - **Nav2 modes (B, E) and `mission_explore` are blocked on `dome_nav` I13**,

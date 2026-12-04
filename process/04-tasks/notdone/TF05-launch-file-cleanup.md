@@ -12,7 +12,7 @@
 | TF05.3 | Delete files that didn't make the cut | done (2026-11-19) |
 | TF05.4 | Point dome2's top-level launchers at package-level files | done (2026-11-19). Not yet run on the robot. |
 | TF05.5 | Update stack docs | not done |
-| TF05.6 | Write the launch-convention test suite | in progress. Written ahead of TF05.2's other repos (2026-11-17), so each repo is checked as it is converted. |
+| TF05.6 | Write the launch-convention test suite | done (2026-12-04). `colcon test` runs the full suite. |
 | TF05.7 | Verify on the robot and the remote computer | not done |
 
 ## TF05.0 — Inventory every DOME launch file

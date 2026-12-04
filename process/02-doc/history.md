@@ -3,6 +3,8 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-04: TF05.6 done. `colcon test` ran 0 tests because `setup.py` did
+  not declare pytest; it now runs the full suite (`test/test_packaging.py`).
 - 2026-12-04: F11 done, launch presets and strict checking of presets and
   options. Refusals, the robot and VM halves of `explore-split voice viz`,
   and services in their own launch all passed; see

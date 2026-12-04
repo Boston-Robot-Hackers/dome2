@@ -227,5 +227,9 @@ time, with the drivers up, and each stopped from the launch UI.
   renamed rows under their new names as **keep**.
 - **The stale-reference check leaves out** `launch_inventory.md` and
   `launch_conventions.md`, which name deleted and planned files on purpose.
-- **`colcon test` runs 0 tests in dome2.** This was already true before
-  this file, and it still needs fixing.
+- **`colcon test` ran 0 tests in dome2; fixed 2026-12-04.** colcon uses
+  pytest only if `setup.py` declares it as a test dependency; otherwise it
+  falls back to unittest. `setup.py` now has `extras_require={"test":
+  ["pytest"]}`, checked by `test/test_packaging.py`.
+- **Done (2026-12-04):** `NOT_YET_CONVERTED` is empty, and both `pytest` and
+  `colcon test` give 223 passed, 9 skipped (known exceptions).

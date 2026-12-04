@@ -2,26 +2,26 @@
 
 ## Open
 
-### Pick up here (2026-12-04)
+### Pick up here (2026-12-04, afternoon)
 
-**F11 is closed.** Launch presets passed on the Pi and the VM; runs are in
-`process/04-tasks/results/TF11-results.md`. 222 passed, 9 skipped. Next is
-F05.
+**F11 is closed and TF05.6 is done.** 223 passed, 9 skipped, now under
+`colcon test` too. F05's remaining steps are next here.
 
-- **The split exploration works.** With dome_nav rebuilt on both machines,
-  map `f11b` ended `EXPLORED_DONE` in 3 min 54 s, 9 of 11 goals reached.
-- **The run before it wedged** (map `f11`, 0 of 4 goals). The VM had an old,
-  copied dome_nav build, and goal #1 was beside a wall not yet mapped.
-  Rebuild after every pull that changes a package installed as copies.
-- **Getting unstuck** by working out a free direction: the user's idea, noted
-  in dome_nav's deferred F29.
+- **First, try dome_nav's slam fix on the robot** (its I33). On the Pi, with
+  the robot half stopped: pull dome_nav, `colcon build --symlink-install
+  --packages-select dome_nav`, check that the installed
+  `mapper_params_online_async.yaml` says 0.3 and 0.0, then run the split
+  exploration with a new map name (`f11c`). Watch for more EKF "Failed to
+  meet update rate" errors.
+- **Why:** slam added a scan only about every 0.9 m, so the map froze after
+  short moves and a run ended beside a large unexplored area.
+- **The split exploration itself works:** `f11b` ended `EXPLORED_DONE`, 9 of
+  11 goals reached. It left openings it never looked into (dome_nav I32).
 
 ### Next
 
-1. **F05:** robot-test TF05.4 (commands in TF05.4), settle TF05.6, then
-   TF05.5 (stack docs) and TF05.7 (robot and VM, including
-   `--is_interactive`). TF05.6 may be finished: `NOT_YET_CONVERTED` is
-   empty, but whether `colcon test` still runs 0 tests here is unchecked.
+1. **F05:** robot-test TF05.4 (commands in TF05.4), then TF05.5
+   (stack docs) and TF05.7 (robot and VM, including `--is_interactive`).
 2. **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
    dome_voice's `current.md`.
 3. **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
@@ -44,6 +44,10 @@ F05.
 
 ### Chores
 
+- Nine sibling packages have tests that `colcon test` won't run, because
+  `setup.py` doesn't declare pytest (dome2's fix: `extras_require`):
+  dome_control, dome_mission, dome_nav, dome_pad, dome_semantic,
+  dome_telemetry, dome_viz, dome_voice, metawtf. Not approved yet.
 - Convert the finished task files in `process/04-tasks/done/` to the
   `## Status` table (`chores.md`).
 - Stale literate docs, for `/literate`: `04-robot_orchestrator` (F11),

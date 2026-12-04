@@ -86,8 +86,8 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `robot.launch.py` | `joy_node`, `teleop_twist_joy` with `config/pad.yaml` | none | 2026-11-22 | Not run yet. Same nodes and config as `yellow_pad.launch.py`, which passed E2d (`d y`). | **keep**. `pad` in dome2's `robot.launch.py`. |
-| `remote.launch.py` | rosbridge, `pad_buttons` | none | 2026-11-22 | Not run yet (F09 demo) | **keep**. `pad` in dome2's `remote.launch.py`. |
+| `robot.launch.py` | rosbridge, `teleop_twist_joy` with `config/pad.yaml`, `joy_watchdog` (since 2026-12-01; before, `joy_node` and teleop) | none | 2026-11-22 | Not run yet. Same nodes and config as `yellow_pad.launch.py`, which passed E2d (`d y`). | **keep**. `pad` in dome2's `robot.launch.py`. |
+| `remote.launch.py` | `pad_buttons` (rosbridge moved to the robot 2026-12-01) | none | 2026-11-22 | Not run yet (F09 demo) | **keep**. `pad` in dome2's `remote.launch.py`. |
 
 ## dome_semantic (1 file)
 

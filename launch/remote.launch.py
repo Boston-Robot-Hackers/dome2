@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome2 launcher for the remote computer's side of the stack
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-11-16
-# Updated: 2026-12-03
+# Updated: 2026-12-04
 # Open Source Under MIT license
 #
 # Examples (type the same --preset as on the robot):
@@ -11,7 +11,7 @@
 #   bl dome2 remote.launch.py --preset viz           # dome_viz map view, with drive arrows
 #   bl dome2 remote.launch.py --preset voice         # dome_voice LLM node (Whisper + Claude)
 #   bl dome2 remote.launch.py --preset "voice viz"   # both
-#   bl dome2 remote.launch.py --preset pad           # LLM node + Yellow Pad (rosbridge, buttons)
+#   bl dome2 remote.launch.py --preset pad           # LLM node + Yellow Pad buttons
 #   bl dome2 remote.launch.py --preset explore-split --map_name <name>  # explorer, off-robot
 #   bl dome2 remote.launch.py --preset "explore-split voice viz" --map_name <name>
 #   bl dome2 remote.launch.py --options "vi" --sim_time True  # à la carte, by prefix
@@ -19,7 +19,7 @@
 """Remote-computer counterpart of `robot.launch.py`, with the same interface.
 
 Subsystems that run off the robot are listed here: dome_viz's map view,
-dome_voice's LLM node (F14), dome_pad's rosbridge and button node (F09), and
+dome_voice's LLM node (F14), dome_pad's button node (F09), and
 dome_nav's remote-capable `slam` and `explorer`, which also appear in
 `robot.launch.py`: a preset fixes the side, and with `--options` the operator
 picks it (stack launch conventions, *Placement*). `v` alone is ambiguous
@@ -59,8 +59,8 @@ def remote_launch(
     Presets: the same names as on the robot; this launcher takes each one's
     remote half (pad, explore-split, voice and viz have one). Subsystems (any
     unambiguous prefix): viz (dome_viz live map view), voice (dome_voice LLM
-    node: Whisper and Claude), pad (rosbridge for the Yellow Pad's ROS tab,
-    and pad_buttons), slam and explorer (dome_nav, also offered on the robot).
+    node: Whisper and Claude), pad (pad_buttons, the Yellow Pad's
+    button node), slam and explorer (dome_nav, also offered on the robot).
     A wrong or ambiguous name lists what is allowed and starts nothing.
 
     Parameters

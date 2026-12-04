@@ -3,6 +3,12 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-04: README.md checked against every launch file it names. Fixed: the
+  pad's rosbridge is on the robot (since 2026-12-01), what `--is_interactive`
+  asks, environment variables, prerequisites, and how to start exploring.
+- 2026-12-04: README.md and stack/README.md no longer overlap. Launch usage is
+  in the first, stack-wide facts in the second; a test matches the README's
+  subsystem tables to `LAUNCH_FILES`.
 - 2026-12-04: TF05.5 done, stack README and spec match the launch convention.
   `dome_nav` and `dome_nav_msgs` are registered as `both`, because
   `explore-split` runs the explorer on the remote computer.

@@ -2,17 +2,20 @@
 
 ## Open
 
-### Pick up here (2026-12-04, evening)
+### Pick up here (2026-12-04, night)
 
-**TF05.5 is done: the stack README and spec match the launch convention.**
-223 passed, 9 skipped. The robot wasn't available this session.
+**`README.md` now matches the code, and no longer overlaps `stack/README.md`.**
+TF05.5 is done. 223 passed, 9 skipped. Nothing was launched this session; the
+robot wasn't available.
 
-- **With the robot:** start with dome_nav's slam fix (Next, item 1), then
-  F05's TF05.4 and TF05.7 (item 2). Those two are all that F05 has left.
-- **Without the robot:** the pytest declaration in nine sibling packages
-  (Chores; needs the user's approval), or F06's TF06.0 (needs the user's word).
-- `dome_nav` and `dome_nav_msgs` are now registered as `both`, because
-  `explore-split` runs the explorer on the remote computer.
+- **The user has more to do on launch files** and hasn't said what yet. Ask.
+- **Without the robot:** TF05.7's VM half (Next, item 2). Then the pytest
+  declaration in nine sibling packages (Chores; needs approval), or F06's
+  TF06.0 (needs the user's word).
+- **With the robot:** dome_nav's slam fix (Next, item 1), then TF05.4 and the
+  rest of TF05.7.
+- **Check on the Pi:** the README's environment variables and prerequisites
+  came from reading code on the VM, e.g. `LINOROBOT2_LASER_SENSOR`.
 
 ### Next
 
@@ -25,7 +28,8 @@
    meet update rate" errors. The last run, `f11b`, ended `EXPLORED_DONE` with
    9 of 11 goals reached, but left openings it never looked into (dome_nav I32).
 2. **F05:** robot-test TF05.4 (commands in TF05.4), then TF05.7 (robot and
-   VM, including `--is_interactive`). Both need the robot.
+   VM, including `--is_interactive`). TF05.7's VM half doesn't need the robot:
+   `remote.launch.py`, a package-level file alone, `--is_interactive`.
 3. **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
    dome_voice's `current.md`.
 4. **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
@@ -78,7 +82,7 @@
   Run the suite on the VM after `make pull`.
 - `make status-repos` shows dome_control and dome_mission DIRTY (two deleted
   PDFs; an untracked `__pycache__/`), not from recent sessions.
-- The pad needs `p` on the Pi (it starts `joy_node`) and `c` for its Status
+- The pad needs `p` on the Pi (it starts rosbridge and teleop) and `c` for its Status
   key; the `pad` preset carries both.
 
 ### Blocked

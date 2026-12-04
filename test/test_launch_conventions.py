@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch_conventions — static checks of stack/launch_conventions.md
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-11-17
-# Updated: 2026-12-02
+# Updated: 2026-12-04
 # Open Source Under MIT license
 """Check every DOME launch file against stack/launch_conventions.md.
 
@@ -23,8 +23,8 @@ passing fails until it is removed, so the list can only shrink.
 Repo-wide tests check stale launch-file references in launch files, READMEs
 and stack/ docs; that every LAUNCH_FILES target exists; that per-entry
 arguments are declared by their target with a fitting type and don't clash
-with the launcher's own arguments; that the subsystems named in
-stack/README.md exist; and that the inventory matches the files.
+with the launcher's own arguments; that README.md's subsystem tables match
+LAUNCH_FILES; and that the inventory matches the files.
 """
 
 import ast
@@ -448,12 +448,14 @@ def test_fitting_per_entry_args_pass():
 @pytest.mark.parametrize(
     "label, launcher", [("Robot", "robot.launch.py"), ("Remote", "remote.launch.py")]
 )
-def test_readme_subsystems_exist(label, launcher):
-    readme = (STACK_DIR / "README.md").read_text()
-    match = re.search(rf"- \*\*{label}\*\*:.*Subsystems: ([\w, ]+)\.", readme)
-    assert match, f"no '{label}' subsystem list in stack/README.md"
-    named = {name.strip() for name in match.group(1).split(",")}
-    assert named <= set(load_launch_file(launcher).LAUNCH_FILES)
+def test_readme_tables_match_launch_files(label, launcher):
+    readme = (REPO_DIR / "README.md").read_text()
+    section = readme.split(f"### {label} subsystems\n")[1].split("\n#")[0]
+    documented = dict(re.findall(r"^\| `(\w+)` \| `([^`]+)`", section, re.MULTILINE))
+    launch_files = load_launch_file(launcher).LAUNCH_FILES
+    assert documented == {
+        name: " ".join(entry[:2]) for name, entry in launch_files.items()
+    }
 
 
 def inventory_present_files() -> dict[str, set[str]]:

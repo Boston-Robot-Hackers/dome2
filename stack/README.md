@@ -7,7 +7,7 @@ This folder holds what is true of the DOME stack as a whole, robot and remote. E
 ## Two computers
 
 - **The robot**: a Raspberry Pi 5 running ROS 2 Kilted (`/opt/ros/kilted`). It runs the drivers, control, navigation, mission, perception, voice and telemetry. It has little CPU to spare.
-- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz`, dome_voice's LLM node (F14), `dome_pad`'s rosbridge and button node, and, with `--preset explore-split`, dome_nav's explorer. It can also run dome_nav's slam. Work that doesn't have to be on the robot should move here over time.
+- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz`, dome_voice's LLM node (F14), `dome_pad`'s button node, and, with `--preset explore-split`, dome_nav's explorer. It can also run dome_nav's slam. Work that doesn't have to be on the robot should move here over time.
 
 dome2 is checked out on both. **Both computers keep every DOME package checked out**, whichever computer it runs on.
 
@@ -25,19 +25,19 @@ When a package is added or moves between computers:
 
 ## Packages
 
-Each package keeps its spec and session handoff in its own repo. Older packages use `02-doc/`; packages on the newer process kit use `process/02-doc/`.
+Each package keeps its spec and session handoff in its own repo, in `process/02-doc/`.
 
 | Package | Runs on | Spec and `current.md` |
 |---|---|---|
 | `dome2` | both | `process/02-doc/` |
-| `dome_control` | robot | `02-doc/` |
-| `dome_mission` | robot | `02-doc/` |
-| `dome_nav` | both | `02-doc/` |
+| `dome_control` | robot | `process/02-doc/` |
+| `dome_mission` | robot | `process/02-doc/` |
+| `dome_nav` | both | `process/02-doc/` |
 | `dome_nav_msgs` | both | none (interfaces only: `ExploreArea` action) |
 | `dome_pad` | both | `process/02-doc/` |
 | `dome_semantic` | both | `process/02-doc/` |
 | `dome_semantic_msgs` | both | none (interfaces only: `SemanticTarget`, `SemanticTargetArray`) |
-| `dome_telemetry` | robot | `02-doc/` |
+| `dome_telemetry` | robot | `process/02-doc/` |
 | `dome_telemetry_msgs` | both | none (interfaces only: `BatteryStats`, `OakStats`) |
 | `dome_vision` | robot | `process/02-doc/` |
 | `dome_viz` | remote | `process/02-doc/` |
@@ -48,24 +48,10 @@ All of them sit side by side in the workspace `src/` directory (`~/ros2_ws/src/<
 
 ## Launching
 
-Type the same `--preset` on both computers; each launcher starts its own half.
+dome2's `robot.launch.py` and `remote.launch.py` start everything. Type the same `--preset` on both computers; each launcher starts its own half.
 
-| Run | Command on each computer | `--map_name` |
-|---|---|---|
-| Yellow Pad, with voice | `--preset pad` | no |
-| Explore, all on the robot | `--preset explore` (robot only) | yes |
-| Explore, explorer on the remote | `--preset explore-split` | yes |
-| Semantic mapping | `--preset semantic` (robot only) | yes |
-| Drivers, control, vision | `--preset dev` (robot only) | no |
-| Drivers alone | `--preset drivers` (robot only) | no |
-| Add services to any of them | `--preset "explore-split voice viz"` | as the activity |
-
-Services are `voice`, `viz`, `foxglove` and `battery`. The full table and the rules are in [`launch_conventions.md`](launch_conventions.md), *Presets*.
-
-- **Robot**: `bl dome2 robot.launch.py --preset dev`. Subsystems: drivers, slam, nav2, explorer, announcer, control, vision, semantic, voice, foxglove, battery, pad.
-- **Remote**: `bl dome2 remote.launch.py --preset "voice viz"`. Subsystems: viz, voice, pad, slam, explorer.
-
-`--options "d c vi"` selects subsystems one by one, by any unambiguous prefix, alone or added to a preset. A wrong or ambiguous preset or option lists what is allowed and starts nothing. `--map_name` and `--sim_time` pass through to the files that take them. `voice` on the remote computer needs `ANTHROPIC_API_KEY`. Both launchers take `--is_interactive`.
+- [dome2's `README.md`](../README.md#launch-files): the common runs, the subsystems and the arguments.
+- [`launch_conventions.md`](launch_conventions.md): the full preset table and the rules.
 
 ## Cross-package operations
 

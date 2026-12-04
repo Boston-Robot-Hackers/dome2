@@ -14,7 +14,7 @@ on both the robot and the remote computer.
 - **Subsystems.** Each one is a package's own launch file, included directly.
   The exception is `drivers.launch.py`, which dome2 owns because it owns the
   driver bringup. The rules are in `stack/launch_conventions.md`; the
-  subsystem and preset lists are in `stack/README.md`, *Launching*.
+  subsystem lists and common runs are in `README.md`, *Launch files*.
 - **Global vs package launch files.** A DOME package's launch files start
   only its own nodes, plus any outside (non-DOME) packages they need. They
   never include another DOME package. Anything that combines DOME packages
@@ -39,7 +39,7 @@ on both the robot and the remote computer.
 | dome_mission | robot | Mission sequencing; owns `/intent` and composes nav primitives |
 | dome_nav | both | SLAM, map persistence, localization, Nav2 configuration, exploration; the explorer and slam can run on the remote |
 | dome_nav_msgs | both | `ExploreArea` action |
-| dome_pad | both | Yellow Pad gamepad: firmware, joy + teleop on the robot, rosbridge + button actions on the remote |
+| dome_pad | both | Yellow Pad gamepad: firmware, rosbridge + teleop on the robot, button actions on the remote |
 | dome_semantic | both | Semantic map: confirmed object targets in the `map` frame |
 | dome_semantic_msgs | both | `SemanticTarget` / `SemanticTargetArray` messages |
 | dome_telemetry | robot | Stack telemetry: battery node; planned shared library, sampler and `domelog` analyzer (then needed on both) |

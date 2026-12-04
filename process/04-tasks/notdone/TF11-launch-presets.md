@@ -20,7 +20,7 @@ only calls it and shuts down on an error.
 | TF11.7 | Add `announcer` to the robot table | done (2026-12-02) |
 | TF11.8 | Test-writing pass | done (2026-12-02) |
 | TF11.9 | Docs and vocabulary | done (2026-12-02) |
-| TF11.10 | Verify on the robot and the VM | not done |
+| TF11.10 | Verify on the robot and the VM | done (2026-12-04) |
 
 ## TF11.0 — Settle the open decisions
 

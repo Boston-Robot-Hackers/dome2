@@ -55,3 +55,36 @@ Operator heard "map saved" and "exploring". `ros2 node list --no-daemon
   started. The `/cmd_vel` chain was intact (`controller_server` →
   `velocity_smoother` → `collision_monitor` → `gendrv`). The 9
   `/explore_manager_node` listings are still unexplained.
+
+### VM half and the split run (VM, 2026-12-04)
+
+Robot half up on the Pi: 33 nodes seen from the VM, each listed once. The VM
+commands were run from a non-terminal shell.
+
+- **`bl dome2 remote.launch.py --preset "explore-split voice viz" --map_name
+  f11`: pass.** It added `/explore_manager`, `/llm_node` and
+  `/dome_viz_bridge` (plus the launcher's own node). All 37 nodes were listed
+  once, so no node ran on both machines.
+- **The split works end to end.** `/explore_area`
+  (`dome_nav_msgs/action/ExploreArea`) was served from the VM, accepted a
+  goal, and the robot drove.
+- **The exploration ended early: the robot was physically stuck** (confirmed
+  by the operator). Goal #1 timed out after 44 s; #2, #3 and #4 each made no
+  progress for 20 s. The explorer then logged "Robot wedged" at
+  (-0.97, -0.69) and stopped itself, with outcome 2 (`NO_TARGETS_BLOCKED`).
+  This is navigation, not launching: see dome_nav's F29.
+- **Why goal #1 was beside a wall:** the wall was not on the map yet. The goal
+  was an unknown cell 0.69 m from the nearest *mapped* wall; the map after
+  the run has a wall 0.08 m from it, between it and the robot.
+- **The VM ran an old dome_nav build** (installed 2026-12-01, source at
+  2c0a8db of 2026-12-03), so the explorer lacked F46's later fixes. Replaying
+  goal #1 through the current source picks nearly the same point, so the old
+  build did not cause that choice. The Pi's build was not checked.
+- **Services in their own launch: pass.** `--preset explore-split --map_name
+  f11` and `--preset "voice viz"` ran as two launches on the VM. The explorer
+  belonged to the first, the LLM node and viz to the second. All 38 nodes
+  were listed once. No goal was sent in this run.
+- **`/explore_manager_node` did not reappear** in any of these listings. The
+  9 listings of 2026-12-03 remain unexplained.
+- **Non-terminal shell only:** the launcher prints "Input is not a terminal"
+  and "Aborted!", then starts everything normally.

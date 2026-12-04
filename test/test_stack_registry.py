@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_stack_registry.py — tests for the stack registry and its doc tables
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-16
-# Updated: 2026-11-24
+# Updated: 2026-12-04
 # Open Source Under MIT license
 
 from pathlib import Path
@@ -38,7 +38,7 @@ class TestRealRegistry:
         runs_on = {p.name: p.runs_on for p in real_packages}
         assert runs_on["dome2"] == "both"
         assert runs_on["dome_viz"] == "remote"
-        assert runs_on["dome_nav"] == "robot"
+        assert runs_on["dome_control"] == "robot"
 
     def test_spec_table_lists_every_package(self, real_packages):
         spec_text = (REPO_DIR / "process" / "02-doc" / "spec.md").read_text()
@@ -75,4 +75,3 @@ class TestParseRegistry:
     def test_duplicate_name_raises(self):
         with pytest.raises(RegistryError, match="dome_x"):
             parse_registry({"packages": [entry(), entry()]})
-

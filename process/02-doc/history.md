@@ -3,6 +3,9 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-04: TF05.5 done, stack README and spec match the launch convention.
+  `dome_nav` and `dome_nav_msgs` are registered as `both`, because
+  `explore-split` runs the explorer on the remote computer.
 - 2026-12-04: TF05.6 done. `colcon test` ran 0 tests because `setup.py` did
   not declare pytest; it now runs the full suite (`test/test_packaging.py`).
 - 2026-12-04: F11 done, launch presets and strict checking of presets and

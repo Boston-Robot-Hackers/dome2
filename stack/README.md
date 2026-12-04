@@ -7,7 +7,7 @@ This folder holds what is true of the DOME stack as a whole, robot and remote. E
 ## Two computers
 
 - **The robot**: a Raspberry Pi 5 running ROS 2 Kilted (`/opt/ros/kilted`). It runs the drivers, control, navigation, mission, perception, voice and telemetry. It has little CPU to spare.
-- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz` and dome_voice's LLM node (F14). Work that doesn't have to be on the robot should move here over time.
+- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz`, dome_voice's LLM node (F14), `dome_pad`'s rosbridge and button node, and, with `--preset explore-split`, dome_nav's explorer. It can also run dome_nav's slam. Work that doesn't have to be on the robot should move here over time.
 
 dome2 is checked out on both. **Both computers keep every DOME package checked out**, whichever computer it runs on.
 
@@ -32,8 +32,8 @@ Each package keeps its spec and session handoff in its own repo. Older packages 
 | `dome2` | both | `process/02-doc/` |
 | `dome_control` | robot | `02-doc/` |
 | `dome_mission` | robot | `02-doc/` |
-| `dome_nav` | robot | `02-doc/` |
-| `dome_nav_msgs` | robot | none (interfaces only: `ExploreArea` action) |
+| `dome_nav` | both | `02-doc/` |
+| `dome_nav_msgs` | both | none (interfaces only: `ExploreArea` action) |
 | `dome_pad` | both | `process/02-doc/` |
 | `dome_semantic` | both | `process/02-doc/` |
 | `dome_semantic_msgs` | both | none (interfaces only: `SemanticTarget`, `SemanticTargetArray`) |
@@ -57,6 +57,7 @@ Type the same `--preset` on both computers; each launcher starts its own half.
 | Explore, explorer on the remote | `--preset explore-split` | yes |
 | Semantic mapping | `--preset semantic` (robot only) | yes |
 | Drivers, control, vision | `--preset dev` (robot only) | no |
+| Drivers alone | `--preset drivers` (robot only) | no |
 | Add services to any of them | `--preset "explore-split voice viz"` | as the activity |
 
 Services are `voice`, `viz`, `foxglove` and `battery`. The full table and the rules are in [`launch_conventions.md`](launch_conventions.md), *Presets*.
@@ -79,7 +80,7 @@ Both keep going past a failure, list every failure at the end, and exit nonzero 
 ## Setting up the remote computer
 
 1. Clone dome2 into the workspace: `git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2`.
-2. Run `make clone` in `~/ros2_ws/src/dome2`. It clones the other 12 packages next to dome2.
+2. Run `make clone` in `~/ros2_ws/src/dome2`. It clones every other registered package next to dome2.
 3. From `~/ros2_ws`, run `colcon build --symlink-install`, then `source install/setup.bash`. With `--symlink-install`, edits to a package's `config/` take effect without a rebuild ([`config_conventions.md`](config_conventions.md)).
 4. Run `bl dome2 remote.launch.py --preset viz` (or `--preset "viz pad"` for the LLM node and the Yellow Pad too).
 

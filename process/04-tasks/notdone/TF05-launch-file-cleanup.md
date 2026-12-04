@@ -11,7 +11,7 @@
 | TF05.2 | Make package-level launch files match the convention | done (2026-11-19). dome_mission was skipped; voice is parked. |
 | TF05.3 | Delete files that didn't make the cut | done (2026-11-19) |
 | TF05.4 | Point dome2's top-level launchers at package-level files | done (2026-11-19). Not yet run on the robot. |
-| TF05.5 | Update stack docs | not done |
+| TF05.5 | Update stack docs | done (2026-12-04). `dome_nav` and `dome_nav_msgs` are now registered as `both`. |
 | TF05.6 | Write the launch-convention test suite | done (2026-12-04). `colcon test` runs the full suite. |
 | TF05.7 | Verify on the robot and the remote computer | not done |
 

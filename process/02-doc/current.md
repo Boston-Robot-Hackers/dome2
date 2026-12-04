@@ -2,44 +2,48 @@
 
 ## Open
 
-### Pick up here (2026-12-04, afternoon)
+### Pick up here (2026-12-04, evening)
 
-**F11 is closed and TF05.6 is done.** 223 passed, 9 skipped, now under
-`colcon test` too. F05's remaining steps are next here.
+**TF05.5 is done: the stack README and spec match the launch convention.**
+223 passed, 9 skipped. The robot wasn't available this session.
 
-- **First, try dome_nav's slam fix on the robot** (its I33). On the Pi, with
-  the robot half stopped: pull dome_nav, `colcon build --symlink-install
-  --packages-select dome_nav`, check that the installed
-  `mapper_params_online_async.yaml` says 0.3 and 0.0, then run the split
-  exploration with a new map name (`f11c`). Watch for more EKF "Failed to
-  meet update rate" errors.
-- **Why:** slam added a scan only about every 0.9 m, so the map froze after
-  short moves and a run ended beside a large unexplored area.
-- **The split exploration itself works:** `f11b` ended `EXPLORED_DONE`, 9 of
-  11 goals reached. It left openings it never looked into (dome_nav I32).
+- **With the robot:** start with dome_nav's slam fix (Next, item 1), then
+  F05's TF05.4 and TF05.7 (item 2). Those two are all that F05 has left.
+- **Without the robot:** the pytest declaration in nine sibling packages
+  (Chores; needs the user's approval), or F06's TF06.0 (needs the user's word).
+- `dome_nav` and `dome_nav_msgs` are now registered as `both`, because
+  `explore-split` runs the explorer on the remote computer.
 
 ### Next
 
-1. **F05:** robot-test TF05.4 (commands in TF05.4), then TF05.5
-   (stack docs) and TF05.7 (robot and VM, including `--is_interactive`).
-2. **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
+1. **Try dome_nav's slam fix on the robot** (its I33: slam added a scan only
+   about every 0.9 m, so the map froze after short moves). On the Pi, with the
+   robot half stopped: pull dome_nav, `colcon build --symlink-install
+   --packages-select dome_nav`, check that the installed
+   `mapper_params_online_async.yaml` says 0.3 and 0.0, then run the split
+   exploration with a new map name (`f11c`). Watch for more EKF "Failed to
+   meet update rate" errors. The last run, `f11b`, ended `EXPLORED_DONE` with
+   9 of 11 goals reached, but left openings it never looked into (dome_nav I32).
+2. **F05:** robot-test TF05.4 (commands in TF05.4), then TF05.7 (robot and
+   VM, including `--is_interactive`). Both need the robot.
+3. **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
    dome_voice's `current.md`.
-3. **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
+4. **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
    stop), then re-test a UI stop for the abort and I06's flood.
-4. **I02: a full-stack run with drive** on 2 NN threads, watching
+5. **I02: a full-stack run with drive** on 2 NN threads, watching
    `journalctl -kf | grep -i voltage`.
-5. **EKF "Failed to meet update rate"** (30 Hz; updates took 40-300 ms), seen
+6. **EKF "Failed to meet update rate"** (30 Hz; updates took 40-300 ms), seen
    with `d c vo p` on 2026-11-22. Undiagnosed: compare `top` idle vs. while
    the robot speaks. Candidates: `voice_input`'s wake word and STT, Piper.
-6. **dome_viz chore:** "Robot not connected" while the camera streams.
-7. **F06, TF06.0** on the VM. Approved, but don't start until the user says so.
-8. **Move the power load test here from `dome_semantic`:**
+7. **dome_viz chore:** "Robot not connected" while the camera streams.
+8. **F06, TF06.0** on the VM. Approved, but don't start until the user says so.
+9. **Move the power load test here from `dome_semantic`:**
    `tools/power_load_test.sh`, `tools/power_summary.awk`,
    `test/test_power_load_test.py`, `process/02-doc/power_testing.md`. See
    `dome_semantic`'s `current.md` for the references to update. Overlaps F02.
-9. Land `dome_control`'s F19 (dome_mission `/intent` integration), tracked
+10. Land `dome_control`'s F19 (dome_mission `/intent` integration), tracked
    in that package.
-10. Resume F02. TF02.0 and TF02.1 could start now; TF02.2 and TF02.3 wait
+11. Resume F02. TF02.0 and TF02.1 could start now; TF02.2 and TF02.3 wait
     for F19. F05's launch commands should come first.
 
 ### Chores

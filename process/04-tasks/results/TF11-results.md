@@ -88,3 +88,21 @@ commands were run from a non-terminal shell.
   9 listings of 2026-12-03 remain unexplained.
 - **Non-terminal shell only:** the launcher prints "Input is not a terminal"
   and "Aborted!", then starts everything normally.
+
+### Rerun after rebuilding dome_nav (2026-12-04, 12:10, map `f11b`)
+
+The operator rebuilt dome_nav and ran the same split preset and goal.
+
+- **Pass: the exploration finished by itself.** `EXPLORED_DONE` after 3 min
+  54 s: 11 goals sent, 9 reached, 2 aborted (#2 and #3), none stuck.
+- **What changed:** dome_nav 9da9625 made path distance (F30) the robot's
+  default, the clearance margin went from 0.05 m to 0.20 m, and the collision
+  monitor is now a 0.14 m circle (read from the live node on the Pi). One run
+  in a different map session does not show which of them mattered.
+- **Correction to the note above:** the replay that picked nearly the same
+  goal #1 had path distance off. With it on, the replay picks (-1.14, 0.44),
+  in known free space.
+- **viz did not come from dome2 in this run.** A directly started dome_viz
+  already held port 8080, so dome2's `bridge_node` exited with "address
+  already in use". The explorer and the LLM node were unaffected. viz had
+  passed in the two earlier VM launches.

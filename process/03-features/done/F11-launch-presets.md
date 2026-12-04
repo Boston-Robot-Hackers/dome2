@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-02
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
 **Tests Written:** yes
 
-**Test Passing:** yes (dome2 215 passed, 9 skipped; TF11.10 robot/VM run pending)
+**Test Passing:** yes (dome2 222 passed, 9 skipped; robot and VM runs passed 2026-12-04)
 
 **Description**: Starting a common run means remembering a list of
 subsystem prefixes, which half goes on which machine, and which runs need

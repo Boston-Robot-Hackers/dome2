@@ -31,6 +31,14 @@ Always `colcon build --symlink-install`. Then installed `config/` files are syml
 - **ALSA lists `seeed2micvoicec` even with the voice board removed**, so it
   can't be used to detect the board.
 
+## viz through dome2 (2026-12-04)
+
+- **Only one dome_viz can run per machine.** It holds port 8080. If one was
+  started directly, dome2's `bridge_node` exits with "address already in use"
+  and the rest of the launch carries on. Run `make stop` in dome_viz first.
+- **The drive arrows are on only through dome2** (`--options viz`, `--preset
+  viz`) or dome_viz's `make drive`. `make view` leaves them off. Intended.
+
 ## Key design decisions
 
 - Intent as JSON in `std_msgs/String` — easy to debug, weakly typed. Candidate for custom `Intent.msg` once schema stabilizes.

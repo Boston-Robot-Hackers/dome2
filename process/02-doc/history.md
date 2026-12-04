@@ -3,6 +3,10 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-04: F11 done, launch presets and strict checking of presets and
+  options. Refusals, the robot and VM halves of `explore-split voice viz`,
+  and services in their own launch all passed; see
+  `process/04-tasks/results/TF11-results.md`.
 - 2026-12-03: a refused launch logs its reason after better_launch's
   banner, boxed in stars (b6fabf6, chore).
 - 2026-12-03: voice runs on the Pi (heard during TF11.10); the "voice

@@ -3,6 +3,18 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-05: the pad's driving moved into `base.launch.py`, so the pad
+  drives in every activity as the map page's arrows do; `pad.launch.py`
+  keeps control and voice (F13, user's call).
+- 2026-12-05: TF13.7 robot runs: `pad`, `semantic` and `station` pass.
+  `pad` first failed on stale dome_control type support; a clean rebuild
+  fixed it.
+- 2026-12-05: literate docs regenerated for F13; `literate.pdf` deleted.
+- 2026-12-05: F13 built (88cbc91): one launch file per activity (`base`,
+  `explore`, `semantic`, `pad`, `dev`, `station`), base as a boot service
+  (`systemd/dome-base.service`, `make base-*`). Replaced the robot/remote
+  launchers, F11's presets and F12's `do.yaml` design (deferred). Docs in
+  eight sibling repos updated, one commit each.
 - 2026-12-04: `--is_interactive` removed from both launchers. Its questions hang
   under better_launch's UI (F05's E5, TF05-results).
 - 2026-12-04: README.md checked against every launch file it names. Fixed: the

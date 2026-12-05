@@ -57,3 +57,30 @@ Written, not installed. **Unverified until TF13.9**, on the Pi:
   `~/.bashrc` (`ROS_DISTRO`, the workspace, `LINOROBOT2_LASER_SENSOR`);
 - that stopping the service with SIGINT stops every node within 20 s;
 - that the service starts cleanly at boot, after the network is up.
+
+## TF13.7 — runs on the robot
+
+### `pad.launch.py` (2026-12-05)
+
+- **First try failed:** dome_control's `telemetry` node died on import with
+  `undefined symbol: dome_control__msg__announcement__convert_to_py`. The
+  Pi's install still held type support for `Announcement.msg`, which moved
+  to dome_voice_msgs on 2026-11-24. An incremental build doesn't remove it.
+- **Fix:** `rm -rf build/dome_control install/dome_control`, then
+  `colcon build --symlink-install --packages-up-to dome_control`.
+- **After the fix:** `bl dome2 pad.launch.py` works (user's report).
+- **Then moved** (user, 2026-12-05): the pad's driving (`dome_pad
+  robot.launch.py`) now runs in `base.launch.py`, so the pad drives in every
+  activity. `pad.launch.py` keeps control and voice. Not yet run on the
+  robot in this shape.
+
+### `semantic.launch.py` (2026-12-05)
+
+- `bl dome2 semantic.launch.py --map_name <name>` with base running: works
+  (user's report). Which of the three checks were made (node up, targets on
+  `/semantic/targets`, file saved on stop) was not recorded.
+
+### `station.launch.py` on the VM (2026-12-05)
+
+- `bl dome2 station.launch.py`: the map page works (user's report).
+- The user asked for the page to open in Firefox by itself.

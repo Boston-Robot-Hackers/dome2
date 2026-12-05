@@ -1,6 +1,6 @@
 ---
-version: "1.2"
-generated: "2026-12-04"
+version: "1.3"
+generated: "2026-12-05"
 ---
 
 # The Stack Tools: stack_registry and stack_ops
@@ -11,6 +11,8 @@ dome2 is also the **hub for the whole DOME stack**: more than a dozen repos that
 
 - **`stack_registry`** loads `stack/packages.yaml`, the single list of DOME packages, and validates it.
 - **`stack_ops`** is a small command-line tool that runs one git operation across every registered package. It backs `make clone`, `make pull` and `make status-repos`.
+
+The Makefile's other targets, `make base-install`, `base-restart` and `base-log`, manage the robot's boot service and are covered in chapter 2.
 
 The typical use, starting on a fresh computer:
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-05
 # Updated: 2026-12-05
 # Open Source Under MIT license
@@ -21,6 +21,7 @@ from conftest import load_launch_file
 
 DRIVERS = ("dome2", "drivers.launch.py", {})
 BATTERY = ("dome_telemetry", "robot.launch.py", {})
+PAD = ("dome_pad", "robot.launch.py", {})
 SLAM = ("dome_nav", "robot.launch.py", {"unit": "slam"})
 NAV2 = ("dome_nav", "robot.launch.py", {"unit": "nav2"})
 EXPLORER = ("dome_nav", "robot.launch.py", {"unit": "explorer"})
@@ -31,7 +32,6 @@ VISION = ("dome_vision_ros", "robot.launch.py", {})
 SEMANTIC = ("dome_semantic", "robot.launch.py", {})
 SPEECH = ("dome_voice", "robot.launch.py", {})
 LLM = ("dome_voice", "remote.launch.py", {})
-PAD = ("dome_pad", "robot.launch.py", {})
 PAD_BUTTONS = ("dome_pad", "remote.launch.py", {})
 VIZ = ("dome_viz", "remote.launch.py", {"teleop": True})
 FOXGLOVE = ("foxglove_bridge", "foxglove_bridge_launch.xml", {})
@@ -63,8 +63,8 @@ def run_launch(monkeypatch, name: str, **launch_args) -> RecordingLaunch:
     return recording
 
 
-def test_base_includes_drivers_and_battery(monkeypatch):
-    assert run_launch(monkeypatch, "base").includes == [DRIVERS, BATTERY]
+def test_base_includes_drivers_battery_and_pad(monkeypatch):
+    assert run_launch(monkeypatch, "base").includes == [DRIVERS, BATTERY, PAD]
 
 
 @pytest.mark.parametrize(
@@ -88,8 +88,8 @@ def test_mapping_activity_includes(monkeypatch, name, launch_args, expected):
 @pytest.mark.parametrize(
     "name, launch_args, expected",
     [
-        ("pad", {}, [CONTROL, SPEECH, PAD]),
-        ("pad", {"foxglove": True}, [CONTROL, SPEECH, PAD, FOXGLOVE]),
+        ("pad", {}, [CONTROL, SPEECH]),
+        ("pad", {"foxglove": True}, [CONTROL, SPEECH, FOXGLOVE]),
         ("dev", {}, [CONTROL, VISION]),
         ("dev", {"foxglove": True}, [CONTROL, VISION, FOXGLOVE]),
         ("station", {}, [VIZ, LLM, PAD_BUTTONS]),
@@ -137,5 +137,5 @@ def test_no_activity_starts_base(monkeypatch, name):
     if "map_name" in parameters:
         everything_on["map_name"] = "kitchen"
     includes = run_launch(monkeypatch, name, **everything_on).includes
-    assert DRIVERS not in includes
-    assert BATTERY not in includes
+    for base_include in (DRIVERS, BATTERY, PAD):
+        assert base_include not in includes

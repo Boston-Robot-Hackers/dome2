@@ -40,10 +40,10 @@ arguments.
 
 | File | Computer | Includes | Arguments |
 |---|---|---|---|
-| `base.launch.py` | Pi | drivers, battery | none |
+| `base.launch.py` | Pi | drivers, battery, pad driving | `bluetooth` |
 | `explore.launch.py` | Pi | slam, nav2, explorer | `map_name` (required), `explorer` |
 | `semantic.launch.py` | Pi | slam, vision, semantic | `map_name` (required) |
-| `pad.launch.py` | Pi | control, speech, pad | none |
+| `pad.launch.py` | Pi | control, speech | none |
 | `dev.launch.py` | Pi | control, vision | none |
 | `station.launch.py` | VM | viz, llm, pad buttons | `viz`, `llm`, `pad`, `explorer`, `map_name` |
 
@@ -71,8 +71,11 @@ arguments.
 ### Base is a boot service on the Pi
 
 - A systemd unit, kept in this repo, runs `base.launch.py` at boot.
-- **No other launch file includes drivers or battery.** They assume base is
-  up.
+- **No other launch file includes drivers, battery or pad driving.** They
+  assume base is up.
+- **The pad drives whenever base is up** (user, 2026-12-05): if the map
+  page's arrows can drive, so can the pad. One operator, so no `/cmd_vel`
+  arbitration is needed. `pad.launch.py` keeps what the pad's buttons need.
 - This is what prevents a double start of the drivers: systemd runs one copy.
 - `make` targets install the unit and restart it (after a pull and rebuild).
   Installing needs `sudo` and is done by the user.
@@ -108,7 +111,8 @@ arguments.
 - Folding the announcer into dome_nav's event emitter. A dome_nav feature.
 - Dropping `runs_on` from the registry.
 - A check of which computer a file is run on.
-- `/cmd_vel` arbitration between the pad, Nav2 and the viz page.
+- `/cmd_vel` arbitration between the pad, Nav2 and the viz page: one
+  operator, so not needed.
 
 ## How to Demo
 

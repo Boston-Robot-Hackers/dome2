@@ -36,8 +36,7 @@ Always `colcon build --symlink-install`. Then installed `config/` files are syml
 - **Only one dome_viz can run per machine.** It holds port 8080. If one was
   started directly, dome2's `bridge_node` exits with "address already in use"
   and the rest of the launch carries on. Run `make stop` in dome_viz first.
-- **The drive arrows are on only through dome2** (`--options viz`, `--preset
-  viz`) or dome_viz's `make drive`. `make view` leaves them off. Intended.
+- **The drive arrows are on only through dome2** (`station.launch.py`) or dome_viz's `make drive`. `make view` leaves them off. Intended.
 
 ## Key design decisions
 

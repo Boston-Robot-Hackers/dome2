@@ -48,7 +48,7 @@ All of them sit side by side in the workspace `src/` directory (`~/ros2_ws/src/<
 
 ## Launching
 
-dome2 has one launch file per activity. On the robot, `base.launch.py` (drivers and battery) runs first and stays up; then one of `explore`, `semantic`, `pad` or `dev`. On the remote computer, `station.launch.py`.
+dome2 has one launch file per activity. On the robot, `base.launch.py` (drivers, battery and the pad's driving) runs first and stays up; then one of `explore`, `semantic`, `pad` or `dev`. On the remote computer, `station.launch.py`.
 
 - [dome2's `README.md`](../README.md#launch-files): the files, the common runs and the arguments.
 - [`launch_conventions.md`](launch_conventions.md): the rules, and what each dome2 file includes.

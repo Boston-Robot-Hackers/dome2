@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_launch_conventions — static checks of stack/launch_conventions.md
 # Author: Pito Salas and Claude Code
-# Version: 12
+# Version: 13
 # Created: 2026-11-17
 # Updated: 2026-12-05
 # Open Source Under MIT license
@@ -27,7 +27,7 @@ For dome2's own files: each is in the conventions doc's table and in
 README.md's; every include names a launch file that exists; an include's
 fixed arguments are declared by their target with a fitting type; a forwarded
 argument has the same type in the target; and only `base.launch.py` includes
-the drivers.
+what base starts (drivers, battery, pad driving).
 """
 
 import ast
@@ -355,7 +355,12 @@ def test_inventory_matches_launch_files(key):
 
 
 DOME2_LAUNCH_FILES = repo_launch_files("dome2")
-BASE_ONLY_PACKAGES = {"dome2", "linorobot2_bringup", "dome_telemetry"}
+BASE_ONLY_INCLUDES = {
+    ("dome2", "drivers.launch.py"),
+    ("linorobot2_bringup", "bringup.launch.py"),
+    ("dome_telemetry", "robot.launch.py"),
+    ("dome_pad", "robot.launch.py"),
+}
 
 
 def literal_includes(path: Path) -> list[tuple[str, str, dict[str, object]]]:
@@ -437,6 +442,6 @@ def test_dome2_include_args_fit_their_target(path, package, file_name, fixed_arg
     ],
     ids=lambda path: path.name,
 )
-def test_only_base_includes_the_drivers(path):
-    included = {package for package, _, _ in literal_includes(path)}
-    assert not included & BASE_ONLY_PACKAGES
+def test_only_base_includes_what_base_starts(path):
+    included = {(package, name) for package, name, _ in literal_includes(path)}
+    assert not included & BASE_ONLY_INCLUDES

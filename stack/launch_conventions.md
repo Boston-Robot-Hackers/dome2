@@ -74,10 +74,10 @@ Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
 
 | File | Computer | Includes |
 |---|---|---|
-| `base.launch.py` | robot | `drivers.launch.py`, battery telemetry |
+| `base.launch.py` | robot | `drivers.launch.py`, battery telemetry, pad driving |
 | `explore.launch.py` | robot | slam, Nav2, explorer |
 | `semantic.launch.py` | robot | slam, vision, semantic map |
-| `pad.launch.py` | robot | control, voice, Yellow Pad |
+| `pad.launch.py` | robot | control, voice |
 | `dev.launch.py` | robot | control, vision |
 | `station.launch.py` | remote | map view, LLM node, pad buttons |
 
@@ -86,9 +86,12 @@ Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
   arguments. There is no table, no selection code and no wrapper file.
 - **A new activity is a new file.** An optional part of an existing
   activity is a boolean argument on its file.
-- **Base runs first and once.** `base.launch.py` starts the drivers and
-  battery telemetry and stays up. **No other file includes
-  `drivers.launch.py`**, so activities can't start the drivers twice.
+- **Base runs first and once.** `base.launch.py` starts the drivers,
+  battery telemetry and the pad's driving (dome_pad's `robot.launch.py`),
+  and stays up. **No other file includes what base starts**, so activities
+  can't start the drivers twice. The pad drives in every activity.
+- **Base includes only what always starts.** A failed include stops the
+  whole launch, base's drivers with it.
 - **A required argument is checked before any include.** A file that needs
   `--map_name` and doesn't get it logs why, boxed, and shuts down with
   nothing started (`dome2.launch_refusal`).

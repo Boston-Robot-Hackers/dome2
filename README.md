@@ -12,10 +12,10 @@ dome2 holds one launch file per activity, plus the base and driver bringup. Each
 
 | File | Computer | Starts | `--map_name` |
 |---|---|---|---|
-| `base.launch.py` | robot | drivers, battery telemetry | no |
+| `base.launch.py` | robot | drivers, battery telemetry, Yellow Pad driving | no |
 | `explore.launch.py` | robot | slam, Nav2, explorer | yes |
 | `semantic.launch.py` | robot | slam, vision, semantic map | yes |
-| `pad.launch.py` | robot | control, voice, Yellow Pad | no |
+| `pad.launch.py` | robot | control and voice, for the pad's Status and Joke buttons | no |
 | `dev.launch.py` | robot | control, vision | no |
 | `station.launch.py` | remote | map view, LLM node, pad buttons | only with `--explorer True` |
 | `drivers.launch.py` | robot | the drivers alone; `base.launch.py` includes it | no |
@@ -25,6 +25,8 @@ dome2 holds one launch file per activity, plus the base and driver bringup. Each
 ### Base comes first
 
 **`base.launch.py` must be running on the robot before any other robot file.** No other file starts the drivers.
+
+**The Yellow Pad drives whenever base is up**, in every activity, as the map page's arrows do whenever `station.launch.py` runs. Its buttons need `pad.launch.py` as well.
 
 **As a boot service (the usual way).** Install it once on the robot; it then starts at every boot:
 
@@ -50,7 +52,7 @@ bl dome2 base.launch.py
 
 | Run | On the robot | On the remote computer |
 |---|---|---|
-| Yellow Pad, with voice | `pad.launch.py` | `station.launch.py` |
+| Yellow Pad buttons, with voice | `pad.launch.py` | `station.launch.py` |
 | Explore, all on the robot | `explore.launch.py --map_name kitchen` | `station.launch.py` (to watch) |
 | Explore, explorer on the remote | `explore.launch.py --map_name kitchen --explorer False` | `station.launch.py --explorer True --map_name kitchen` |
 | Semantic mapping | `semantic.launch.py --map_name kitchen` | `station.launch.py` (to drive) |
@@ -71,7 +73,7 @@ ros2 action send_goal --feedback /explore_area dome_nav_msgs/action/ExploreArea 
 | `--explorer` | `station` | `False` | `True` starts the explorer on the remote computer |
 | `--voice` | `explore`, `semantic` | `False` | Adds voice input, speech output and spoken navigation announcements |
 | `--foxglove` | `explore`, `semantic`, `pad`, `dev` | `False` | Adds the Foxglove bridge on port 8765 |
-| `--bluetooth` | `pad` | `False` | Also starts `joy_node`, for a pad flashed with the BLE build |
+| `--bluetooth` | `base` | `False` | Also starts `joy_node`, for a pad flashed with the BLE build |
 | `--viz`, `--llm`, `--pad` | `station` | `True` | `False` leaves that part out |
 | `--sim_time` | `explore`, `semantic`, `station` | `False` | Use `/clock`, for bag replay |
 
@@ -82,9 +84,9 @@ ros2 action send_goal --feedback /explore_area dome_nav_msgs/action/ExploreArea 
 - **Not `pad` with `dev`:** both start control.
 - **Start the explorer on one computer only.**
 
-### The map view can move the robot
+### Driving
 
-`station.launch.py` turns on the page's drive arrows, which publish `/cmd_vel`. The page has no login, so anyone who can open it can move the robot, and nothing arbitrates between it, the pad and Nav2. For view only, run `bl dome_viz remote.launch.py`.
+The pad and the map page's arrows both publish `/cmd_vel` and both always work. Nothing arbitrates between them and Nav2: whichever spoke last wins, which is fine with one operator. The page has no login, so anyone who can open it can move the robot. For a view-only page, run `bl dome_viz remote.launch.py`.
 
 ## Environment variables
 

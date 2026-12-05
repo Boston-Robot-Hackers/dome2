@@ -13,9 +13,10 @@ on both the robot and the remote computer.
 - **Arguments are declared where they are used.** A file that needs
   `--map_name` checks it before it includes anything, and starts nothing
   without it.
-- **Base is a boot service.** `base.launch.py` (drivers and battery) is run
-  on the robot by a systemd unit kept in this repo. No other launch file
-  starts the drivers.
+- **Base is a boot service.** `base.launch.py` (drivers, battery and the
+  pad's driving) is run on the robot by a systemd unit kept in this repo.
+  No other launch file starts what base starts. The pad drives in every
+  activity.
 - **Global vs package launch files.** A DOME package's launch files start
   only its own nodes, plus any outside (non-DOME) packages they need. They
   never include another DOME package. Anything that combines DOME packages

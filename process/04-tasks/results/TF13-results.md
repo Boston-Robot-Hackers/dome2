@@ -84,3 +84,29 @@ Written, not installed. **Unverified until TF13.9**, on the Pi:
 
 - `bl dome2 station.launch.py`: the map page works (user's report).
 - The user asked for the page to open in Firefox by itself.
+
+### `dev`, `explore` and pad driving from base (2026-12-05)
+
+- After pulling and restarting base, the pad drives from base with no
+  `pad.launch.py` running (user's report).
+- `bl dome2 dev.launch.py` and `bl dome2 explore.launch.py --map_name test`
+  with a goal: work (user's report).
+- **TF13.7 done.** F05 closed by the user as covered by these runs.
+
+## TF13.9 — the boot service on the robot
+
+### First install (2026-12-05)
+
+- The unit started and exited at once with status 127: `bl: command not
+  found`. `bash -ic` reads `~/.bashrc`, which runs the `~/rosutils` scripts,
+  but **none of them sources the workspace**: on the robot that is done by
+  the `cw` alias. So `bl`, in `install/better_launch/bin`, was not on the
+  PATH.
+- bash's "cannot set terminal process group" and "no job control" lines
+  come from `-i` with no terminal. Harmless.
+- **Fix:** the unit runs `source @WS@/install/setup.bash && bl dome2
+  base.launch.py`; `make base-install` fills in `@WS@` with the workspace
+  dome2 is built in. Regression tests check the line and that install fills
+  in every placeholder.
+- Checked on the VM with a bare environment and no terminal: the command
+  finds `bl` and prints base's help.

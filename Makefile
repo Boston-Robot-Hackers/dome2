@@ -30,9 +30,10 @@ status-repos: ## Fetch, then print CLEAN or DIRTY for each DOME repo
 .PHONY: base-install base-restart base-log
 
 BASE_UNIT := dome-base.service
+WS_DIR := $(abspath $(CURDIR)/../..)
 
 base-install: ## Robot only: install and start the boot service for base (sudo)
-	sed "s/@USER@/$(USER)/" systemd/$(BASE_UNIT) | sudo tee /etc/systemd/system/$(BASE_UNIT) > /dev/null
+	sed -e "s|@USER@|$(USER)|" -e "s|@WS@|$(WS_DIR)|" systemd/$(BASE_UNIT) | sudo tee /etc/systemd/system/$(BASE_UNIT) > /dev/null
 	sudo systemctl daemon-reload
 	sudo systemctl enable --now $(BASE_UNIT)
 

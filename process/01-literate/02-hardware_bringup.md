@@ -113,7 +113,7 @@ The pad was first an activity of its own. It moved into base on 2026-12-05, on a
 Type=simple
 User=@USER@
 Environment=BL_UI=false
-ExecStart=/bin/bash -ic "bl dome2 base.launch.py"
+ExecStart=/bin/bash -ic "source @WS@/install/setup.bash && bl dome2 base.launch.py"
 KillSignal=SIGINT
 TimeoutStopSec=20
 ```
@@ -122,8 +122,9 @@ Each line answers a specific problem:
 
 - **`BL_UI=false`.** better_launch's terminal UI exits immediately when there is no terminal. Without this line the service would start and stop in the same second.
 - **`bash -ic`.** An *interactive* shell reads `~/.bashrc`, which is where the robot's ROS environment is set (through `~/rosutils/`). The service therefore sees what a terminal sees, including `LINOROBOT2_LASER_SENSOR`, with no second copy of the environment to maintain.
+- **`source @WS@/install/setup.bash`.** `~/.bashrc` sets up ROS but not the workspace; in a terminal, the `cw` alias does that. The first install on the robot failed with `bl: command not found` for exactly this reason.
 - **`KillSignal=SIGINT`.** Ctrl-C is how a launch is stopped by hand, and it shuts the nodes down cleanly. SIGINT is the same signal, so the service stops the way a terminal does, in place of systemd's default SIGTERM.
-- **`@USER@`** is replaced by `make base-install` with whoever runs it.
+- **`@USER@` and `@WS@`** are filled in by `make base-install`: whoever runs it, and the workspace dome2 is built in.
 
 systemd also supplies the guarantee the launch files can't: **it will not run two copies of one unit.**
 

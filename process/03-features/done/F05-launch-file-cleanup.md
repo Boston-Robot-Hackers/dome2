@@ -4,17 +4,21 @@ Feature file name must be `FNN-<slug>.md` where `NN` matches the feature number.
 
 # F05 — Consistent, correct launch files across the DOME stack
 
+> **Closed 2026-12-05 (user).** Its last robot runs (TF05.4, TF05.7) were
+> done as F13's TF13.7, with F13's launch files, which replaced the
+> launchers TF05.4 pointed.
+
 **Priority**: High
 
 **Date Created:** 2026-11-17
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: The DOME packages have collected many launch files from
 earlier experiments. They don't follow one pattern, and it isn't clear which

@@ -3,6 +3,10 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-05: README.md reorganized: setup first, then running the robot,
+  then how it works.
+- 2026-12-05: TF13.7 done: `dev` and `explore` pass on the robot, and the
+  pad drives from base. F05 closed (user), covered by TF13.7.
 - 2026-12-05: the pad's driving moved into `base.launch.py`, so the pad
   drives in every activity as the map page's arrows do; `pad.launch.py`
   keeps control and voice (F13, user's call).

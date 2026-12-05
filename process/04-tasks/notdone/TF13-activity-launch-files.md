@@ -15,7 +15,7 @@ Feature: `process/03-features/notdone/F13-activity-launch-files.md`.
 | TF13.4 | dome2's docs and convention | done (2026-12-05) |
 | TF13.5 | Sibling packages' docs that name the old commands | done (2026-12-05) |
 | TF13.6 | Write the tests | done (2026-12-05) |
-| TF13.7 | Verify on the VM and the robot, base run by hand | not done |
+| TF13.7 | Verify on the VM and the robot, base run by hand | done (2026-12-05) |
 | TF13.8 | The boot service for base | written (2026-12-05); not installed |
 | TF13.9 | Verify the service on the robot | not done |
 

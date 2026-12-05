@@ -1,11 +1,14 @@
 # dome-base.service — run dome2's base.launch.py on the robot at boot
 #
 # Installed by `make base-install`, which replaces @USER@ with the user who
-# runs it. Don't install it on the remote computer.
+# runs it and @WS@ with the workspace dome2 is built in. Don't install it on
+# the remote computer.
 #
 # `bash -i` reads ~/.bashrc, so the service gets the same ROS environment as a
-# terminal. BL_UI=false is required: better_launch's UI needs a terminal and
-# exits without one.
+# terminal. ~/.bashrc doesn't source the workspace (the `cw` alias does), so
+# the command sources it itself; without that, `bl` is not found. bash's
+# "no job control in this shell" lines in the log are harmless. BL_UI=false is
+# required: better_launch's UI needs a terminal and exits without one.
 
 [Unit]
 Description=DOME base: drivers and battery telemetry (dome2 base.launch.py)
@@ -16,7 +19,7 @@ Wants=network-online.target
 Type=simple
 User=@USER@
 Environment=BL_UI=false
-ExecStart=/bin/bash -ic "bl dome2 base.launch.py"
+ExecStart=/bin/bash -ic "source @WS@/install/setup.bash && bl dome2 base.launch.py"
 KillSignal=SIGINT
 TimeoutStopSec=20
 

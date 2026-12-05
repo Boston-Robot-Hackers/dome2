@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_launch_conventions — static checks of stack/launch_conventions.md
 # Author: Pito Salas and Claude Code
-# Version: 13
+# Version: 14
 # Created: 2026-11-17
 # Updated: 2026-12-05
 # Open Source Under MIT license
@@ -412,7 +412,7 @@ def target_annotations(package: str, file_name: str) -> dict[str, str] | None:
 
 
 def test_readme_table_lists_dome2_launch_files():
-    listed = table_files(REPO_DIR / "README.md", "## Launch files")
+    listed = table_files(REPO_DIR / "README.md", "## How it works")
     assert listed == {path.name for path in DOME2_LAUNCH_FILES}
 
 

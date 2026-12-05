@@ -4,20 +4,16 @@
 
 ### Pick up here (2026-12-05)
 
-**F13 is mostly verified on the robot; `dev` and `explore` are left.** One
-launch file per activity, `base.launch.py` first. Since the last robot run,
-**the pad's driving moved into base** (user's call): the pad drives in every
-activity, and `pad.launch.py` is now control and voice only.
+**F13 is verified on the robot except the boot service, whose first try
+failed and is now fixed on the VM.** TF13.7 is done and F05 is closed.
 
-- **On the Pi:** pull and rebuild dome2, then restart base, so the pad
-  drives from base. Not yet run in that shape.
-- **TF13.7 so far** (results file): `pad` (before the move), `semantic` and
-  `station` pass. Left: `dev`, and `explore --map_name test` with a goal.
-- **Then ask the user whether F05 closes** as replaced by F13 (its TF05.4
-  and TF05.7 are covered by TF13.7).
-- **Then TF13.9:** `make base-install` on the Pi and a reboot. The unit has
-  never run; what is unverified is in
-  `process/04-tasks/results/TF13-results.md`.
+- **TF13.9, first install:** the unit exited with `bl: command not found`;
+  `~/.bashrc` doesn't source the workspace. The unit now sources
+  `install/setup.bash` itself (results file). Untested on the Pi.
+- **Next, on the Pi:** `git pull`, `make base-install` (replaces the
+  installed unit), `make base-log`, then reboot and check: active without a
+  login, the pad drives, an activity starts no second driver, `make
+  base-restart` is clean. Then close F13.
 - **Waiting for the user's go:** a dome_viz feature, `--open_browser`, so
   `station.launch.py` opens the map page in Firefox once the server is up.
 - dome_nav's F40 (`--unit` → `--options`) has no target now that dome2 has

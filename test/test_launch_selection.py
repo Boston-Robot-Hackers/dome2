@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch_selection.py — tests for the launchers' preset and option logic
 # Author: Pito Salas and Claude Code
-# Version: 11
+# Version: 12
 # Created: 2026-11-16
-# Updated: 2026-12-03
+# Updated: 2026-12-05
 # Open Source Under MIT license
 
 import ast
@@ -255,7 +255,7 @@ def included_calls(launcher, options, map_name="attic"):
     """Run launch_subsystems on UNIT_LAUNCH_FILES; return its include calls."""
     subsystem_launcher, bl_instance = launcher
     request = LaunchRequest("robot", "", options, map_name)
-    subsystem_launcher.launch_subsystems(request, False, UNIT_LAUNCH_FILES)
+    subsystem_launcher.launch_subsystems(request, UNIT_LAUNCH_FILES)
     return [(c.args, c.kwargs) for c in bl_instance.include.call_args_list]
 
 
@@ -309,26 +309,19 @@ class TestLaunchSubsystemsRefusals:
         subsystem_launcher, bl_instance = launcher
         launch_files = dict(UNIT_LAUNCH_FILES, voice=("dome_voice", "remote.launch.py"))
         request = LaunchRequest(side, preset, options, map_name)
-        subsystem_launcher.launch_subsystems(request, False, launch_files)
+        subsystem_launcher.launch_subsystems(request, launch_files)
         bl_instance.shutdown.assert_called_once()
         bl_instance.include.assert_not_called()
 
     def test_reason_is_logged_before_the_shutdown(self, launcher):
         subsystem_launcher, bl_instance = launcher
         request = LaunchRequest("robot", "", "zz", "")
-        subsystem_launcher.launch_subsystems(request, False, UNIT_LAUNCH_FILES)
+        subsystem_launcher.launch_subsystems(request, UNIT_LAUNCH_FILES)
         called = [call[0] for call in bl_instance.method_calls]
         assert called == ["logger.error", "shutdown"]
         logged = bl_instance.logger.error.call_args.args[0]
         assert "zz" in logged
         assert logged.count(BOX_RULE) == 2
-
-    def test_no_selection_shuts_down_even_when_interactive(self, launcher):
-        subsystem_launcher, bl_instance = launcher
-        request = LaunchRequest("robot", "", "", "")
-        subsystem_launcher.launch_subsystems(request, True, UNIT_LAUNCH_FILES)
-        bl_instance.shutdown.assert_called_once()
-        bl_instance.include.assert_not_called()
 
 
 class TestPresetTable:

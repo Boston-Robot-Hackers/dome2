@@ -73,7 +73,10 @@ annotation to `click`. So:
   the package-level file, with no wrapper files in between.
 - **Subsystems are chosen** with `--preset` (named common runs, see
   *Presets*), `--options` (subsystem-name prefixes), or both. The selection
-  is their union. `--is_interactive` then asks yes/no per subsystem.
+  is their union.
+- **No prompts.** better_launch's UI owns the terminal, so a question asked
+  under it hangs the launch. `--is_interactive` was removed for that
+  (2026-12-04, F05's E5).
 - **Selection is strict** (F11). The launcher lists the allowed presets and
   subsystems and starts nothing when:
   - a preset or option is unknown or ambiguous (every bad name is reported,
@@ -93,7 +96,7 @@ annotation to `click`. So:
   - **A forwarded name means the same thing everywhere.** It must be declared
     by at least one target, with the same type in every target that has it.
     `test_forwarded_args_reach_a_target_with_the_same_type` checks this.
-  - **No target may declare `preset`, `options` or `is_interactive`**, or
+  - **No target may declare `preset` or `options`**, or
     it would receive the launcher's selection arguments.
   - Non-better_launch targets (XML, stock ROS launch) receive the same
     arguments as launch arguments and ignore the ones they don't declare.
@@ -111,7 +114,7 @@ annotation to `click`. So:
   each one:
   - is **declared by its target**, with a **matching Python type** —
     include values are passed as-is, not converted by click;
-  - is **not a selection argument** (`preset`, `options`, `is_interactive`);
+  - is **not a selection argument** (`preset`, `options`);
   - **doesn't share a name with an argument the launcher declares**, which
     it would silently override for that entry.
 

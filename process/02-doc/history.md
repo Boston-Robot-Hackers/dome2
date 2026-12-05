@@ -3,6 +3,8 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-04: `--is_interactive` removed from both launchers. Its questions hang
+  under better_launch's UI (F05's E5, TF05-results).
 - 2026-12-04: README.md checked against every launch file it names. Fixed: the
   pad's rosbridge is on the robot (since 2026-12-01), what `--is_interactive`
   asks, environment variables, prerequisites, and how to start exploring.

@@ -39,7 +39,7 @@ This feature reviews every launch file in the registered DOME packages
   separate file per variant.
 - **Top level.** dome2's `robot.launch.py` and `remote.launch.py` include the
   package-level files directly, chosen with the `--preset` (F11) /
-  `--options` / `--is_interactive` interface. Since F04, they list the
+  `--options` interface (`--is_interactive` was removed on 2026-12-04, E5). Since F04, they list the
   subsystems and stop when neither `--options` nor the profile env var is
   set.
 - **Only demonstrated configurations.** A launch file or launch option stays

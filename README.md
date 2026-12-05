@@ -33,7 +33,7 @@ bl dome2 remote.launch.py --preset "explore-split voice viz" --map_name kitchen
 | Drivers alone | `--preset drivers` (robot only) | no |
 | Add services to any of them | `--preset "explore-split voice viz"` | as the activity |
 
-Services are `voice`, `viz`, `foxglove` and `battery`. The full table is in [`stack/launch_conventions.md`](stack/launch_conventions.md#presets). A wrong or ambiguous preset or option lists what is allowed and starts nothing.
+**Valid presets.** Activities: `pad`, `explore`, `explore-split`, `semantic`, `dev`, `drivers`. Services: `voice`, `viz`, `foxglove`, `battery`. Run a launcher with no arguments to list them. What each one starts is in [`stack/launch_conventions.md`](stack/launch_conventions.md#presets). A wrong or ambiguous preset or option lists what is allowed and starts nothing.
 
 `--options "d c vi"` selects subsystems one by one, by any unambiguous prefix, alone or added to a preset.
 
@@ -67,8 +67,6 @@ Services are `voice`, `viz`, `foxglove` and `battery`. The full table is in [`st
 ### Options and arguments
 
 On the robot, `slam` and `semantic` both start with `s`, so use `sl` and `se`; `vision` and `voice` are `vi` and `vo`. `slam` and `explorer` are offered on both computers: start each on one only.
-
-`--is_interactive` then asks yes or no for every subsystem of that launcher, with the ones you chose as the default. It still needs a valid `--preset` or `--options`.
 
 **The explore presets don't start exploring by themselves.** The explorer waits for a goal:
 

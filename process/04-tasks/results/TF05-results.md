@@ -233,3 +233,21 @@ time, with the drivers up, and each stopped from the launch UI.
   ["pytest"]}`, checked by `test/test_packaging.py`.
 - **Done (2026-12-04):** `NOT_YET_CONVERTED` is empty, and both `pytest` and
   `colcon test` give 223 passed, 9 skipped (known exceptions).
+
+## TF05.7 — Verify on the robot and the remote computer
+
+### E5: `--is_interactive` (2026-12-04, VM)
+
+Run as `bl dome2 remote.launch.py --preset viz --is_interactive True` in a
+scripted terminal, on its own ROS domain, limited to the VM.
+
+- **With the UI (the default): broken.** The first question appeared, then the
+  UI took the keyboard. Enter and Ctrl-C did nothing; it had to be killed.
+- **With `--bl-ui False`: works.** Accepting only `viz` started only `viz`, and
+  it stopped cleanly. Declining everything started nothing and exited.
+- **Control:** a refused launch under the UI, in the same terminal, showed its
+  reason and quit by itself.
+
+**Decision (user): remove `--is_interactive`.** Presets and options already
+choose subsystems. Only the remote launcher was run; the robot's used the same
+code.

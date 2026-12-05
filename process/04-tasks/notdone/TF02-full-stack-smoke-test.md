@@ -37,8 +37,8 @@ missing node, missing topic, missing action, and empty-actual-set.
 settle time, query the live graph (`ros2 node list` / `topic list` /
 `action list`, or the equivalent rclpy graph API), run it through TF02.1's
 checker, print a pass/fail report, and pause for operator confirm/abort
-before the next stage (reuse the confirm-prompt pattern from
-`robot.launch.py --is_interactive`). On fail, stop and leave prior stages
+before the next stage (not under better_launch's UI, where a
+prompt hangs: F05's E5). On fail, stop and leave prior stages
 running. Hardware/runtime-only — no plain-suite test; manual test notes
 required (command, setup, expected observation, actual result) once run on
 the Pi.

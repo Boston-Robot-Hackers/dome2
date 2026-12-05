@@ -2,20 +2,22 @@
 
 ## Open
 
-### Pick up here (2026-12-04, night)
+### Pick up here (2026-12-05)
 
-**`README.md` now matches the code, and no longer overlaps `stack/README.md`.**
-TF05.5 is done. 223 passed, 9 skipped. Nothing was launched this session; the
-robot wasn't available.
+**The top-level launchers are being redesigned from scratch.** The user finds
+presets, services and options confusing and has a new idea, not yet described.
 
-- **The user has more to do on launch files** and hasn't said what yet. Ask.
-- **Without the robot:** TF05.7's VM half (Next, item 2). Then the pytest
-  declaration in nine sibling packages (Chores; needs approval), or F06's
-  TF06.0 (needs the user's word).
-- **With the robot:** dome_nav's slam fix (Next, item 1), then TF05.4 and the
-  rest of TF05.7.
-- **Check on the Pi:** the README's environment variables and prerequisites
-  came from reading code on the VM, e.g. `LINOROBOT2_LASER_SENSOR`.
+- **Done and committed:** `--is_interactive` removed (it hung under
+  better_launch's UI), `README.md` corrected, literate docs regenerated.
+- **Next step, uncommitted:** `robot.launch.py`, `remote.launch.py`,
+  `launch_options.py`, `subsystem_launcher.py` and their tests are deleted in
+  the working tree so the new design starts clean. `drivers.launch.py` stays.
+  The suite fails until the new design exists; don't push the deletion.
+- **Then:** get the user's idea, write it up as F12, draft both READMEs for
+  the user to settle, then code. Ideas discussed and not chosen: one `--run`
+  list of names from a YAML table; levels (`base`, `min`, `mid`, `max`); a
+  remote launcher with no arguments.
+- The Pi needs a pull and rebuild for the `--is_interactive` removal.
 
 ### Next
 
@@ -28,8 +30,8 @@ robot wasn't available.
    meet update rate" errors. The last run, `f11b`, ended `EXPLORED_DONE` with
    9 of 11 goals reached, but left openings it never looked into (dome_nav I32).
 2. **F05:** robot-test TF05.4 (commands in TF05.4), then TF05.7 (robot and
-   VM, including `--is_interactive`). TF05.7's VM half doesn't need the robot:
-   `remote.launch.py`, a package-level file alone, `--is_interactive`.
+   VM). TF05.7's VM half doesn't need the robot: `remote.launch.py` and a
+   package-level file alone. E5 is done: `--is_interactive` was removed.
 3. **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
    dome_voice's `current.md`.
 4. **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
@@ -58,9 +60,8 @@ robot wasn't available.
   dome_telemetry, dome_viz, dome_voice, metawtf. Not approved yet.
 - Convert the finished task files in `process/04-tasks/done/` to the
   `## Status` table (`chores.md`).
-- Stale literate docs, for `/literate`: `04-robot_orchestrator` (F11),
-  `03-subsystem_launches`, `05-stack_tools`, `00-overview`,
-  `01-dome2_architecture`.
+- `process/01-literate/literate.pdf` dates from 2026-11-16, older than the docs
+  it was built from (regenerated 2026-12-04). Rebuild it if it's wanted.
 
 ### Decisions pending
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome2 launcher for the remote computer's side of the stack
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-11-16
-# Updated: 2026-12-04
+# Updated: 2026-12-05
 # Open Source Under MIT license
 #
 # Examples (type the same --preset as on the robot):
@@ -15,7 +15,6 @@
 #   bl dome2 remote.launch.py --preset explore-split --map_name <name>  # explorer, off-robot
 #   bl dome2 remote.launch.py --preset "explore-split voice viz" --map_name <name>
 #   bl dome2 remote.launch.py --options "vi" --sim_time True  # à la carte, by prefix
-#   bl dome2 remote.launch.py --preset viz --is_interactive   # confirm each subsystem
 """Remote-computer counterpart of `robot.launch.py`, with the same interface.
 
 Subsystems that run off the robot are listed here: dome_viz's map view,
@@ -34,7 +33,7 @@ from better_launch import launch_this
 from dome2.launch_options import LaunchRequest
 from dome2.subsystem_launcher import launch_subsystems
 
-# Ordered: this order is the interactive prompt order and the include order.
+# Ordered: this order is the include order.
 LAUNCH_FILES = {
     "viz": ("dome_viz", "remote.launch.py", {"teleop": True}),
     "voice": ("dome_voice", "remote.launch.py"),
@@ -50,7 +49,6 @@ SUBSYSTEMS = list(LAUNCH_FILES)
 def remote_launch(
     preset: str = "",
     options: str = "",
-    is_interactive: bool = False,
     sim_time: bool = False,
     map_name: str = "",
 ):
@@ -69,12 +67,10 @@ def remote_launch(
         Space-separated preset names; this launcher takes each one's remote half.
     options : str
         Space-separated subsystem prefixes, added to the presets' subsystems.
-    is_interactive : bool
-        Prompt yes/no for each subsystem before launching.
     sim_time : bool
         Passed to the included files that take it (viz, dome_nav).
     map_name : str
         Passed to the included files that take it. slam and explorer need it.
     """
     request = LaunchRequest("remote", preset, options, map_name)
-    launch_subsystems(request, is_interactive, LAUNCH_FILES)
+    launch_subsystems(request, LAUNCH_FILES)

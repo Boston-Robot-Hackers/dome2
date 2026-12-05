@@ -1,6 +1,6 @@
 ---
-version: "2.0"
-generated: "2026-11-19"
+version: "2.1"
+generated: "2026-12-04"
 ---
 
 # dome2: A Meta-Package and the better_launch Abstraction
@@ -19,7 +19,7 @@ Stock ROS 2 Python launch files are ceremony: `LaunchDescription`, `DeclareLaunc
 from better_launch import BetterLaunch, launch_this
 
 @launch_this(ui=True)
-def start_nav():
+def robot_launch(map_name: str = ""):
     bl = BetterLaunch()
     bl.include("dome_control", "robot.launch.py")
 ```
@@ -37,7 +37,7 @@ better_launch reads the arguments by **parsing the source**, not by running it. 
 
 ```mermaid
 graph TD
-    ENV["Profile variables<br/>DOME_PROFILE → $robot"]
+    PRE["--preset<br/>same name on both computers"]
     robot["dome2 robot.launch.py<br/>LAUNCH_FILES"]
     remote["dome2 remote.launch.py<br/>LAUNCH_FILES"]
 
@@ -54,10 +54,12 @@ graph TD
     viz["dome_viz<br/>remote.launch.py"]
     dvl["dome_voice<br/>remote.launch.py"]
     padr["dome_pad<br/>remote.launch.py"]
+    navr["dome_nav<br/>remote.launch.py"]
 
-    ENV --> robot
+    PRE -->|robot half| robot
+    PRE -->|remote half| remote
     robot --> drivers --> lino
-    robot --> nav
+    robot -->|"slam, nav2, explorer, announcer"| nav
     robot --> sem
     robot --> dc
     robot --> dvr
@@ -68,9 +70,10 @@ graph TD
     remote --> viz
     remote --> dvl
     remote --> padr
+    remote -->|"slam, explorer"| navr
 ```
 
-Each arrow from a launcher is one row of its `LAUNCH_FILES` table. **Only one of the targets is a dome2 file**: the driver bringup, because dome2 owns that configuration.
+Each arrow from a launcher is one row of its `LAUNCH_FILES` table, except dome_nav's: its one file per computer serves several rows, told apart by a fixed `unit` argument. **Only one of the targets is a dome2 file**: the driver bringup, because dome2 owns that configuration.
 
 ## Robot versus remote
 
@@ -78,10 +81,12 @@ There used to be one launcher and a `DOME_MODE` environment variable. Each wrapp
 
 Now **the launcher is the mode**:
 
-- `robot.launch.py` lists what runs on the Pi.
-- `remote.launch.py` lists what runs on the remote computer.
+- `robot.launch.py` lists what *can* run on the Pi.
+- `remote.launch.py` lists what *can* run on the remote computer.
 
 A subsystem that can't run on a computer simply isn't in that computer's table. There is no variable to forget and no guard to keep in sync.
+
+Some subsystems can run on either: dome_nav's `slam` and `explorer` are in both tables. **A preset settles which side gets them** (chapter 4). With `--options`, the operator does.
 
 ## Where things are checked
 
@@ -91,10 +96,13 @@ A subsystem that can't run on a computer simply isn't in that computer's table. 
 - literal defaults
 - no cross-package includes outside dome2
 - every `LAUNCH_FILES` target exists
+- forwarded and per-entry arguments fit the files that receive them
+- the README's subsystem tables match `LAUNCH_FILES`
 - no doc mentions a deleted launch file
 
 ## Observations
 
 1. **The tables depend on other packages' file names.** Renaming a package's launch file breaks dome2. The existence test catches it, but only for packages checked out on that computer.
 2. **Forwarding is by name, implicitly.** better_launch hands the launcher's arguments to every included file that declares the same name, so `--map_name` reaches both `slam` and `semantic` with no code in dome2. The price is that a name must mean the same thing in every package; a convention test checks the names and types.
-3. **Forwarded arguments are all-or-nothing.** There is no way to give one subsystem an argument another also declares, e.g. a different `map_name` for SLAM and for the semantic map.
+3. **Forwarded arguments are all-or-nothing.** An entry can carry fixed arguments of its own, but not under a name the launcher also declares. So one command can't use a different `map_name` for SLAM and for the semantic map.
+4. **`package.xml` serves both computers.** It exec-depends on `dome_telemetry`, which only the robot runs, so `rosdep install` can complain on the remote computer about something nothing there needs.

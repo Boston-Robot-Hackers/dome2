@@ -1,6 +1,6 @@
 ---
-version: "2.0"
-generated: "2026-11-19"
+version: "2.1"
+generated: "2026-12-04"
 ---
 
 # dome2: Theory of Operation
@@ -15,16 +15,16 @@ The packages that do the real work:
 
 | Package | Responsibility |
 |---------|---------------|
-| `linorobot2_bringup` | Hardware drivers: micro-ROS bridge to the ESP32, EKF odometry fusion |
-| `dome_nav` | SLAM mapping (the `slam` subsystem) |
+| `linorobot2_bringup` | Hardware drivers: micro-ROS bridge to the ESP32, EKF odometry fusion, lidar |
+| `dome_nav` | SLAM, Nav2, frontier exploration and spoken navigation events: the `slam`, `nav2`, `explorer` and `announcer` subsystems |
 | `dome_semantic` | The semantic map (the `semantic` subsystem) |
 | `dome_control` | Behaviour manager, telemetry, spin survey |
 | `dome_vision_ros` | OAK-D camera and object detection |
 | `dome_voice` | Wake word, speech input and speech output; the LLM node on the remote computer |
-| `foxglove_bridge` | WebSocket bridge for Foxglove on the remote computer |
+| `foxglove_bridge` | WebSocket bridge on the robot, for a Foxglove client anywhere on the network |
 | `dome_telemetry` | Battery telemetry |
-| `dome_pad` | Yellow Pad gamepad: joystick teleop on the robot; rosbridge and button actions on the remote computer |
-| `dome_viz` | Live map view, on the remote computer |
+| `dome_pad` | Yellow Pad gamepad: rosbridge and joystick teleop on the robot; button actions on the remote computer |
+| `dome_viz` | Live map view with drive arrows, on the remote computer |
 
 ## The Two-Level Rule
 
@@ -42,36 +42,33 @@ The chapters go from foundations to the top:
 1. **Architecture** — better_launch, and how the pieces are wired
 2. **Hardware bringup** — `drivers.launch.py`, the drivers everything else depends on
 3. **Subsystems** — what each `LAUNCH_FILES` entry starts
-4. **Orchestrators** — `robot.launch.py` and `remote.launch.py`: profiles, tokens, interactive mode
-5. **Stack tools** — the helper scripts
+4. **Orchestrators** — `robot.launch.py` and `remote.launch.py`: presets, options, and refusing what is doubtful
+5. **Stack tools** — one git operation across every DOME repo
 
 ## Quickstart
 
-On the robot, choose subsystems by prefix:
+Name a common run with `--preset`, and **type the same preset on both computers**. Each launcher starts its own half:
 
 ```bash
 cd ~/ros2_ws && source install/setup.bash
-bl dome2 robot.launch.py --options "d c vi"    # drivers + control + vision
+bl dome2 robot.launch.py --preset "explore-split voice viz" --map_name kitchen    # on the robot
+bl dome2 remote.launch.py --preset "explore-split voice viz" --map_name kitchen   # on the remote
 ```
 
-Or set a profile once and launch with no arguments:
+Or choose subsystems one by one, by prefix:
 
 ```bash
-export robot="d c vi vo f"
-bl dome2 robot.launch.py
+bl dome2 robot.launch.py --options "d c f"     # drivers + control + Foxglove bridge
 ```
 
-On the remote computer:
+With no arguments, a launcher lists its presets and subsystems and starts nothing.
 
-```bash
-bl dome2 remote.launch.py --options "vi"       # dome_viz map view
-bl dome2 remote.launch.py --options "vo p"     # LLM node + Yellow Pad (rosbridge, buttons)
-```
-
-Connect Foxglove to `ws://<robot-ip>:8765` to see the topics live.
+With the `foxglove` subsystem running, connect Foxglove to `ws://<robot-ip>:8765` to see the topics live.
 
 ## Key Design Decisions
 
-- **Selection lives in one place.** Which subsystems run is decided by `robot.launch.py`'s table and the token string, not by guards scattered through wrapper files. The old `DOME_MODE` variable is gone: the choice of computer is the choice of launcher.
+- **Selection lives in one place.** Which subsystems run is decided by each launcher's table, the preset table and the operator's options, not by guards scattered through wrapper files. The old `DOME_MODE` variable is gone: the choice of computer is the choice of launcher.
 - **Configuration lives in the subsystem.** Each package finds its own installed config with `bl.find` (`stack/config_conventions.md`). dome2 passes no config paths and reads no config-path environment variables.
-- **The environment holds only profiles and secrets.** `DOME_PROFILE`, `DOME_REMOTE_PROFILE` and the profile variables they name select subsystems. `ROBOFLOW_API_KEY` stays out of argument lists and logs.
+- **A preset fixes where each node runs.** It holds a robot half and a remote half, so the same name on both computers starts each node once.
+- **Doubt starts nothing.** An unknown name, an ambiguous prefix or a missing map name refuses the whole launch and lists what is allowed.
+- **The environment selects nothing.** It holds secrets, such as `ANTHROPIC_API_KEY`, and a few machine-specific settings. The profile variables that used to choose subsystems are gone.

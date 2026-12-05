@@ -1,23 +1,23 @@
 ---
-version: "1.1"
-generated: "2026-11-19"
+version: "1.2"
+generated: "2026-12-04"
 ---
 
 # The Stack Tools: stack_registry and stack_ops
 
 ## What These Modules Do
 
-dome2 is also the **hub for the whole DOME stack**: a dozen repos that live side by side in `~/ros2_ws/src`, on both the robot and the remote computer. Two modules turn that into something you can act on:
+dome2 is also the **hub for the whole DOME stack**: more than a dozen repos that live side by side in `~/ros2_ws/src`, on both the robot and the remote computer. Two modules turn that into something you can act on:
 
 - **`stack_registry`** loads `stack/packages.yaml`, the single list of DOME packages, and validates it.
 - **`stack_ops`** is a small command-line tool that runs one git operation across every registered package. It backs `make clone`, `make pull` and `make status-repos`.
 
-The typical use on a fresh computer is three commands:
+The typical use, starting on a fresh computer:
 
 ```
 git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2
-cd ~/ros2_ws/src/dome2 && make clone     # clones the other 11 next to it
-make pull                                # later: fast-forward all 12
+cd ~/ros2_ws/src/dome2 && make clone     # clones the others next to it
+make pull                                # later: fast-forward all of them
 make status-repos                        # CLEAN or DIRTY, per repo
 ```
 
@@ -31,7 +31,7 @@ Each entry has three fields:
   runs_on: remote
 ```
 
-**`runs_on` is descriptive, not a filter.** It records where a package *runs* (`robot`, `remote` or `both`). Both computers keep *every* package checked out, so the tools ignore it. An earlier version selected packages by a host role; it was dropped as soon as the real need was clear: the whole stack, everywhere.
+**`runs_on` is descriptive, not a filter.** It records where a package *runs* (`robot`, `remote` or `both`). `both` covers a package with a half on each computer, such as `dome_pad`, and one that can be placed on either, such as `dome_nav`. Both computers keep *every* package checked out, so the tools ignore it. An earlier version selected packages by a host role; it was dropped as soon as the real need was clear: the whole stack, everywhere.
 
 In Python each entry becomes a frozen dataclass:
 
@@ -93,9 +93,9 @@ flowchart TD
 
 Each package produces exactly one `PackageResult`, so **one failure never stops the others**. The summary names every failure, and the exit status tells `make` and scripts whether the run was clean.
 
-## The Two Operations
+## Clone and Pull
 
-The operations differ mainly in how they treat a missing directory:
+These two differ mainly in how they treat a missing directory:
 
 ```python
 def pull_package(package, src_dir):
@@ -179,7 +179,7 @@ A separate test reads the real `packages.yaml` and checks that **every package a
 
 ## Observations
 
-- **Git runs one package at a time.** Twelve serial pulls over Wi-Fi take a few seconds each. A thread pool would cut that a lot, since each git call is I/O-bound and independent.
+- **Git runs one package at a time.** Each pull waits on the network, and the waits add up over the whole stack. A thread pool would cut that a lot, since each git call is I/O-bound and independent.
 - **A failed `clone` can leave a partial directory**, which the next `clone` would then call "already present". Removing the target after a failed clone, or treating a directory without `.git` as a failure, would close that gap.
 - **DIRTY doesn't say why.** The counts are computed and then dropped; `git status` in that repo, or printing the detail after the name, tells uncommitted from unpushed.
 - **Two git runners.** `run_git` (one-line result) and `git` (raw process) both wrap `subprocess.run`; folding them together would be small but worthwhile.

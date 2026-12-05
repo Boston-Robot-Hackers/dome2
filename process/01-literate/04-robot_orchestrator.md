@@ -1,6 +1,6 @@
 ---
-version: "1.7"
-generated: "2026-11-23"
+version: "2.0"
+generated: "2026-12-04"
 ---
 
 # The Orchestrators: robot.launch.py and remote.launch.py
@@ -9,246 +9,294 @@ generated: "2026-11-23"
 
 dome2 has **two top-level launchers**, one per computer:
 
-- **`robot.launch.py`** runs on the Pi and brings up drivers, dome_nav's `slam`, `nav2` and `explorer` units, control, vision, the semantic map, voice, foxglove, battery telemetry and the Yellow Pad.
-- **`remote.launch.py`** runs on the remote computer (the VM on the Mac mini). It brings up `dome_viz`'s map view, dome_voice's LLM node, the Yellow Pad's remote side (rosbridge and the button node), and dome_nav's `slam` and `explorer` units.
+- **`robot.launch.py`** runs on the Pi. It offers twelve subsystems, from the hardware drivers to the Yellow Pad.
+- **`remote.launch.py`** runs on the remote computer, a VM on the Mac mini. It offers five: the map view, the LLM node, the pad's button node, and dome_nav's `slam` and `explorer`.
 
-Both decide *which* subsystems to start from a **profile** (an environment variable naming a token string), a direct **`--options`** override, or **interactive** yes/no confirmation. They share all of that logic, so each launcher is little more than a table.
+The interesting question is not how to start a node. It is **how an operator says what to start, on two computers, without starting a node twice or forgetting one**. That is what this chapter is about.
+
+The answer has three parts:
+
+- **Presets** name a common run and say where each piece goes.
+- **Options** pick subsystems one by one.
+- **Strict checking** refuses anything doubtful before a single node starts.
 
 ## How the Pieces Fit
 
-The selection policy lives in two small modules in the `dome2` Python package. The launch files only declare what exists.
+The launch files hold only data. The policy lives in two small modules in the `dome2` Python package.
 
 ```mermaid
 flowchart LR
-    R[robot.launch.py<br/>LAUNCH_FILES: 11 subsystems] --> L[subsystem_launcher<br/>launch_subsystems]
-    M[remote.launch.py<br/>LAUNCH_FILES: viz, voice, pad, slam, explorer] --> L
-    L --> O[launch_options<br/>token_string, resolve_tokens, entry_parts<br/>pure, no ROS]
-    L --> C[click.confirm<br/>interactive only]
-    L --> B[BetterLaunch.include]
+    R["robot.launch.py<br/>LAUNCH_FILES: 12 subsystems"] -->|"LaunchRequest('robot', ...)"| L["subsystem_launcher<br/>launch_subsystems"]
+    M["remote.launch.py<br/>LAUNCH_FILES: 5 subsystems"] -->|"LaunchRequest('remote', ...)"| L
+    L --> O["launch_options (pure)<br/>select_subsystems<br/>check_requirements"]
+    L --> B["BetterLaunch.include"]
 ```
 
-The split is deliberate:
+- **`launch_options`** is *pure*: no ROS, no prompts, and it receives the environment as an argument. Every rule in this chapter can be tested with plain strings and dicts.
+- **`subsystem_launcher`** is the *adapter*: it reads `os.environ`, logs and calls better_launch.
 
-- **`launch_options`** is *pure*: no ROS, no `click`, no environment reads of its own. It takes the environment as a mapping argument, so tests pass a plain dict.
-- **`subsystem_launcher`** is the *adapter*: it reads `os.environ`, prompts, and calls `better_launch`.
-- **The launch files** hold only data and the decorated entry point.
+This is the *functional core, imperative shell* pattern. The decisions are in the core, and the shell is thin enough to read in one go.
 
-Before this split, `robot.launch.py` held everything. A second launcher would have meant copying the resolver, which is exactly the kind of drift the shared module prevents.
+What the operator asked for travels as one value:
+
+```python
+@dataclass(frozen=True)
+class LaunchRequest:
+    side: str       # "robot" or "remote"
+    preset: str
+    options: str
+    map_name: str
+```
+
+`side` is the only thing that differs between the two launchers' calls. It decides which half of a preset applies.
 
 ## The Subsystem Tables
 
-Each launcher declares one **ordered dict** from subsystem name to `(package, launch file)`, optionally with a third element of **per-entry arguments** (see below):
+Each launcher declares an **ordered dict** from subsystem name to a package and launch file. This is the remote one:
 
 ```python
 LAUNCH_FILES = {
-    "drivers": ("dome2", "drivers.launch.py"),
-    "slam": ("dome_nav", "robot.launch.py", {"unit": "slam"}),
-    "nav2": ("dome_nav", "robot.launch.py", {"unit": "nav2"}),
-    "explorer": ("dome_nav", "robot.launch.py", {"unit": "explorer"}),
-    "control": ("dome_control", "robot.launch.py"),
-    "vision": ("dome_vision_ros", "robot.launch.py"),
-    "semantic": ("dome_semantic", "robot.launch.py"),
-    "voice": ("dome_voice", "robot.launch.py"),
-    "foxglove": ("foxglove_bridge", "foxglove_bridge_launch.xml"),
-    "battery": ("dome_telemetry", "robot.launch.py"),
-    "pad": ("dome_pad", "robot.launch.py"),
-}
-
-SUBSYSTEMS = list(LAUNCH_FILES)
-```
-
-```python
-LAUNCH_FILES = {
-    "viz": ("dome_viz", "remote.launch.py"),
+    "viz": ("dome_viz", "remote.launch.py", {"teleop": True}),
     "voice": ("dome_voice", "remote.launch.py"),
     "pad": ("dome_pad", "remote.launch.py"),
     "slam": ("dome_nav", "remote.launch.py", {"unit": "slam"}),
     "explorer": ("dome_nav", "remote.launch.py", {"unit": "explorer"}),
 }
+
+SUBSYSTEMS = list(LAUNCH_FILES)
 ```
 
-**`pad` appears in both tables**, like `voice`: the same package has a robot half and a remote half. On the robot it is `joy_node` and `teleop_twist_joy`, because the Yellow Pad pairs over Bluetooth with the Pi and driving must not depend on the VM. On the remote it is rosbridge, for the pad's ROS tab, and `pad_buttons`, which turns button presses into requests to dome_voice's LLM node.
+`SUBSYSTEMS` is *derived*, not a second list to maintain. Python dicts keep insertion order, so the table also fixes the include order.
 
-`SUBSYSTEMS` is **derived** from the dict instead of being a second hand-kept list. Dict insertion order (guaranteed since Python 3.7) gives the prompt order and the include order, so adding a subsystem is now one line.
+The robot's table has the same shape; chapter 3 goes through its entries.
 
-Since 2026-11-19, **every entry but `drivers` points straight at another package's launch file**; the dome2 wrappers are gone (chapter 3). These were the first to do so:
+### One package in two tables
 
-- **`battery`** and **`yellow`** (now `pad`) on the robot, so each can be toggled on its own. `--options "d b"` gives drivers plus battery telemetry.
-- **`viz`** on the remote, which uses `dome_viz`'s own `remote.launch.py` unchanged.
+`voice` and `pad` appear in both tables because each package has a half on each computer. The pad shows how the line is drawn:
 
-### Placement: offer everything that *can* run here
+- **On the robot:** rosbridge, which the pad connects to over Wi-Fi, plus teleop and a joystick watchdog. Driving, and the dead-man button, must not depend on the VM.
+- **On the remote:** `pad_buttons`, which turns key presses into questions and commands.
 
-Decided 2026-11-23: each launcher lists **every sub-launch that can run on its computer**. `slam` and `explorer` can run on either, so they are in **both** tables; the operator picks the side with `--options`. `nav2` is only on the robot, because upstream Nav2 also starts the safety stop. Selecting a unit on both sides starts it twice; that is the operator's responsibility, not guarded.
+`slam` and `explorer` are in both tables for a different reason: **they can run on either computer**, and someone has to choose. `nav2` is only on the robot, because upstream Nav2 also starts the safety stop.
 
-A dome_nav **mode** is just an option set: explore is `d sl n e` on the robot, or `d sl n` on the robot plus `e` on the remote. dome_nav's nav mode (AMCL) returns after dome_nav I13.
+### Per-entry arguments
 
-## Token Resolution
+The optional third element holds **fixed arguments for that subsystem alone**. It has two uses:
 
-Users name subsystems by **prefix**, so `"d c vi"` expands to `["drivers", "control", "vision"]`. The resolver now takes the subsystem list as an argument, which is what lets both launchers share it:
+- **Several subsystems from one file.** dome_nav's `robot.launch.py` serves `slam`, `nav2`, `explorer` and `announcer`, picked by its `unit` argument.
+- **A different default.** `viz` turns on dome_viz's drive arrows, which are off when that file runs by itself.
+
+`entry_parts` normalizes the two shapes, so nothing else has to know that the third element is optional:
 
 ```python
-def resolve_tokens(options_str: str, subsystems: list[str]) -> list[str]:
-    resolved = []
-    for token in options_str.split():
-        matches = [s for s in subsystems if s.startswith(token.lower())]
-        if len(matches) == 1:
-            resolved.append(matches[0])
-        elif not matches:
-            logging.warning(...)   # unknown: skip
-        else:
-            logging.warning(...)   # ambiguous: skip
+if len(entry) == 2:
+    package, launch_file = entry
+    return package, launch_file, {}
+package, launch_file, entry_args = entry
+return package, launch_file, entry_args
 ```
 
-Each token must match **exactly one** name. This is *unique-prefix matching*, the same idea as abbreviated command names in many shells and CLIs. The minimum unambiguous prefix depends on the table: `v` is ambiguous on both computers (vision and voice on the robot, viz and voice on the remote), while `p` means `pad` on both.
+A tuple of any other length fails to unpack and raises, which is the intent.
 
-Unknown and ambiguous tokens are **skipped with a warning** rather than raising. A typo in one token shouldn't keep the rest of the robot from starting.
+## Presets: One Name, Two Halves
+
+A run such as "explore, with the explorer off the robot" needs different subsystems on each computer. Asking the operator to remember both lists invites two mistakes: starting a node on both sides, or on neither.
+
+A **preset** stores both halves under one name:
+
+```python
+PRESETS = {
+    "pad": {"kind": "activity", "robot": "d c vo p", "remote": "vo p"},
+    "explore": {"kind": "activity", "robot": "d sl n e", "remote": ""},
+    "explore-split": {"kind": "activity", "robot": "d sl n", "remote": "e"},
+    ...
+    "voice": {"kind": "service", "robot": "vo a", "remote": "vo"},
+    "viz": {"kind": "service", "robot": "", "remote": "vi"},
+}
+```
+
+**The operator types the same `--preset` on both computers**, and each launcher takes its own half. Compare `explore` with `explore-split`: the only difference is which side holds the `e`.
+
+Two design choices make the table small:
+
+- **Presets compose.** `--preset "explore-split voice viz"` is the *union* of the three.
+- **There are two kinds.** An *activity* is what the robot is doing. A *service* is orthogonal to it. Without that split, every activity would need a variant with voice, one with the viewer, one with both, and so on.
+
+The halves are written in the same prefix language the operator uses for `--options`. One resolver therefore handles both, and a preset is nothing more than a saved option string.
+
+## Resolving Names
+
+Names can be shortened to any **unambiguous prefix**, for presets and subsystems alike. One function decides what a token matches:
+
+```python
+def match_names(token: str, names: list[str]) -> list[str]:
+    lowered = token.lower()
+    if lowered in names:
+        return [lowered]
+    return [name for name in names if name.startswith(lowered)]
+```
+
+**The exact-match rule comes first for a reason.** `explore` is also a prefix of `explore-split`, so without that rule its own full name would be ambiguous and could never be typed.
+
+The function returns a *list*, and its length carries the verdict:
+
+- one match: resolved
+- none: unknown
+- several: ambiguous, and the list says between what
+
+Which prefixes are unambiguous depends on the table. `s` means `slam` on the remote, but on the robot it could also be `semantic`. `v` is ambiguous on both.
+
+This is a linear scan per token. A *trie* is the textbook structure for prefix lookup, but with a dozen names it would only add code.
+
+### Collect every mistake, then report once
+
+`resolve_names` doesn't stop at the first bad token. It returns the good names and the bad ones side by side:
+
+```python
+for token in tokens.split():
+    matches = match_names(token, names)
+    if len(matches) == 1:
+        resolved.append(matches[0])
+    else:
+        bad_names.append((token, matches))
+```
+
+An operator with two typos sees both at once. Keeping `matches` next to the token also **separates the decision from its wording**: `bad_name_lines` turns the pairs into sentences later, and the tests check the pairs.
+
+## Selecting the Subsystems
+
+`select_subsystems` puts it together:
 
 ```mermaid
 flowchart TD
-    A[token string] --> B[split on whitespace]
-    B --> C{prefix matches}
-    C -->|1| D[append]
-    C -->|0| E[warn: unknown, skip]
-    C -->|>1| F[warn: ambiguous, skip]
-    D --> G[resolved list]
-    E --> G
-    F --> G
+    P["--preset"] --> RP["resolve against PRESETS"]
+    RP --> H["take this side's half"]
+    H --> U["join with --options"]
+    O["--options"] --> U
+    U --> RS["resolve against this launcher's subsystems"]
+    RS --> Q{"any bad name?"}
+    Q -->|yes| X["SelectionError:<br/>every problem, plus what is allowed"]
+    Q -->|no| E{"anything chosen?"}
+    E -->|no| X
+    E -->|yes| T["return in table order"]
 ```
 
-## Profiles
-
-A **profile** is an environment variable whose value is a token string. `token_string` picks the source:
+The last line does more than it seems to:
 
 ```python
-def token_string(profile: str, options: str, environ: Mapping[str, str]) -> str:
-    if options:
-        return options
-    token_str = environ.get(profile)
-    if token_str is None:
-        raise ValueError(f"Profile '{profile}': no env var '{profile}' found")
-    return token_str
+return [name for name in subsystems if name in chosen]
 ```
 
-- **`--options` wins** outright.
-- Otherwise the profile's variable is read. **A missing variable raises**: launching nothing silently would look like a hardware fault.
-- An *empty* variable is a legitimate empty selection, so it returns `""`, not an error.
+Walking the *table* instead of the choices gives two properties at once. A subsystem named twice, by two presets or by a preset and an option, **starts once**. And the order is always the table's, whatever order the operator typed.
 
-### When neither is given: list and shut down
+### An empty selection is an error too
 
-In practice the launcher never lets that raise reach the user. `launch_subsystems` checks the *both missing* case first, says what it can launch, and shuts down without launching anything:
+There are two ways to select nothing, and they get different messages:
+
+- neither `--preset` nor `--options` was given
+- the preset exists, but its half for this computer is empty, such as `explore` on the remote
+
+An empty half is fine *next to* a full one. `--preset "explore-split viz"` works on the robot, although `viz` starts nothing there.
+
+## Why Strict?
+
+Until F11 (2026-12), a bad token was skipped with a warning, on the theory that a typo shouldn't keep the rest of the robot from starting.
+
+F11 reversed that: the launcher should refuse a wrong selection, not quietly skip part of it. The trade-off is between two kinds of failure. **A refused launch is obvious and takes seconds to correct.** A launch that is missing one subsystem looks much like a good one.
+
+So the rule is now *all or nothing*: any doubt starts nothing, and the message lists every preset and subsystem that would have been accepted. Running a launcher with no arguments is therefore also how you ask it for help.
+
+## Checking What the Subsystems Need
+
+A valid selection can still be bound to fail. `check_requirements` catches the two known cases before anything starts:
+
+- **`slam`, `explorer` and `semantic` need `--map_name`.** Their own launch files raise without it, but by then other nodes may be running.
+- **`voice` on the remote needs `ANTHROPIC_API_KEY`**, because its LLM node calls the Claude API.
 
 ```python
-if not options and profile not in os.environ:
-    logging.error(missing_profile_message(profile, subsystems))
-    BetterLaunch().shutdown("no subsystems selected")
+def check_requirements(request, chosen, environ: Mapping[str, str]) -> None:
+```
+
+The environment is a parameter, so a test passes `{}` instead of patching `os.environ`. Like the name checks, it gathers every missing requirement before raising.
+
+## Launching, or Refusing
+
+`launch_subsystems` is the whole imperative shell:
+
+```python
+try:
+    chosen = select_subsystems(request, list(launch_files))
+    check_requirements(request, chosen, os.environ)
+except SelectionError as error:
+    bl = BetterLaunch()
+    bl.logger.error(boxed(str(error)))
+    bl.shutdown("nothing launched")
     return
-token_str = token_string(profile, options, os.environ)
+
+bl = BetterLaunch()
+for name in chosen:
+    pkg, launch_file, entry_args = entry_parts(launch_files[name])
+    bl.include(pkg, launch_file, **entry_args)
 ```
 
-- **The pure layer keeps its contract.** `token_string` still raises on a missing profile. The decision to stop lives in the adapter, which is the only layer allowed to touch the process or a terminal.
-- **`missing_profile_message`** is pure and tested. It names the profile it looked for, lists the subsystems, and suggests either `--options "<first letter>"` or `export <profile>="<first letter>"`.
-- **Why it doesn't ask.** An earlier version used `click.prompt` here. Under `@launch_this(ui=True)`, better_launch's terminal UI owns the screen, so the prompt never appeared and the launch just hung. Stopping with the list is simpler and always visible. It stops even with `--is_interactive`, for the same reason.
-- **Why not `sys.exit`.** Under the UI, better_launch runs the launch function in a worker thread. A `SystemExit` there ends only that thread; the UI kept running and asked "Shutdown nodes and quit?". Calling `shutdown()` on the `BetterLaunch` instance instead lets the UI's `spin()` return at once, and the UI quits by itself. The cost: the process exits with status 0, not 1.
+**Everything that can refuse comes before the first `include`.** By the time a node starts, the whole selection has been accepted.
 
-Each launcher has its own default profile name, read once at import:
+### Refusing is harder than it looks
 
-```python
-DEFAULT_PROFILE = os.environ.get("DOME_PROFILE", "robot")          # robot
-DEFAULT_PROFILE = os.environ.get("DOME_REMOTE_PROFILE", "remote")  # remote
-```
+better_launch runs the launch function in a worker thread, under a terminal UI that owns the screen. That rules out the obvious ways to stop:
 
-That is **two levels of naming**: `DOME_PROFILE=robot` means "read `$robot`", not "use the string `robot`".
+- **Prompting for the missing choice** doesn't work: the UI takes the keyboard and the launch hangs. An `--is_interactive` option was removed for this reason (F05).
+- **`sys.exit`** ends only the worker thread, and the UI keeps running.
+- **Logging before creating `BetterLaunch`** puts the reason *above* its startup banner, where it is easily missed.
 
-## Why the Defaults Are Literal `""`
+Hence the sequence in the code: create the instance, log the reason between two rules of stars so that it is the last thing on screen, then shut the instance down. The UI then quits by itself.
 
-The entry points look odd at first:
+**The cost is the exit status**, which is 0 even for a refusal. A script can't tell a refused launch from a clean one.
+
+## Why the Signatures Look Odd
 
 ```python
 @launch_this(ui=True)
-def start_remote(profile: str = "", options: str = "", is_interactive: bool = False):
-    launch_subsystems(profile or DEFAULT_PROFILE, options, is_interactive, LAUNCH_FILES)
+def remote_launch(
+    preset: str = "",
+    options: str = "",
+    sim_time: bool = False,
+    map_name: str = "",
+):
+    request = LaunchRequest("remote", preset, options, map_name)
+    launch_subsystems(request, LAUNCH_FILES)
 ```
 
-**`better_launch` reads launch arguments by parsing the source**, not by running it. A default such as `profile: str = DEFAULT_PROFILE` is a *name*, which a static parser can't evaluate. So the signature uses a literal `""`, and the body substitutes the real default.
+**better_launch reads the arguments by parsing the source**, not by running it. Two constraints follow, and tests pin both:
 
-Two related constraints are pinned by tests:
+- **Defaults must be literals.** A name or a call can't be evaluated by a parser, so "not given" is `""`.
+- **Annotations must be plain types.** They go straight to `click`, which can't build an option from a union such as `str | None`.
 
-- every default is an `ast.Constant` (checked by parsing the file), and
-- every annotation is a plain type, because `better_launch` hands it straight to `click.Option(type=...)`, which can't build an option from a union like `str | None`.
+### Arguments nobody seems to use
 
-## Interactive Mode and the Launch Loop
+`sim_time` never appears in the body, and `map_name` is used only for the requirements check. Yet both reach the subsystems:
 
-`launch_subsystems` runs the steps in order:
-
-```python
-active = set(resolve_tokens(token_str, subsystems))
-cfg = {name: name in active for name in subsystems}
-
-if is_interactive:
-    for name in subsystems:
-        cfg[name] = click.confirm(f"  Launch {name}?", default=cfg[name])
-
-bl = BetterLaunch()
-for name, is_enabled in cfg.items():
-    if is_enabled:
-        pkg, launch_file, entry_args = entry_parts(launch_files[name])
-        bl.include(pkg, launch_file, **entry_args)
-```
-
-- The resolved names go into a **set**, then into a `{name: bool}` dict keyed by the table. A token given twice (`"d drivers"`) therefore launches once, and the **table order, not the token order**, decides the include order.
-- **Interactive mode starts from the profile's selection**, not from all-off, so the user only flips what differs.
-
-## Forwarding Arguments to Subsystems
-
-Both launchers declare more than the three selection arguments: `robot.launch.py` also takes `sim_time` and `map_name`, and `remote.launch.py` takes `sim_time`. **Neither body uses them.**
-
-They reach the subsystems through better_launch itself:
-
-- `bl.include` passes the **top launcher's arguments** to every file it includes (`pass_launch_func_args=True` is the default).
-- An included better_launch file **keeps only the names its entry function declares** and drops the rest.
-
-So declaring `map_name` once is enough for `--map_name kitchen` to reach both `dome_nav`'s and `dome_semantic`'s `robot.launch.py`.
+- `bl.include` passes the **top launcher's arguments** to every file it includes.
+- An included better_launch file **keeps only the names its entry function declares**.
 
 ```mermaid
 flowchart LR
-    CLI["--options 'sl se'<br/>--map_name kitchen"] --> R[robot_launch]
-    R -->|"all launcher args"| N["dome_nav robot_launch<br/>keeps map_name, sim_time"]
-    R -->|"all launcher args"| S["dome_semantic robot_launch<br/>keeps map_name"]
+    CLI["--options 'sl se'<br/>--map_name kitchen"] --> R["robot_launch"]
+    R -->|"all launcher args"| N["dome_nav<br/>keeps map_name, sim_time"]
+    R -->|"all launcher args"| S["dome_semantic<br/>keeps map_name"]
+    E["per-entry {'unit': 'slam'}"] -->|"wins over forwarded"| N
 ```
 
-Because the matching is by name, **a name must mean the same thing in every package**. Two convention tests guard that:
+This is *implicit wiring by name*: convenient, and fragile unless a name means the same thing everywhere. `test_launch_conventions.py` guards it:
 
-- every forwarded argument is declared by at least one target, with the same type wherever it appears
-- no target declares `profile`, `options` or `is_interactive`, which would silently receive the launcher's own selection
+- every forwarded argument is declared by at least one target, with the same type in each
+- no target declares `preset` or `options`
+- a per-entry argument exists in its target, has a matching Python type, and doesn't share a name with a launcher argument
+
+The type check matters because include values are passed **as they are**. Only the command line goes through click's conversion.
 
 ## Observations
 
-- **Profile indirection is still the least obvious part.** `DOME_PROFILE` naming another variable trips people up. The exit message with its `export` hint now explains it at the moment it matters, rather than only in the launch files' header examples.
-- **Entries depend on other packages' file names.** `remote.launch.py`'s `viz` entry relies on `dome_viz`'s `remote.launch.py` (renamed from `view.launch.py` on 2026-11-19). `test_launch_conventions.py` now checks that every `LAUNCH_FILES` target exists in the source tree, but only for packages checked out next to dome2.
-- **`package.xml` serves both computers.** It exec-depends on a robot-only package (`dome_telemetry`), so `rosdep install` on the remote computer will complain even though nothing there needs them.
-- **`logging` uses the root logger** (ruff's LOG015 is waived in `ruff.toml`) because pytest's `caplog` here didn't reliably capture named loggers. A module logger would be cleaner if that is revisited.
-
-## Per-entry Arguments: One File, Several Subsystems
-
-Forwarding alone can't select *part* of a package file: every include gets the same arguments. dome_nav needs three separately placeable units from one `robot.launch.py`, so an entry may carry **fixed arguments for that subsystem alone** (F10):
-
-```python
-def entry_parts(entry: LaunchEntry) -> tuple[str, str, dict[str, object]]:
-    if len(entry) == 2:
-        package, launch_file = entry
-        return package, launch_file, {}
-    package, launch_file, entry_args = entry
-    return package, launch_file, entry_args
-```
-
-`entry_parts` lives in the pure `launch_options` module, so the launcher and the convention tests read entries the same way. Any other tuple length fails to unpack and raises.
-
-Two better_launch facts make this work, both confirmed by a throwaway spike (TF10.0):
-
-- **The same file can be included twice.** Each include re-`exec`s the file with fresh globals and calls its entry function again.
-- **Per-entry arguments win.** `include` merges the launcher's arguments first and `**kwargs` on top, so `{"unit": "nav2"}` beats any forwarded `unit`.
-
-And two consequences, enforced by `test_per_entry_args_fit_their_target`:
-
-- Include values are passed **as-is, not converted by click**, so a per-entry value's Python type must already match the target's annotation.
-- A per-entry name must **not** also be declared by the launcher (it would silently override the forwarded value for that entry), nor be a selection argument.
+1. **A refusal exits with status 0.** A nonzero status would let scripts and `make` targets notice.
+2. **Double starts are prevented only inside presets.** A test checks that no preset starts a node on both sides. With `--options` on two computers, or two launches on one, nothing checks.
+3. **The preset table is copied into `launch_conventions.md` by hand.** The README's subsystem tables are tested against the code, but the preset tables are not.

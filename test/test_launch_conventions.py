@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch_conventions — static checks of stack/launch_conventions.md
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-11-17
-# Updated: 2026-12-04
+# Updated: 2026-12-05
 # Open Source Under MIT license
 """Check every DOME launch file against stack/launch_conventions.md.
 
@@ -51,7 +51,7 @@ PLAIN_TYPES = {"str", "bool", "int", "float"}
 FORBIDDEN_MODULES = {"launch", "launch_ros"}
 PRESENT_VERDICTS = {"keep", "blocked", "f06"}
 SELF_REFERENCING_DOCS = {"launch_inventory.md", "launch_conventions.md"}
-SELECTION_ARGS = {"preset", "options", "is_interactive"}
+SELECTION_ARGS = {"preset", "options"}
 
 # (repo, file glob), mirrored in launch_conventions.md's "Known exceptions".
 KNOWN_EXCEPTIONS = [

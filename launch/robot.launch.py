@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # robot.launch.py — top-level dome2 launcher with preset and subsystem selection
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-11-16
-# Updated: 2026-12-02
+# Updated: 2026-12-05
 # Open Source Under MIT license
 #
 # Usage (type the same --preset on the remote computer):
@@ -16,7 +16,6 @@
 #   bl dome2 robot.launch.py --preset "explore voice battery" --map_name <name>
 #   bl dome2 robot.launch.py --options "d b p"            # à la carte, by prefix
 #   bl dome2 robot.launch.py --preset dev --options "b"   # a preset plus extras
-#   bl dome2 robot.launch.py --preset dev --is_interactive  # confirm each subsystem
 #
 # dome_nav's nav mode (AMCL) returns after dome_nav I13; until then:
 #   bl dome_nav robot_nav.launch.py
@@ -36,7 +35,7 @@ from better_launch import launch_this
 from dome2.launch_options import LaunchRequest
 from dome2.subsystem_launcher import launch_subsystems
 
-# Ordered: this order is the interactive prompt order and the include order.
+# Ordered: this order is the include order.
 LAUNCH_FILES = {
     "drivers": ("dome2", "drivers.launch.py"),
     "slam": ("dome_nav", "robot.launch.py", {"unit": "slam"}),
@@ -59,7 +58,6 @@ SUBSYSTEMS = list(LAUNCH_FILES)
 def robot_launch(
     preset: str = "",
     options: str = "",
-    is_interactive: bool = False,
     sim_time: bool = False,
     map_name: str = "",
 ):
@@ -77,8 +75,6 @@ def robot_launch(
         Space-separated preset names; this launcher takes each one's robot half.
     options : str
         Space-separated subsystem prefixes, added to the presets' subsystems.
-    is_interactive : bool
-        Prompt yes/no for each subsystem before launching.
     sim_time : bool
         Passed to the included files that take it (dome_nav).
     map_name : str
@@ -86,4 +82,4 @@ def robot_launch(
         need it.
     """
     request = LaunchRequest("robot", preset, options, map_name)
-    launch_subsystems(request, is_interactive, LAUNCH_FILES)
+    launch_subsystems(request, LAUNCH_FILES)

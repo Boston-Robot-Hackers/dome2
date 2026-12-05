@@ -13,7 +13,7 @@
 | TF05.4 | Point dome2's top-level launchers at package-level files | done (2026-11-19). Not yet run on the robot. |
 | TF05.5 | Update stack docs | done (2026-12-04). `dome_nav` and `dome_nav_msgs` are now registered as `both`. Launch usage now lives only in `README.md`. |
 | TF05.6 | Write the launch-convention test suite | done (2026-12-04). `colcon test` runs the full suite. |
-| TF05.7 | Verify on the robot and the remote computer | not done |
+| TF05.7 | Verify on the robot and the remote computer | in progress. E5 done (2026-12-04): `--is_interactive` removed. |
 
 ## TF05.0 — Inventory every DOME launch file
 
@@ -201,9 +201,8 @@ reason is reported.
 - One package-level file run on its own.
 - **E4:** the semantic-mapping run from one top-level command, compared
   with the four-terminal procedure in `dome_semantic`'s notes.
-- **E5:** `bl dome2 robot.launch.py --is_interactive`. Do the yes/no
-  questions appear under better_launch's UI, or hang like F04's prompt? If
-  they hang, drop `--is_interactive` or launch without the UI.
+- **E5: done (2026-12-04).** The yes/no questions hang under better_launch's
+  UI, so `--is_interactive` was removed. See the results file, TF05.7.
 
 Record the results in the feature file.
 

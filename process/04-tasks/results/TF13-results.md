@@ -83,7 +83,8 @@ Written, not installed. **Unverified until TF13.9**, on the Pi:
 ### `station.launch.py` on the VM (2026-12-05)
 
 - `bl dome2 station.launch.py`: the map page works (user's report).
-- The user asked for the page to open in Firefox by itself.
+- The user asked for the page to open in Firefox by itself, then decided
+  to skip it (2026-12-05).
 
 ### `dev`, `explore` and pad driving from base (2026-12-05)
 
@@ -110,3 +111,9 @@ Written, not installed. **Unverified until TF13.9**, on the Pi:
   in every placeholder.
 - Checked on the VM with a bare environment and no terminal: the command
   finds `bl` and prints base's help.
+
+### Second install, with the fix (2026-12-05)
+
+- `make base-install`, then a reboot. Checked by the user: the service is
+  active without a login, the pad drives, an activity starts no second
+  driver, and `make base-restart` restarts it cleanly. **TF13.9 done.**

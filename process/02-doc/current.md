@@ -4,20 +4,12 @@
 
 ### Pick up here (2026-12-05)
 
-**F13 is verified on the robot except the boot service, whose first try
-failed and is now fixed on the VM.** TF13.7 is done and F05 is closed.
+**F13 is closed.** dome2 launches with one file per activity, base runs as
+a boot service on the Pi (`dome-base`), and the pad drives from base. F05
+is closed too. Next is the list below; nothing from F13 is left.
 
-- **TF13.9, first install:** the unit exited with `bl: command not found`;
-  `~/.bashrc` doesn't source the workspace. The unit now sources
-  `install/setup.bash` itself (results file). Untested on the Pi.
-- **Next, on the Pi:** `git pull`, `make base-install` (replaces the
-  installed unit), `make base-log`, then reboot and check: active without a
-  login, the pad drives, an activity starts no second driver, `make
-  base-restart` is clean. Then close F13.
-- **Waiting for the user's go:** a dome_viz feature, `--open_browser`, so
-  `station.launch.py` opens the map page in Firefox once the server is up.
-- dome_nav's F40 (`--unit` → `--options`) has no target now that dome2 has
-  no `--options`. The user decides its fate.
+- **After a pull on the Pi**, run `make base-restart`: base doesn't pick up
+  a rebuilt launch file until it restarts.
 
 ### Next
 

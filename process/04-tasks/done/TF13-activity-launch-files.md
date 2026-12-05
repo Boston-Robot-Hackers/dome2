@@ -2,7 +2,7 @@
 
 **Date Created:** 2026-12-05
 
-Feature: `process/03-features/notdone/F13-activity-launch-files.md`.
+Feature: `process/03-features/done/F13-activity-launch-files.md`.
 
 ## Status
 
@@ -16,8 +16,8 @@ Feature: `process/03-features/notdone/F13-activity-launch-files.md`.
 | TF13.5 | Sibling packages' docs that name the old commands | done (2026-12-05) |
 | TF13.6 | Write the tests | done (2026-12-05) |
 | TF13.7 | Verify on the VM and the robot, base run by hand | done (2026-12-05) |
-| TF13.8 | The boot service for base | written (2026-12-05); not installed |
-| TF13.9 | Verify the service on the robot | not done |
+| TF13.8 | The boot service for base | done (2026-12-05) |
+| TF13.9 | Verify the service on the robot | done (2026-12-05) |
 
 ## TF13.0 — Settle the file table and the README with the user
 

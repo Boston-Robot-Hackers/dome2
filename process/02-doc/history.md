@@ -3,6 +3,12 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-05: dome_nav's F40 (`--unit` → `--options`) closed as obsolete
+  (user): dome2 no longer has `--options`. Moved to dome_nav's `deferred/`.
+- 2026-12-05: **F13 closed.** The base boot service runs on the Pi; its
+  first install failed (`bl` not found; the workspace wasn't sourced) and
+  the fixed unit passed every check. Results in
+  `process/04-tasks/results/TF13-results.md`.
 - 2026-12-05: README.md reorganized: setup first, then running the robot,
   then how it works.
 - 2026-12-05: TF13.7 done: `dev` and `explore` pass on the robot, and the

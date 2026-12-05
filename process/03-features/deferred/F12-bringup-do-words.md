@@ -1,6 +1,6 @@
 # F12 — One launcher, `bringup.launch.py`, driven by `--do` words in a YAML file
 
-> **Replaced by F13 on 2026-12-05, before any work started.** Kept for the record; see `process/03-features/notdone/F13-activity-launch-files.md`.
+> **Replaced by F13 on 2026-12-05, before any work started.** Kept for the record; see `process/03-features/done/F13-activity-launch-files.md`.
 
 **Priority**: High
 

@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-05
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: The conventional ROS 2 bringup layout, written with
 better_launch. dome2 holds **a few fixed launch files, one per activity**.

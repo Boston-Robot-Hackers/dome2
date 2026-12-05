@@ -1,0 +1,59 @@
+# TF13 — Results
+
+## TF13.1 — Check four better_launch behaviours
+
+Run on the VM (`vm`) on 2026-12-05, with throwaway launch files that start
+no node.
+
+| Question | Result |
+|---|---|
+| How is a boolean given? | `--explorer False` or `--explorer false`. A value is required: bare `--explorer` and `--no-explorer` are refused with exit 2 |
+| Does `--help` list the arguments? | Yes, through `bl <package> <file> --help`: each argument, its docstring text and its default |
+| What if an included file raises? | The whole launch shuts down with exit 1. Nothing after the failed include runs |
+| Does a `ui=True` file run with no terminal? | No: it exits 1 and runs nothing. With `BL_UI=false` in the environment, or `--bl-ui False`, it runs |
+
+**Consequences for the design**
+
+- The README's `--explorer False` form is right.
+- A package file that refuses (dome_semantic without `--map_name`) stops the
+  whole launch, not just itself.
+- **The systemd unit must set `BL_UI=false`.**
+
+**Also seen**
+
+- An argument is forwarded to an included file that declares the same name:
+  `--map_name kitchen` on the outer file reached the inner one.
+- The refusal pattern (log an error, `bl.shutdown(...)`, return) prints its
+  message and exits 1 with no terminal. The old launcher's docstring says
+  the exit status is 0 under the UI; not rechecked.
+- Running a launch file directly (`python3 file.launch.py --help`) crashes
+  in click 8.5.1. `bl ... --help` is not affected.
+
+## TF13.2 and TF13.3 — the launch files, on the VM
+
+Run on the VM on 2026-12-05 with `--bl-ui False`. Only commands that start
+no node were run; the rest is TF13.7.
+
+| Command | Result |
+|---|---|
+| `bl dome2 explore.launch.py` | Refused: needs `--map_name`. Nothing included |
+| `bl dome2 semantic.launch.py` | Refused: needs `--map_name`. Nothing included |
+| `bl dome2 station.launch.py --explorer True` | Refused: needs `--map_name`. Nothing included |
+| `bl dome2 station.launch.py --viz False --llm False --pad False` | Ran, started nothing, exited |
+| `bl dome2 explore.launch.py --help` | Listed all five arguments with their text and defaults |
+
+- A refusal through `bl` exits with status 0.
+- **The first build after pulling fails** with `can't copy
+  '.../build/dome2/launch/robot.launch.py'`: the deleted launchers leave
+  dangling links. Fix, from `~/ros2_ws`:
+  `find build/dome2 install/dome2 -xtype l -delete`, then build again. The
+  Pi will need the same.
+
+## TF13.8 — the boot service
+
+Written, not installed. **Unverified until TF13.9**, on the Pi:
+
+- that `bash -ic` under systemd gets the full terminal environment from
+  `~/.bashrc` (`ROS_DISTRO`, the workspace, `LINOROBOT2_LASER_SENSOR`);
+- that stopping the service with SIGINT stops every node within 20 s;
+- that the service starts cleanly at boot, after the network is up.

@@ -4,20 +4,26 @@
 
 ### Pick up here (2026-12-05)
 
-**The top-level launchers are being redesigned from scratch.** The user finds
-presets, services and options confusing and has a new idea, not yet described.
+**F13 is built and tested on the VM; what is left needs the robot.** One
+launch file per activity (`explore`, `semantic`, `pad`, `dev`, `station`),
+`base.launch.py` first, and a boot service for base. It replaces F12
+(`deferred/`), F11's presets and the robot/remote launchers.
 
-- **Done and committed:** `--is_interactive` removed (it hung under
-  better_launch's UI), `README.md` corrected, literate docs regenerated.
-- **Next step, uncommitted:** `robot.launch.py`, `remote.launch.py`,
-  `launch_options.py`, `subsystem_launcher.py` and their tests are deleted in
-  the working tree so the new design starts clean. `drivers.launch.py` stays.
-  The suite fails until the new design exists; don't push the deletion.
-- **Then:** get the user's idea, write it up as F12, draft both READMEs for
-  the user to settle, then code. Ideas discussed and not chosen: one `--run`
-  list of names from a YAML table; levels (`base`, `min`, `mid`, `max`); a
-  remote launcher with no arguments.
-- The Pi needs a pull and rebuild for the `--is_interactive` removal.
+- **Nothing is committed.** dome2 and eight sibling repos (docs and usage
+  comments only, 27 files) have uncommitted changes; one commit per repo.
+  `e58b073` is still unpushed too.
+- **Next is TF13.7**, by hand: the demo and F05's owed runs (TF05.4,
+  TF05.7) with base in its own terminal. Then ask the user whether to close
+  F05 as replaced.
+- **Then TF13.9:** `make base-install` on the Pi and a reboot. The unit is
+  written but never run; what is unverified is listed in
+  `process/04-tasks/results/TF13-results.md`.
+- **The first build after pulling fails** on dangling links to the deleted
+  launchers; the fix is in the results file.
+- `uv` is not installed on the VM; `pytest` and `ruff` were run directly.
+- dome_nav's F40 (`--unit` → `--options`) no longer has a target: dome2 has
+  no `--options`. The user decides its fate.
+- The literate docs describe the deleted design; regenerate after F13.
 
 ### Next
 

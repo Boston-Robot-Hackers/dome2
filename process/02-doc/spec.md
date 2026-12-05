@@ -5,21 +5,26 @@ on both the robot and the remote computer.
 
 ## Scope
 
-- **Launch orchestration.** `robot.launch.py` on the robot and
-  `remote.launch.py` on the remote computer, both choosing subsystems with
-  the same `--preset` / `--options` interface. A
-  *preset* names a common run and holds both computers' halves; a wrong or
-  ambiguous preset or option lists what is allowed and starts nothing. No
-  robot logic lives here.
-- **Subsystems.** Each one is a package's own launch file, included directly.
-  The exception is `drivers.launch.py`, which dome2 owns because it owns the
-  driver bringup. The rules are in `stack/launch_conventions.md`; the
-  subsystem lists and common runs are in `README.md`, *Launch files*.
+- **Launch orchestration.** A few fixed launch files, one per activity
+  (F13): `explore`, `semantic`, `pad` and `dev` on the robot, `station` on
+  the remote computer. Each is a plain list of includes with boolean
+  arguments for its optional parts. There are no presets, options or
+  selection file. No robot logic lives here.
+- **Arguments are declared where they are used.** A file that needs
+  `--map_name` checks it before it includes anything, and starts nothing
+  without it.
+- **Base is a boot service.** `base.launch.py` (drivers and battery) is run
+  on the robot by a systemd unit kept in this repo. No other launch file
+  starts the drivers.
 - **Global vs package launch files.** A DOME package's launch files start
   only its own nodes, plus any outside (non-DOME) packages they need. They
   never include another DOME package. Anything that combines DOME packages
   is *global* and lives in dome2. That includes the **simulation** of the
-  DOME stack on the remote computer.
+  DOME stack. dome2 also owns `drivers.launch.py`, because it owns the
+  driver bringup. The rules are in `stack/launch_conventions.md`.
+- **Where a file is run is the operator's choice.** Each activity file is
+  written for one computer, and the README says which. dome2 does not check
+  it.
 - **Stack registry.** `stack/packages.yaml` lists every DOME package, its
   repo, and where it runs (`robot`, `remote` or `both`).
 - **Cross-package operations.** Tools that act on every package in the

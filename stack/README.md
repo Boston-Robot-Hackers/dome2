@@ -7,7 +7,7 @@ This folder holds what is true of the DOME stack as a whole, robot and remote. E
 ## Two computers
 
 - **The robot**: a Raspberry Pi 5 running ROS 2 Kilted (`/opt/ros/kilted`). It runs the drivers, control, navigation, mission, perception, voice and telemetry. It has little CPU to spare.
-- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz`, dome_voice's LLM node (F14), `dome_pad`'s button node, and, with `--preset explore-split`, dome_nav's explorer. It can also run dome_nav's slam. Work that doesn't have to be on the robot should move here over time.
+- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz`, dome_voice's LLM node (F14), `dome_pad`'s button node, and, with `station.launch.py --explorer True`, dome_nav's explorer. It can also run dome_nav's slam (`bl dome_nav remote.launch.py --unit slam`). Work that doesn't have to be on the robot should move here over time.
 
 dome2 is checked out on both. **Both computers keep every DOME package checked out**, whichever computer it runs on.
 
@@ -48,10 +48,10 @@ All of them sit side by side in the workspace `src/` directory (`~/ros2_ws/src/<
 
 ## Launching
 
-dome2's `robot.launch.py` and `remote.launch.py` start everything. Type the same `--preset` on both computers; each launcher starts its own half.
+dome2 has one launch file per activity. On the robot, `base.launch.py` (drivers and battery) runs first and stays up; then one of `explore`, `semantic`, `pad` or `dev`. On the remote computer, `station.launch.py`.
 
-- [dome2's `README.md`](../README.md#launch-files): the common runs, the subsystems and the arguments.
-- [`launch_conventions.md`](launch_conventions.md): the full preset table and the rules.
+- [dome2's `README.md`](../README.md#launch-files): the files, the common runs and the arguments.
+- [`launch_conventions.md`](launch_conventions.md): the rules, and what each dome2 file includes.
 
 ## Cross-package operations
 
@@ -68,7 +68,7 @@ Both keep going past a failure, list every failure at the end, and exit nonzero 
 1. Clone dome2 into the workspace: `git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2`.
 2. Run `make clone` in `~/ros2_ws/src/dome2`. It clones every other registered package next to dome2.
 3. From `~/ros2_ws`, run `colcon build --symlink-install`, then `source install/setup.bash`. With `--symlink-install`, edits to a package's `config/` take effect without a rebuild ([`config_conventions.md`](config_conventions.md)).
-4. Run `bl dome2 remote.launch.py --preset viz` (or `--preset "viz pad"` for the LLM node and the Yellow Pad too).
+4. Run `bl dome2 station.launch.py`: the map view, the LLM node and the Yellow Pad's buttons. For the map view alone, add `--llm False --pad False`.
 
 ## Other stack-wide docs
 

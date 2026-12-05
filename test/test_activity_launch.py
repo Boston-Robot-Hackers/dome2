@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+# test_activity_launch — what each of dome2's launch files includes
+# Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-05
+# Updated: 2026-12-05
+# Open Source Under MIT license
+"""Run each dome2 launch file's entry function against a recording stand-in.
+
+Nothing is launched: `RecordingLaunch` replaces `BetterLaunch` and keeps the
+includes and shutdowns it is asked for. The tests check the include list for
+the defaults, for each boolean argument, and that a missing required
+argument includes nothing and shuts down.
+"""
+
+import inspect
+import logging
+
+import pytest
+from conftest import load_launch_file
+
+DRIVERS = ("dome2", "drivers.launch.py", {})
+BATTERY = ("dome_telemetry", "robot.launch.py", {})
+SLAM = ("dome_nav", "robot.launch.py", {"unit": "slam"})
+NAV2 = ("dome_nav", "robot.launch.py", {"unit": "nav2"})
+EXPLORER = ("dome_nav", "robot.launch.py", {"unit": "explorer"})
+ANNOUNCER = ("dome_nav", "robot.launch.py", {"unit": "announcer"})
+REMOTE_EXPLORER = ("dome_nav", "remote.launch.py", {"unit": "explorer"})
+CONTROL = ("dome_control", "robot.launch.py", {})
+VISION = ("dome_vision_ros", "robot.launch.py", {})
+SEMANTIC = ("dome_semantic", "robot.launch.py", {})
+SPEECH = ("dome_voice", "robot.launch.py", {})
+LLM = ("dome_voice", "remote.launch.py", {})
+PAD = ("dome_pad", "robot.launch.py", {})
+PAD_BUTTONS = ("dome_pad", "remote.launch.py", {})
+VIZ = ("dome_viz", "remote.launch.py", {"teleop": True})
+FOXGLOVE = ("foxglove_bridge", "foxglove_bridge_launch.xml", {})
+
+ACTIVITY_FILES = ["explore", "semantic", "pad", "dev", "station"]
+
+
+class RecordingLaunch:
+    """Stands in for BetterLaunch: records includes and shutdowns."""
+
+    def __init__(self):
+        self.includes = []
+        self.shutdown_reasons = []
+        self.logger = logging.getLogger("recording_launch")
+
+    def include(self, package, launch_file, **fixed_args):
+        self.includes.append((package, launch_file, fixed_args))
+
+    def shutdown(self, reason):
+        self.shutdown_reasons.append(reason)
+
+
+def run_launch(monkeypatch, name: str, **launch_args) -> RecordingLaunch:
+    """Call `<name>.launch.py`'s entry function; return what it asked for."""
+    module = load_launch_file(f"{name}.launch.py")
+    recording = RecordingLaunch()
+    monkeypatch.setattr(module, "BetterLaunch", lambda: recording)
+    getattr(module, f"{name}_launch")(**launch_args)
+    return recording
+
+
+def test_base_includes_drivers_and_battery(monkeypatch):
+    assert run_launch(monkeypatch, "base").includes == [DRIVERS, BATTERY]
+
+
+@pytest.mark.parametrize(
+    "name, launch_args, expected",
+    [
+        ("explore", {}, [SLAM, NAV2, EXPLORER]),
+        ("explore", {"explorer": False}, [SLAM, NAV2]),
+        ("explore", {"voice": True}, [SLAM, NAV2, EXPLORER, ANNOUNCER, SPEECH]),
+        ("explore", {"foxglove": True}, [SLAM, NAV2, EXPLORER, FOXGLOVE]),
+        ("semantic", {}, [SLAM, VISION, SEMANTIC]),
+        ("semantic", {"voice": True}, [SLAM, VISION, SEMANTIC, ANNOUNCER, SPEECH]),
+        ("semantic", {"foxglove": True}, [SLAM, VISION, SEMANTIC, FOXGLOVE]),
+    ],
+)
+def test_mapping_activity_includes(monkeypatch, name, launch_args, expected):
+    recording = run_launch(monkeypatch, name, map_name="kitchen", **launch_args)
+    assert recording.includes == expected
+    assert recording.shutdown_reasons == []
+
+
+@pytest.mark.parametrize(
+    "name, launch_args, expected",
+    [
+        ("pad", {}, [CONTROL, SPEECH, PAD]),
+        ("pad", {"foxglove": True}, [CONTROL, SPEECH, PAD, FOXGLOVE]),
+        ("dev", {}, [CONTROL, VISION]),
+        ("dev", {"foxglove": True}, [CONTROL, VISION, FOXGLOVE]),
+        ("station", {}, [VIZ, LLM, PAD_BUTTONS]),
+        ("station", {"viz": False}, [LLM, PAD_BUTTONS]),
+        ("station", {"llm": False}, [VIZ, PAD_BUTTONS]),
+        ("station", {"pad": False}, [VIZ, LLM]),
+        (
+            "station",
+            {"explorer": True, "map_name": "kitchen"},
+            [VIZ, LLM, PAD_BUTTONS, REMOTE_EXPLORER],
+        ),
+    ],
+)
+def test_activity_includes(monkeypatch, name, launch_args, expected):
+    recording = run_launch(monkeypatch, name, **launch_args)
+    assert recording.includes == expected
+    assert recording.shutdown_reasons == []
+
+
+@pytest.mark.parametrize(
+    "name, launch_args",
+    [
+        ("explore", {}),
+        ("explore", {"voice": True, "foxglove": True}),
+        ("semantic", {}),
+        ("station", {"explorer": True}),
+    ],
+)
+def test_missing_map_name_starts_nothing(monkeypatch, name, launch_args):
+    recording = run_launch(monkeypatch, name, **launch_args)
+    assert recording.includes == []
+    assert len(recording.shutdown_reasons) == 1
+
+
+@pytest.mark.parametrize("name", ACTIVITY_FILES)
+def test_no_activity_starts_base(monkeypatch, name):
+    """With every optional part on, an activity still leaves base alone."""
+    module = load_launch_file(f"{name}.launch.py")
+    parameters = inspect.signature(getattr(module, f"{name}_launch")).parameters
+    everything_on = {
+        arg: True
+        for arg, parameter in parameters.items()
+        if parameter.annotation is bool
+    }
+    if "map_name" in parameters:
+        everything_on["map_name"] = "kitchen"
+    includes = run_launch(monkeypatch, name, **everything_on).includes
+    assert DRIVERS not in includes
+    assert BATTERY not in includes

@@ -1,8 +1,8 @@
 # DOME Launch File Conventions
 
 The rules every DOME launch file follows. They were decided in F05
-(2026-11-17). `test/test_launch_conventions.py` (TF05.6) checks the ones a
-test can check.
+(2026-11-17); dome2's own files were redone in F13 (2026-12-05).
+`test/test_launch_conventions.py` checks the ones a test can check.
 
 See [`launch_inventory.md`](launch_inventory.md) for every launch file and
 its status.
@@ -14,15 +14,16 @@ its status.
   `slam_toolbox`, `nav2_bringup` or `tf2_ros`.
 - **They never include another DOME package.**
 - **Anything that combines DOME packages is global and lives in dome2.**
-  That covers dome2's `robot.launch.py`, `remote.launch.py`, and the sim
-  (F06).
+  That covers dome2's activity files and the sim (F06).
 
 ## File names
 
 - **Package level:** `robot.launch.py` if the package runs on the robot,
   `remote.launch.py` if it runs on the remote computer. Nothing else.
-- **dome2:** `robot.launch.py` and `remote.launch.py` (top level), plus
-  `drivers.launch.py`, because dome2 owns the driver bringup.
+- **dome2:** one file per activity, named for the activity
+  (`explore.launch.py`, `station.launch.py`), plus `base.launch.py` and
+  `drivers.launch.py`, because dome2 owns the driver bringup. See *dome2's
+  launch files*.
 - **Variants are arguments, not files.** A choice of what to start, config
   or sim time is a launch argument (e.g. `dome_nav`'s `--unit slam`), never a
   second file.
@@ -59,125 +60,82 @@ feature file). Anything else is deleted; git history keeps it.
 better_launch reads launch arguments by parsing the source, and hands each
 annotation to `click`. So:
 
-- **Literal defaults only.** `preset: str = ""`, never a name such as
-  `DEFAULT_PRESET` or a call such as `os.environ.get(...)`. Read the
+- **Literal defaults only.** `map_name: str = ""`, never a name such as
+  `DEFAULT_MAP` or a call such as `os.environ.get(...)`. Read the
   environment in the body instead.
 - **Plain types only.** `str`, `bool`, `int`, `float`, or a `Literal[...]`.
   No unions such as `str | None`.
 - **Every argument is documented** in the entry function's docstring.
 
-## Top-level launchers (dome2)
+## dome2's launch files
 
-- Each launcher declares an ordered `LAUNCH_FILES` table that maps a
-  subsystem name to a package and launch file. It points **directly** at
-  the package-level file, with no wrapper files in between.
-- **Subsystems are chosen** with `--preset` (named common runs, see
-  *Presets*), `--options` (subsystem-name prefixes), or both. The selection
-  is their union.
+Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
+`--preset` / `--options` selection and the `LAUNCH_FILES` tables.
+
+| File | Computer | Includes |
+|---|---|---|
+| `base.launch.py` | robot | `drivers.launch.py`, battery telemetry |
+| `explore.launch.py` | robot | slam, Nav2, explorer |
+| `semantic.launch.py` | robot | slam, vision, semantic map |
+| `pad.launch.py` | robot | control, voice, Yellow Pad |
+| `dev.launch.py` | robot | control, vision |
+| `station.launch.py` | remote | map view, LLM node, pad buttons |
+
+- **One file per activity.** Each is a plain list of `bl.include` calls
+  that point **directly** at package-level files, with `if` on its boolean
+  arguments. There is no table, no selection code and no wrapper file.
+- **A new activity is a new file.** An optional part of an existing
+  activity is a boolean argument on its file.
+- **Base runs first and once.** `base.launch.py` starts the drivers and
+  battery telemetry and stays up. **No other file includes
+  `drivers.launch.py`**, so activities can't start the drivers twice.
+- **A required argument is checked before any include.** A file that needs
+  `--map_name` and doesn't get it logs why, boxed, and shuts down with
+  nothing started (`dome2.launch_refusal`).
 - **No prompts.** better_launch's UI owns the terminal, so a question asked
-  under it hangs the launch. `--is_interactive` was removed for that
-  (2026-12-04, F05's E5).
-- **Selection is strict** (F11). The launcher lists the allowed presets and
-  subsystems and starts nothing when:
-  - a preset or option is unknown or ambiguous (every bad name is reported,
-    not just the first);
-  - neither `--preset` nor `--options` is given;
-  - the presets given have nothing for this computer.
-- **Requirements are checked before anything starts** (F11):
-  - `slam`, `explorer` and `semantic` need `--map_name`;
-  - `voice` on the remote computer needs `ANTHROPIC_API_KEY`.
-- **One word: *subsystem*.** What the operator selects is a subsystem,
-  whichever package file serves it. "Unit" is only the name of `dome_nav`'s
-  own argument.
-- **Arguments are forwarded** (`--sim_time`, `--map_name`). The launcher
-  only declares them: better_launch's `include` passes the top launcher's
-  arguments to every included file, and a better_launch file keeps only the
-  names its entry function declares.
-  - **A forwarded name means the same thing everywhere.** It must be declared
-    by at least one target, with the same type in every target that has it.
-    `test_forwarded_args_reach_a_target_with_the_same_type` checks this.
-  - **No target may declare `preset` or `options`**, or
-    it would receive the launcher's selection arguments.
+  under it hangs the launch.
+- **Arguments are forwarded.** better_launch's `include` passes a file's
+  arguments to every file it includes, and a better_launch file keeps only
+  the names its entry function declares. That is how `--map_name` and
+  `--sim_time` reach the packages.
+  - **A forwarded name means the same thing everywhere**: the same type in
+    the dome2 file and in every included file that declares it.
   - Non-better_launch targets (XML, stock ROS launch) receive the same
     arguments as launch arguments and ignore the ones they don't declare.
-- **Per-entry arguments** (F10). An entry may carry a third element, a dict
-  of fixed arguments for that subsystem alone, so one package file can serve
-  several subsystems:
+- **Fixed arguments go on the include**, where they win over the forwarded
+  ones, so one package file can serve several pieces:
 
   ```python
-  "slam": ("dome_nav", "robot.launch.py", {"unit": "slam"}),
-  "nav2": ("dome_nav", "robot.launch.py", {"unit": "nav2"}),
+  bl.include("dome_nav", "robot.launch.py", unit="slam")
+  bl.include("dome_nav", "robot.launch.py", unit="nav2")
   ```
 
-  `launch_subsystems` passes them to `bl.include`, where they win over the
-  forwarded arguments. `test_per_entry_args_fit_their_target` checks that
-  each one:
-  - is **declared by its target**, with a **matching Python type** —
-    include values are passed as-is, not converted by click;
-  - is **not a selection argument** (`preset`, `options`);
-  - **doesn't share a name with an argument the launcher declares**, which
-    it would silently override for that entry.
-
-## Presets
-
-Added 2026-12-02 (F11). `PRESETS` in `dome2/launch_options.py` is the one
-table of common runs. Each preset has a robot half and a remote half, as
-option strings.
-
-- **Type the same `--preset` on both computers.** Each launcher takes its own
-  half, so the table decides where each node runs.
-- **Presets compose.** `--preset "explore-split voice viz"` is the union of
-  the three; a subsystem named twice starts once.
-- **Two kinds.** An *activity* is what the robot is doing. A *service* is
-  orthogonal to it. Combine them; don't add an activity-with-service preset.
-- **Nothing is on by default.** Only what is named starts.
-- A preset name may be shortened to an unambiguous prefix. An exact name
-  wins, so `explore` is not ambiguous with `explore-split`.
-
-| Kind | Preset | Robot | Remote |
-|---|---|---|---|
-| activity | `pad` | `d c vo p` | `vo p` |
-| activity | `explore` | `d sl n e` | none |
-| activity | `explore-split` | `d sl n` | `e` |
-| activity | `semantic` | `d b sl vi se` | none |
-| activity | `dev` | `d c vi` | none |
-| activity | `drivers` | `d` | none |
-| service | `voice` | `vo a` (speech in and out, nav announcements) | `vo` (LLM node) |
-| service | `viz` | none | `vi` |
-| service | `foxglove` | `f` | none |
-| service | `battery` | `b` | none |
-
-`pad` carries voice itself because button A needs the LLM. `voice` includes
-`announcer`, which speaks dome_nav's events through the robot's speech output. The tests in
-`test_launch_selection.py` (`TestPresetTable`) check that every token
-resolves to one subsystem on its side and that no preset starts a node on
-both.
-
-Services can run in their own launch and stay up while an activity is
-restarted, e.g. `--preset "voice viz"` in one terminal on the remote
-computer and `--preset explore-split` in another.
+  A fixed argument must be declared by its target with a matching Python
+  type: include values are passed as-is, not converted by click.
+- **Boolean arguments take a value**: `--explorer False`, not a bare flag.
 
 ## Placement: robot or remote
 
-Decided 2026-11-23. Where a node runs is part of its design: robot only,
-remote only, or either.
+Where a node runs is part of its design: robot only, remote only, or either.
 
-- **`robot.launch.py` offers every sub-launch that *can* run on the robot**;
-  **`remote.launch.py` offers every one that *can* run remotely.**
-- A sub-launch that can run on either machine is listed in **both**. A
-  preset fixes where it runs; with `--options` the operator picks, by which
-  side selects it.
-- A robot-only sub-launch (e.g. a safety stop) is listed only in
-  `robot.launch.py`, so it can't be placed remotely by mistake.
-- **Double starts are the operator's responsibility** outside the presets.
-  Selecting the same sub-launch on both sides with `--options`, or in two
-  launches on one computer, starts it twice; nothing guards against it.
+- **Each dome2 file is written for one computer.** The table above and
+  dome2's README say which. Nothing checks it.
+- A piece that can run on either computer (dome_nav's explorer) is a boolean
+  on a file for each: `--explorer False` on the robot's `explore.launch.py`
+  and `--explorer True` on `station.launch.py`.
+- A robot-only piece (e.g. a safety stop) appears only in robot files.
+- **What may run together** is in dome2's README. One of `explore`,
+  `semantic` and `dev` at a time; `pad` may run beside `explore` or
+  `semantic`.
+- **Double starts are the operator's responsibility**, apart from the
+  drivers. Two files that include the same piece, on one computer or on
+  both, start it twice; nothing guards against it.
 
 ## Entry function
 
 - The `@launch_this` entry function is named after its file:
-  `robot_launch` in `robot.launch.py`, `remote_launch` in `remote.launch.py`,
-  `drivers_launch` in `drivers.launch.py`.
+  `robot_launch` in `robot.launch.py`, `explore_launch` in
+  `explore.launch.py`, `drivers_launch` in `drivers.launch.py`.
 
 ## Header and docstring
 
@@ -195,8 +153,8 @@ Every launch file has:
   `lifecycle_target=LifecycleStage.ACTIVE`. For an outside launch that
   activates its own node, such as `slam_toolbox`, check and activate it if
   needed; on Kilted it sometimes stays `inactive`.
-- **Missing hardware.** A subsystem whose hardware is missing should say so
-  and skip, not crash half-way (spec). The voice subsystem doesn't do this
+- **Missing hardware.** A package launch file whose hardware is missing should say so
+  and skip, not crash half-way (spec). dome_voice doesn't do this
   yet.
 - **Clean stop.** Every node `main()` treats `ExternalShutdownException` like
   `KeyboardInterrupt`, then calls `destroy_node()` and

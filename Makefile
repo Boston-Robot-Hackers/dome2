@@ -26,3 +26,18 @@ pull: ## git pull every DOME package in the registry
 
 status-repos: ## Fetch, then print CLEAN or DIRTY for each DOME repo
 	@python3 -m dome2.stack_ops status --registry stack/packages.yaml --src ..
+
+.PHONY: base-install base-restart base-log
+
+BASE_UNIT := dome-base.service
+
+base-install: ## Robot only: install and start the boot service for base (sudo)
+	sed "s/@USER@/$(USER)/" systemd/$(BASE_UNIT) | sudo tee /etc/systemd/system/$(BASE_UNIT) > /dev/null
+	sudo systemctl daemon-reload
+	sudo systemctl enable --now $(BASE_UNIT)
+
+base-restart: ## Robot only: restart base, e.g. after a pull and rebuild (sudo)
+	sudo systemctl restart $(BASE_UNIT)
+
+base-log: ## Robot only: follow the base service's log
+	journalctl -u $(BASE_UNIT) -f

@@ -30,7 +30,7 @@ Development commands run through `uv` from the repo root: `uv run pytest`
 (tests) and `uv run ruff format` / `uv run ruff check` — on changed files
 only, never the whole repo. The package itself is built with
 `colcon build --symlink-install --packages-select dome2` from `~/ros2_ws` and launched with
-`bl dome2 robot.launch.py`.
+`bl dome2 <file>` (`explore.launch.py`, `station.launch.py`; README, *Launch files*).
 
 ## Session Start
 

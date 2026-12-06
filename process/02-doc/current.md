@@ -14,9 +14,11 @@ the robot; `test_cmd_vel_gate.py` and `make check-cmd-vel` guard it.
   behind the stop too (checked on the robot).
 - **Build rule changed:** plain `colcon build`, never `--symlink-install`
   (user, 2026-12-05). Docs and `notes.md` updated.
-- **dome_viz F06 waits on its own demo steps 2, 4, 5, 6 and 8** (`Esc`, a
-  second page, `/stop` at 1 Hz, a base restart while stopped, view-only
-  STOP). Then it closes.
+- **dome_viz F06 is closed** (2026-12-06): its remaining demo steps passed
+  on the robot. Recorded in dome_viz, not yet committed.
+- **Unmeasured:** the Pi's CPU cost of running `station.launch.py` on the
+  Pi. No figures exist anywhere; method is in dome_viz's TF01 (`top -b -d 60
+  -n 2`).
 - **Next:** item 1 below, the slam run. The installed slam params were
   checked on the Pi tonight: 0.3 and 0.0.
 - Stale literate docs: 02, 03 (twist_mux in drivers), 05 (`cmd_vel_check.py`).

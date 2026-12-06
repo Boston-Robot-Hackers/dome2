@@ -27,6 +27,11 @@ pull: ## git pull every DOME package in the registry
 status-repos: ## Fetch, then print CLEAN or DIRTY for each DOME repo
 	@python3 -m dome2.stack_ops status --registry stack/packages.yaml --src ..
 
+.PHONY: check-cmd-vel
+
+check-cmd-vel: ## With base up: check that twist_mux alone publishes /cmd_vel
+	@python3 -m dome2.cmd_vel_check
+
 .PHONY: base-install base-restart base-log
 
 BASE_UNIT := dome-base.service

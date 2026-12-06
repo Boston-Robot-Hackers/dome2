@@ -52,6 +52,7 @@ dome2 has one launch file per activity. On the robot, `base.launch.py` (drivers,
 
 - [dome2's `README.md`](../README.md#running-the-robot): the common runs, the arguments, and the files.
 - [`launch_conventions.md`](launch_conventions.md): the rules, and what each dome2 file includes.
+- **No DOME node publishes `/cmd_vel`.** Base's `twist_mux` is its only publisher; each source has its own `/cmd_vel_<source>` input ([`launch_conventions.md`](launch_conventions.md#runtime-behaviour)).
 
 ## Cross-package operations
 
@@ -67,7 +68,7 @@ Both keep going past a failure, list every failure at the end, and exit nonzero 
 
 1. Clone dome2 into the workspace: `git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2`.
 2. Run `make clone` in `~/ros2_ws/src/dome2`. It clones every other registered package next to dome2.
-3. From `~/ros2_ws`, run `colcon build --symlink-install`, then `source install/setup.bash`. With `--symlink-install`, edits to a package's `config/` take effect without a rebuild ([`config_conventions.md`](config_conventions.md)).
+3. From `~/ros2_ws`, run `colcon build`, then `source install/setup.bash`. The workspace is built without `--symlink-install`, so any edit, `config/` included, takes effect only after a rebuild ([`config_conventions.md`](config_conventions.md)).
 4. Run `bl dome2 station.launch.py`: the map view, the LLM node and the Yellow Pad's buttons. For the map view alone, add `--llm False --pad False`.
 
 ## Other stack-wide docs

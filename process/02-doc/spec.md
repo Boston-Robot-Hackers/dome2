@@ -17,6 +17,9 @@ on both the robot and the remote computer.
   pad's driving) is run on the robot by a systemd unit kept in this repo.
   No other launch file starts what base starts. The pad drives in every
   activity.
+- **Base runs `twist_mux`, the only publisher of `/cmd_vel`** (F14). DOME
+  nodes publish velocity on their own `/cmd_vel_<source>` topic, never on
+  `/cmd_vel`. While `/stop` is true, only the stop's zeros get through.
 - **Global vs package launch files.** A DOME package's launch files start
   only its own nodes, plus any outside (non-DOME) packages they need. They
   never include another DOME package. Anything that combines DOME packages

@@ -11,14 +11,14 @@ The hub of the DOME robot's software: it launches the whole system, on the robot
 - ROS 2 Kilted
 - `better_launch` package in workspace
 - The DOME packages: `make clone` (below)
-- On the robot: `linorobot2` and `micro_ros_agent` in workspace; `robot_localization`, `slam_toolbox`, `nav2_bringup`, `rosbridge_server`, `teleop_twist_joy` and `foxglove_bridge` installed, each only for the launch files that use it
+- On the robot: `linorobot2` and `micro_ros_agent` in workspace; `robot_localization`, `slam_toolbox`, `nav2_bringup`, `rosbridge_server`, `teleop_twist_joy`, `twist_mux` and `foxglove_bridge` installed, each only for the launch files that use it
 - Hardware: ESP32 base at `/dev/esp32`, a lidar (for slam and Nav2), OAK-D camera (for vision)
 
 ### Build
 
 ```bash
 cd ~/ros2_ws
-colcon build --symlink-install --packages-select dome2
+colcon build --packages-select dome2
 source install/setup.bash
 ```
 
@@ -100,7 +100,21 @@ bl dome2 base.launch.py
 
 The pad drives whenever base is up, in every activity. Its Status and Joke buttons need `pad.launch.py` as well.
 
-The pad and the map page's arrows both publish `/cmd_vel` and both always work. Nothing arbitrates between them and Nav2: whichever spoke last wins, which is fine with one operator. The page has no login, so anyone who can open it can move the robot. For a view-only page, run `bl dome_viz remote.launch.py`.
+**Only `twist_mux`, in base, publishes `/cmd_vel`.** Every source has its own input topic, and the highest priority that spoke in the last 0.5 s wins:
+
+| Topic | Source | Priority |
+|---|---|---|
+| `/cmd_vel_stop` | the map page's Stop: five zeros | 255 |
+| `/stop` (lock, `std_msgs/Bool`) | the map page's Stop and Release | 200 |
+| `/cmd_vel_pad` | the Yellow Pad | 100 |
+| `/cmd_vel_page` | the map page's arrows | 90 |
+| `/cmd_vel_control` | dome_control's behaviors | 50 |
+| `/cmd_vel_nav2` | Nav2, after its collision monitor | 10 |
+
+- **Stop on the map page halts everything.** While `/stop` is true, nothing below it gets through: not the pad, not the arrows, not Nav2. Release lets them drive again.
+- **A new velocity source gets its own `/cmd_vel_<source>` topic** and a line in `config/twist_mux.yaml`; it never publishes `/cmd_vel`.
+- **`make check-cmd-vel`**, with base up, checks that `twist_mux` is the only publisher of `/cmd_vel`.
+- The page has no login, so anyone who can open it can move or stop the robot. For a view-only page, run `bl dome_viz remote.launch.py`.
 
 ### Arguments
 
@@ -120,6 +134,7 @@ The pad and the map page's arrows both publish `/cmd_vel` and both always work. 
 dome2 holds **one launch file per activity**, plus base and the driver bringup. Each is a short list of includes of other packages' launch files, with an `if` for each optional part. There are no presets or options: you pick a file.
 
 - **A package's launch file starts only its own nodes; only dome2 combines packages** ([`stack/launch_conventions.md`](stack/launch_conventions.md)).
+- **Only `twist_mux`, started with the drivers, publishes `/cmd_vel`** (see *Driving*).
 - **Only `base.launch.py` starts the drivers**, so activities can be stopped and restarted without them, and can't start them twice.
 - **A file that needs `--map_name` refuses without it** and starts nothing.
 - **Arguments pass through by name.** `--map_name` and `--sim_time` reach every included file that declares the same name.
@@ -145,6 +160,7 @@ DOME's packages and where each one runs are in the [package table](stack/README.
 | `config/dome3.durdf` | Source of the robot description; edit this one |
 | `config/dome3.urdf` | Robot URDF, generated from `dome3.durdf`; don't edit by hand |
 | `config/ekf.yaml` | `robot_localization` EKF parameters (30 Hz, 2D mode) |
+| `config/twist_mux.yaml` | `twist_mux`'s inputs, priorities and the `/stop` lock |
 
 ### Stack commands
 

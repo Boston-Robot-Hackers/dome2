@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-05
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: The map page (dome_viz, "the monitor") gets a **Stop**
 button. While it is on, **the robot does not drive**, whatever publishes

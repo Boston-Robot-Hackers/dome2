@@ -7,13 +7,17 @@
 - **Shell env comes from `~/rosutils/`**, not `.bashrc` itself. `.bashrc` sources `ros2_robot_bashrc.bash`, which sources `ros2_dome_bashrc.bash`, where the `DOME_*` variables are exported. That repo is shared with the remote computers. **None of it sources the workspace**: the `cw` alias does (`cd ~/ros2_ws; source install/setup.bash`). Anything run without a terminal, such as the base service, must source `install/setup.bash` itself or `bl` is not found.
 - **tmux keeps removed variables alive.** New panes inherit the tmux server's copy of the environment, so a deleted export survives until `tmux set-environment -g -u NAME` or `tmux kill-server` (found 2026-11-19, retiring `DOME_VISION_CONFIG`).
 
-## Build with `--symlink-install` (2026-11-19)
+## A pull that adds a dependency needs `rosdep install` (2026-12-05)
 
-Always `colcon build --symlink-install`. Then installed `config/` files are symlinks to the source, so a config edit is live without a rebuild (`stack/config_conventions.md`).
+F14 added `twist_mux` to `package.xml`, but the Pi didn't have it: base started without it and nothing could drive. After a pull, run `rosdep install --from-paths src --ignore-src -y` from `~/ros2_ws` before rebuilding and `make base-restart`. Base's journal names the missing package (`PackageNotFoundError`).
 
-- Without it, the installed copy goes stale. `roboflow_oak.yaml` kept `nn_threads: 1` for an hour after the source said 2.
-- A package first built with copies needs its `build/<pkg>` and `install/<pkg>` removed before a symlink build. colcon won't swap copies for links. On the Pi, `dome2`, `dome_control`, `dome_nav`, `dome_vision_ros` and `dome_voice` have been switched (2026-11-19); the rest are still copies.
-- **Renaming or deleting an installed file breaks the next symlink build.** `build/<pkg>` keeps a link to the old name, and colcon fails with `can't copy ... doesn't exist`. Remove `build/<pkg>` and `install/<pkg>` and rebuild (hit with `gendrv` → `drivers`, 2026-11-19).
+## Build with plain `colcon build` (2026-12-05)
+
+**Never `--symlink-install`** (the user's choice, 2026-12-05; it replaces the 2026-11-19 rule). Every edit, `config/` included, needs a rebuild before it runs (`stack/config_conventions.md`).
+
+- Forget the rebuild and the installed copy goes stale. `roboflow_oak.yaml` kept `nn_threads: 1` for an hour after the source said 2.
+- On 2026-12-05 no DOME package on the Pi was symlink-built: the only symlinks under `install/` were micro_ros_agent's.
+- A package once built with `--symlink-install` should have its `build/<pkg>` and `install/<pkg>` removed before its first plain build.
 
 ## Runtime gotchas (found 2026-11-17)
 

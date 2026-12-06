@@ -62,9 +62,10 @@ options:           # option → the package launch file it includes
 - **`do` is the user's.** A few words ship by default; the user adds,
   changes and deletes them. The list is not meant to be complete.
 - **`options`** changes when a package is added or a launch file is renamed.
-- **No rebuild after an edit.** With `--symlink-install` the installed file
-  is a link to the source. One `colcon build` is needed when the file is
-  first added.
+- **A rebuild after each edit.** The workspace is built without
+  `--symlink-install` (2026-12-05), so the installed copy changes only on
+  `colcon build`. Revisit if this feature is picked up: an edit-and-go list
+  may want to be read from the source tree instead.
 - The file is tracked in git, so both computers share it by `make pull`.
 
 ### What the launcher does

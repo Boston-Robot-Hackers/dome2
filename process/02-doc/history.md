@@ -3,6 +3,12 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-05: **F14 closed.** TF14.5–TF14.7: the topic rule in the docs
+  (README *Driving*, spec, `stack/`, and dome_pad/dome_control/dome_nav's
+  docs); `test_cmd_vel_gate.py` and `make check-cmd-vel`; the demo passed on
+  the robot. twist_mux had to be installed on the Pi (`ros-kilted-twist-mux`).
+  dome_control now publishes `/cmd_vel_control` in code, so its CLI obeys
+  the stop. Build rule changed: plain `colcon build`, never `--symlink-install`.
 - 2026-12-05: **F14 TF14.0–TF14.4**: twist_mux in base (`config/twist_mux.yaml`,
   started by `drivers.launch.py`); dome_viz F06 (Stop/Release, arrows on
   `/cmd_vel_page`); dome_pad, dome_control and dome_nav remapped onto their

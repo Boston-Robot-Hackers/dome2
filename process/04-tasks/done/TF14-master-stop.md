@@ -2,7 +2,7 @@
 
 **Date Created:** 2026-12-05
 
-Feature: `process/03-features/notdone/F14-master-stop.md`.
+Feature: `process/03-features/done/F14-master-stop.md`.
 
 ## Status
 
@@ -10,12 +10,12 @@ Feature: `process/03-features/notdone/F14-master-stop.md`.
 |---|---|---|
 | TF14.0 | Settle the topics, priorities and the page's control with the user | done (2026-12-05) |
 | TF14.1 | Check twist_mux on the VM | done (2026-12-05) |
-| TF14.2 | twist_mux in base, and its config | done (2026-12-05); not run on the Pi |
-| TF14.3 | dome_viz: Stop/Release, and the arrows on their own topic | done (2026-12-05), as dome_viz F06; page not yet seen, not run with the robot |
-| TF14.4 | Remap the other publishers | done (2026-12-05); checked on an isolated domain, not on the robot |
-| TF14.5 | Docs, spec and the topic contract | not done |
-| TF14.6 | Write the tests | not done |
-| TF14.7 | Verify on the robot | not done |
+| TF14.2 | twist_mux in base, and its config | done (2026-12-05); runs on the Pi |
+| TF14.3 | dome_viz: Stop/Release, and the arrows on their own topic | done (2026-12-05), as dome_viz F06; run with the robot in TF14.7 |
+| TF14.4 | Remap the other publishers | done (2026-12-05); pad and Nav2 checked on the robot in TF14.7 |
+| TF14.5 | Docs, spec and the topic contract | done (2026-12-05) |
+| TF14.6 | Write the tests | done (2026-12-05) |
+| TF14.7 | Verify on the robot | done (2026-12-05) |
 
 ## TF14.0 — Settle the topics, priorities and the page's control with the user
 

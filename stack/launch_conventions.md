@@ -159,6 +159,12 @@ Every launch file has:
 - **Missing hardware.** A package launch file whose hardware is missing should say so
   and skip, not crash half-way (spec). dome_voice doesn't do this
   yet.
+- **Never publish `/cmd_vel`.** dome2's base runs `twist_mux`, the only
+  publisher of `/cmd_vel`, so the map page's Stop can block every source.
+  A node that drives publishes on its own `/cmd_vel_<source>` topic, and
+  that topic gets an entry in dome2's `config/twist_mux.yaml`. For an
+  outside node that publishes `/cmd_vel`, remap it in the package's launch
+  file: `-r /cmd_vel:=/cmd_vel_<source>`.
 - **Clean stop.** Every node `main()` treats `ExternalShutdownException` like
   `KeyboardInterrupt`, then calls `destroy_node()` and
   `rclpy.try_shutdown()`, so stopping a launch prints no traceback.

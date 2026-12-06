@@ -70,3 +70,43 @@ with it. Not yet run on the Pi.
 ### Still publishing `/cmd_vel` directly
 
 - **`ros2 run dome_control run`**, the interactive CLI. It is not started by a launch file, so no remap reaches it. Fix: run it with `--ros-args -r /cmd_vel:=/cmd_vel_control`, or change the topic in `movement_api.py`.
+
+## TF14.7 — Verify on the robot (2026-12-05)
+
+### Before the demo: twist_mux was not installed on the Pi
+
+- **Symptom:** after the pull, rebuild and `make base-restart`, `/cmd_vel` had no publisher and nothing drove the robot.
+- **Cause:** base's journal had `PackageNotFoundError: package 'twist_mux' not found`. `package.xml` already exec-depends on `twist_mux`; `rosdep install` had not been run after F14 added it.
+- **Fix:** `sudo apt install ros-kilted-twist-mux` (4.5.0), then `make base-restart`.
+- **Aside:** right after the restart, `ros2 topic info --no-daemon` showed zero endpoints on `/cmd_vel` and `/cmd_vel_pad`. That was discovery lag; with the daemon restarted, both showed the right counts.
+
+### The demo (F14's *How to Demo*)
+
+Base as the boot service on the Pi, `station.launch.py` on the VM, `explore.launch.py --map_name f14` on the Pi for steps 4 to 6.
+
+| Step | Check | Result |
+|---|---|---|
+| 1 | `/cmd_vel` has one publisher | pass: `twist_mux`; one subscriber, `gendrv` |
+| 2 | page arrows, then the pad, drive the robot | pass |
+| 3 | Stop mid-move halts the robot and `/cmd_vel` shows zeros; pad + arrow while stopped move nothing | pass |
+| 4 | while stopped, Nav2 plans but the robot stays still | pass |
+| 5 | reloading the page still shows Stop | pass |
+| 6 | Release lets Nav2's goal and the pad drive again | pass |
+
+The user reported each step as expected; no remarks on how the page's Stop control looks.
+
+## TF14.6 — Write the tests (2026-12-05)
+
+- **`test/test_cmd_vel_gate.py`** (6 tests), static, across every checked-out registered package (sim, test and hidden dirs left out). Twist publishers are found in code (`create_publisher`), launch remaps of `cmd_vel`, and config `cmd_vel_out_topic`. On 2026-12-05 it found exactly the five inputs and the `/stop` lock, each in the package that owns it.
+- **`dome2/cmd_vel_check.py`** and **`make check-cmd-vel`**: the live one-publisher check. On the robot: `OK  /cmd_vel publishers: twist_mux`. Its parser is tested in `test/test_cmd_vel_check.py` against the robot's real `ros2 topic info -v` output.
+- **Each gate test can fail**, checked by breaking one thing and restoring it:
+
+| Break | Failing test |
+|---|---|
+| `movement_api.py` back on `/cmd_vel` | every Twist publisher uses a mux input |
+| dome_pad's remap to a new name | the same, and every input has a publisher |
+| the lock's priority raised to 255 | stop outranks the lock, which outranks the inputs |
+| a README *Driving* row removed | the README table lists every input and lock |
+| dome_control's launch starts a second twist_mux onto `/cmd_vel` | only twist_mux remapped onto `/cmd_vel`; only drivers starts twist_mux |
+
+- Full suite: 204 passed, 14 skipped. ruff clean.

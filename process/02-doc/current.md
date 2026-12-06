@@ -4,41 +4,27 @@
 
 ### Pick up here (2026-12-05)
 
-**F14, the master stop, is half done: TF14.0 to TF14.4.** twist_mux in base
-is now the only publisher of `/cmd_vel`; the pad, the map page, dome_control
-and Nav2 each publish on their own input topic; the map page has Stop and
-Release (dome_viz F06). Checked on an isolated domain, **not yet on the
-robot**. Details in `process/04-tasks/notdone/TF14-master-stop.md` and its
-results file.
+**F14 is closed: the map page's Stop halts every velocity source.**
+twist_mux in base is the only publisher of `/cmd_vel`. The demo passed on
+the robot; `test_cmd_vel_gate.py` and `make check-cmd-vel` guard it.
 
-- **Pull all five repos together** (dome2, dome_viz, dome_pad, dome_control,
-  dome_nav), rebuild, then `make base-restart` on the Pi. With only part of
-  it pulled, a source may publish on a topic nothing listens to.
-- **Nav2's input is `/cmd_vel_nav2`**, not the settled `/cmd_vel_nav`, which
-  is Nav2's own internal topic (F14).
-- **`ros2 run dome_control run`** still publishes `/cmd_vel` directly: no
-  launch remap reaches it. Open question to the user: remap by hand or
-  change `movement_api.py`.
-- **All five repos are committed and pushed** (dome2 bccad59, dome_viz
-  9152e6c, dome_pad e745cf9, dome_control f6f578b, dome_nav b1bf372).
-- **On the Pi, `/cmd_vel` showed zero publishers** after the pull: twist_mux
-  is not running. Undiagnosed; work moves to the Pi. Check, on the Pi:
-  `git log --oneline -1` in dome2 shows bccad59;
-  `install/dome2/share/dome2/config/twist_mux.yaml` exists (else rebuild
-  dome2); `systemctl status dome-base`; `journalctl -u dome-base --since
-  "15 min ago" | grep -iE "twist_mux|error|died"`; `ros2 node list
-  --no-daemon | grep twist`; `ros2 topic info /cmd_vel --no-daemon`.
-  Likely: base not restarted (`make base-restart`), dome2 not rebuilt, or
-  a stale daemon. Until fixed nothing drives the robot, the pad included.
-- Next: TF14.5 (docs and the topic rule), TF14.6 (tests and a one-publisher
-  check), TF14.7 on the robot, with dome_viz's TF06.7. Look at the page's
-  Stop control: it has not been seen yet.
+- **Pushed together:** dome2, dome_control, dome_pad, dome_nav, dome_viz,
+  ros2diag. On the VM: `make pull`, then rebuild (plain `colcon build`).
+- **dome_control publishes `/cmd_vel_control` in code** now, so its CLI is
+  behind the stop too (checked on the robot).
+- **Build rule changed:** plain `colcon build`, never `--symlink-install`
+  (user, 2026-12-05). Docs and `notes.md` updated.
+- **dome_viz F06 waits on its own demo steps 2, 4, 5, 6 and 8** (`Esc`, a
+  second page, `/stop` at 1 Hz, a base restart while stopped, view-only
+  STOP). Then it closes.
+- **Next:** item 1 below, the slam run. The installed slam params were
+  checked on the Pi tonight: 0.3 and 0.0.
+- Stale literate docs: 02, 03 (twist_mux in drivers), 05 (`cmd_vel_check.py`).
 
 ### Next
 
 1. **Try dome_nav's slam fix on the robot** (its I33: slam added a scan only
-   about every 0.9 m, so the map froze after short moves). Check that the
-   installed `mapper_params_online_async.yaml` says 0.3 and 0.0, then run
+   about every 0.9 m, so the map froze after short moves). Run
    split exploration with a new map name: `explore.launch.py --map_name f11c
    --explorer False` on the Pi, `station.launch.py --explorer True --map_name
    f11c` on the VM. Watch for EKF "Failed to meet update rate" errors.

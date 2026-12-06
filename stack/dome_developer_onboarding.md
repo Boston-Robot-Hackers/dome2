@@ -112,7 +112,9 @@ PerceptionBehavior
 ```text
 /intent                         std_msgs/String containing JSON intent
 /announcement                   dome_control/Announcement
-/cmd_vel                        geometry_msgs/Twist
+/cmd_vel                        geometry_msgs/Twist (twist_mux only)
+/cmd_vel_<source>               geometry_msgs/Twist (pad, page, control, nav2, stop)
+/stop                           std_msgs/Bool (master stop lock)
 /odom                           nav_msgs/Odometry
 /voice/state                    std_msgs/String
 /oak/detections                 vision_msgs/Detection2DArray
@@ -197,7 +199,7 @@ The dispatcher converts text into command names and positional arguments. If the
 
 ### Movement
 
-Movement is implemented by publishing `Twist` messages to `/cmd_vel`. Time-based movement blocks in `cmd_vel_helper`, publishes velocity at 10 Hz for the requested duration, then publishes zero velocity.
+Movement is implemented by publishing `Twist` messages. They go on `/cmd_vel_control`, one of dome2's `twist_mux` inputs, so the CLI drives only while dome2's base is up. Time-based movement blocks in `cmd_vel_helper`, publishes velocity at 10 Hz for the requested duration, then publishes zero velocity.
 
 This is acceptable for manual CLI experiments, but long-running autonomous behaviors should not block a ROS callback. Use timers, actions, or separate behavior nodes for anything longer or more complex.
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # stack_ops — operations across every DOME package in the stack registry
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-16
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 # Open Source Under MIT license
 """Command-line tool for operations that span the DOME stack.
 
@@ -25,6 +25,10 @@ dome2 under `--src` (the workspace `src/` directory).
   per repo. DIRTY means uncommitted files, commits to push or commits to
   pull. A repo with no upstream branch, a failed fetch or a missing checkout
   prints `FAIL   <name>: <why>`.
+
+`--extra <dir>` adds a git repo that is not a DOME package (`~/rosutils`,
+the shared shell setup) to `pull` and `status`; `clone` ignores it. An extra
+that is not on this computer prints `SKIP` and is not a failure.
 
 One failure does not stop the others. The summary lists every failure and
 the exit status is 1 if there was any.
@@ -172,12 +176,20 @@ def status_lines(results: list[PackageResult]) -> list[str]:
     return lines
 
 
-def run_operation(operation: str, registry_path: Path, src_dir: Path) -> int:
+def run_operation(
+    operation: str, registry_path: Path, src_dir: Path, extra_dirs: list[Path]
+) -> int:
     package_op = OPERATIONS[operation]
     packages = load_registry(registry_path)
     if operation != "status":
         print(f"{operation}: {len(packages)} packages in {src_dir}")
     results = [package_op(package, src_dir) for package in packages]
+    for extra_dir in extra_dirs if operation != "clone" else []:
+        if extra_dir.is_dir():
+            extra = StackPackage(extra_dir.name, "", "both")
+            results.append(package_op(extra, extra_dir.parent))
+        else:
+            print(f"SKIP   {extra_dir.name}: not at {extra_dir}")
     if operation == "status":
         print("\n".join(status_lines(results)))
     else:
@@ -190,8 +202,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("operation", choices=list(OPERATIONS))
     parser.add_argument("--registry", type=Path, required=True)
     parser.add_argument("--src", type=Path, required=True, help="workspace src/ dir")
+    parser.add_argument(
+        "--extra",
+        type=Path,
+        action="append",
+        default=[],
+        help="another git repo to pull and report on; may be repeated",
+    )
     args = parser.parse_args(argv)
-    return run_operation(args.operation, args.registry, args.src.resolve())
+    return run_operation(args.operation, args.registry, args.src.resolve(), args.extra)
 
 
 if __name__ == "__main__":

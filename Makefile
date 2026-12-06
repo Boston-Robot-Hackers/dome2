@@ -16,16 +16,40 @@ help: ## List targets
 #   validate: ## Check a card
 #   	uv run <app> check
 
-.PHONY: clone pull status-repos
+.PHONY: clone pull status-repos backlog
 
 clone: ## git clone every registered DOME package that is missing
 	python3 -m dome2.stack_ops clone --registry stack/packages.yaml --src ..
 
-pull: ## git pull every DOME package in the registry
-	python3 -m dome2.stack_ops pull --registry stack/packages.yaml --src ..
+pull: ## git pull every DOME package in the registry, and ~/rosutils
+	python3 -m dome2.stack_ops pull --registry stack/packages.yaml --src .. \
+		--extra $(HOME)/rosutils
 
 status-repos: ## Fetch, then print CLEAN or DIRTY for each DOME repo
-	@python3 -m dome2.stack_ops status --registry stack/packages.yaml --src ..
+	@python3 -m dome2.stack_ops status --registry stack/packages.yaml --src .. \
+		--extra $(HOME)/rosutils
+
+backlog: ## Print the stack's open work, ranked items first (stack/backlog-rank.md)
+	@python3 -m dome2.backlog --registry stack/packages.yaml --src .. \
+		--rank stack/backlog-rank.md
+
+# Other packages' targets, so that `dm` (in ~/rosutils) reaches them from any
+# directory. Command-line variables such as BAG= pass through to the sub-make.
+VIZ_TARGETS := viz-view viz-drive viz-stop viz-replay
+
+.PHONY: $(VIZ_TARGETS) test
+
+viz-view: ## LIVE ROBOT only: the map page (dome_viz's view)
+viz-drive: ## LIVE ROBOT: as viz-view, plus the arrows: anyone with the page can drive
+viz-stop: ## Stop the map page and any bag replay, and free the port
+viz-replay: ## BAG REPLAY on sim time: make viz-replay BAG=~/.dome/bags/viz01
+$(VIZ_TARGETS):
+	@$(MAKE) --no-print-directory -C ../dome_viz $(@:viz-%=%)
+
+test: ## Run one package's tests: make test PKG=dome_nav
+	@test -n "$(PKG)" || { echo "Say which package: make test PKG=dome_nav"; exit 1; }
+	@test -d "../$(PKG)/test" || { echo "No test folder at ../$(PKG)/test"; exit 1; }
+	cd ../$(PKG) && /usr/bin/python3 -m pytest test
 
 .PHONY: check-cmd-vel
 

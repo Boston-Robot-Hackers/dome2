@@ -164,7 +164,7 @@ DOME's packages and where each one runs are in the [package table](stack/README.
 
 ### Stack commands
 
-`make clone`, `make pull` and `make status-repos` act on every DOME package; see [`stack/README.md`](stack/README.md#cross-package-operations).
+From any directory, `dm <target>` runs a dome2 make target (`dm help` lists them, including dome_viz's as `viz-view`, `viz-drive`, `viz-stop` and `viz-replay`). `make clone`, `make pull`, `make status-repos` and `make backlog` act on every DOME package; see [`stack/README.md`](stack/README.md#cross-package-operations).
 
 ## License
 

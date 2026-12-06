@@ -4,6 +4,7 @@
 
 - Platform: Raspberry Pi, Linux 6.8.0-1057-raspi
 - ROS 2 distro: **Kilted** on the robot (`/opt/ros/kilted`). Some package docs still say Jazzy.
+- **`dm <target>` runs dome2's Makefile from any directory** (F16). It is a function in `~/rosutils/ros2_dome_bashrc.bash`, so only interactive shells have it. Anything else (a script, a service, an agent's shell) uses `make -C ~/ros2_ws/src/dome2 <target>`.
 - **Shell env comes from `~/rosutils/`**, not `.bashrc` itself. `.bashrc` sources `ros2_robot_bashrc.bash`, which sources `ros2_dome_bashrc.bash`, where the `DOME_*` variables are exported. That repo is shared with the remote computers. **None of it sources the workspace**: the `cw` alias does (`cd ~/ros2_ws; source install/setup.bash`). Anything run without a terminal, such as the base service, must source `install/setup.bash` itself or `bl` is not found.
 - **tmux keeps removed variables alive.** New panes inherit the tmux server's copy of the environment, so a deleted export survives until `tmux set-environment -g -u NAME` or `tmux kill-server` (found 2026-11-19, retiring `DOME_VISION_CONFIG`).
 

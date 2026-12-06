@@ -2,7 +2,21 @@
 
 ## Open
 
-### Pick up here (2026-12-05)
+### Pick up here (2026-12-06)
+
+**F15 (stack backlog) and F16 (`dm`) are built; only their demos are left**
+(TF15.8, TF16.6, on the VM).
+
+- **`make backlog`** prints the stack's open work; the order is
+  `stack/backlog-rank.md`, which only the user changes. The rule is in the
+  `j3` kit, *larger projects*. Every package's CLAUDE.md names dome2.
+- **`dm <target>`** runs dome2's Makefile from any directory. On the VM:
+  `git pull` in `~/rosutils` once by hand, open a new terminal, `dm pull`.
+- **Seven packages have a `.claude/` older than the kit** (all but dome2,
+  dome_nav, dome_viz), so `/start` there doesn't show the backlog yet.
+  Syncing them is the user's call.
+
+**Earlier (2026-12-05):**
 
 **F14 is closed: the map page's Stop halts every velocity source.**
 twist_mux in base is the only publisher of `/cmd_vel`. The demo passed on
@@ -19,36 +33,39 @@ the robot; `test_cmd_vel_gate.py` and `make check-cmd-vel` guard it.
 - **Unmeasured:** the Pi's CPU cost of running `station.launch.py` on the
   Pi. No figures exist anywhere; method is in dome_viz's TF01 (`top -b -d 60
   -n 2`).
-- **Next:** item 1 below, the slam run. The installed slam params were
+- **Next:** the slam run, first in `stack/backlog-rank.md`. The installed slam params were
   checked on the Pi tonight: 0.3 and 0.0.
 - Stale literate docs: 02, 03 (twist_mux in drivers), 05 (`cmd_vel_check.py`).
 
 ### Next
 
-1. **Try dome_nav's slam fix on the robot** (its I33: slam added a scan only
-   about every 0.9 m, so the map froze after short moves). Run
-   split exploration with a new map name: `explore.launch.py --map_name f11c
-   --explorer False` on the Pi, `station.launch.py --explorer True --map_name
-   f11c` on the VM. Watch for EKF "Failed to meet update rate" errors.
-2. **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
-   dome_voice's `current.md`.
-3. **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
-   stop), then re-test a UI stop for the abort and I06's flood.
-4. **I02: a full-stack run with drive** on 2 NN threads, watching
-   `journalctl -kf | grep -i voltage`.
-5. **EKF "Failed to meet update rate"** (30 Hz; updates took 40-300 ms), seen
-   with drivers, control, voice and pad on 2026-11-22. Undiagnosed: compare `top` idle vs. while
-   the robot speaks. Candidates: `voice_input`'s wake word and STT, Piper.
-6. **dome_viz chore:** "Robot not connected" while the camera streams.
-7. **F06, TF06.0** on the VM. Approved, but don't start until the user says so.
-8. **Move the power load test here from `dome_semantic`:**
-   `tools/power_load_test.sh`, `tools/power_summary.awk`,
-   `test/test_power_load_test.py`, `process/02-doc/power_testing.md`. See
-   `dome_semantic`'s `current.md` for the references to update. Overlaps F02.
-9. Land `dome_control`'s F19 (dome_mission `/intent` integration), tracked
-   in that package.
-10. Resume F02. TF02.0 and TF02.1 could start now; TF02.2 and TF02.3 wait
-    for F19.
+**Not in order.** The order is `stack/backlog-rank.md`; `make backlog`
+prints it with every package's open work (F15).
+
+- **Try dome_nav's slam fix on the robot** (its I33: slam added a scan only
+  about every 0.9 m, so the map froze after short moves). Run
+  split exploration with a new map name: `explore.launch.py --map_name f11c
+  --explorer False` on the Pi, `station.launch.py --explorer True --map_name
+  f11c` on the VM. Watch for EKF "Failed to meet update rate" errors.
+- **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
+  dome_voice's `current.md`.
+- **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
+  stop), then re-test a UI stop for the abort and I06's flood.
+- **I02: a full-stack run with drive** on 2 NN threads, watching
+  `journalctl -kf | grep -i voltage`.
+- **EKF "Failed to meet update rate"** (30 Hz; updates took 40-300 ms), seen
+  with drivers, control, voice and pad on 2026-11-22. Undiagnosed: compare `top` idle vs. while
+  the robot speaks. Candidates: `voice_input`'s wake word and STT, Piper.
+- **dome_viz chore:** "Robot not connected" while the camera streams.
+- **F06, TF06.0** on the VM. Approved, but don't start until the user says so.
+- **Move the power load test here from `dome_semantic`:**
+  `tools/power_load_test.sh`, `tools/power_summary.awk`,
+  `test/test_power_load_test.py`, `process/02-doc/power_testing.md`. See
+  `dome_semantic`'s `current.md` for the references to update. Overlaps F02.
+- Land `dome_control`'s F19 (dome_mission `/intent` integration), tracked
+  in that package.
+- Resume F02. TF02.0 and TF02.1 could start now; TF02.2 and TF02.3 wait
+  for F19.
 
 ### Chores
 
@@ -64,8 +81,6 @@ the robot; `test_cmd_vel_gate.py` and `make check-cmd-vel` guard it.
 - **`dome_control`'s `control.yaml` is parked by the user.** It lives in
   `~/.dome/config`, untracked, and `config set` rewrites it. The repo copy,
   `config/control-config.yaml`, is used by nothing.
-- **`rosutils` is still uncommitted** (the user hasn't said whether to
-  include it).
 
 ### Caveats
 

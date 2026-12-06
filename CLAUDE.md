@@ -23,6 +23,14 @@ docs in `process/01-literate/`, project docs in `process/02-doc/`, features in
 **Questions about the whole DOME stack, robot and remote, including
 architectural critiques, start at `stack/README.md`.**
 
+## Larger project
+
+dome2 is the **lead repo** of the DOME larger project (`.claude/process.md`,
+*larger projects*).
+
+- **Rank file:** `stack/backlog-rank.md`
+- **Backlog command:** `make -C ~/ros2_ws/src/dome2 backlog`
+
 ## Commands
 
 The `Makefile` holds the app's user-facing targets (`make help` lists them).

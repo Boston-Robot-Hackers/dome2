@@ -32,8 +32,18 @@ on both the robot and the remote computer.
 - **Stack registry.** `stack/packages.yaml` lists every DOME package, its
   repo, and where it runs (`robot`, `remote` or `both`).
 - **Cross-package operations.** Tools that act on every package in the
-  registry, on either computer: `make clone`, `make pull` and
-  `make status-repos`.
+  registry, on either computer: `make clone`, `make pull`,
+  `make status-repos` and `make backlog`. `pull` and `status-repos` also
+  cover `~/rosutils`, the shared shell setup, which is not a DOME package.
+- **One entry point** (F16). dome2's Makefile forwards to other packages'
+  user-facing targets (`viz-view`, `viz-drive`, `viz-stop`, `viz-replay`)
+  and runs any package's tests (`make test PKG=<package>`). `dm`, a shell
+  function in `~/rosutils/ros2_dome_bashrc.bash`, runs dome2's Makefile
+  from any directory: `dm viz-view`.
+- **Stack backlog** (F15). `stack/backlog-rank.md` is the one ranking of
+  open work across the DOME packages, kept by hand. `make backlog` prints
+  it, then every other open feature and issue in every registered package.
+  It only reads, and nothing it prints is stored.
 - **Stack-wide knowledge.** `stack/` holds docs about the whole stack, robot
   and remote. `stack/README.md` is the entry point for agents asked for an
   architectural critique.

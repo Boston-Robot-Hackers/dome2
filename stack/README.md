@@ -60,6 +60,9 @@ Run from the dome2 checkout:
 
 - `make clone` clones every registered package that isn't checked out yet, next to dome2 (`../<name>`). Packages already there are left alone.
 - `make pull` runs `git pull --ff-only` in every registered package. A missing package is reported as a failure that points to `make clone`.
+- `make pull` and `make status-repos` also cover `~/rosutils`, the shared shell setup. It is not a DOME package and not in the registry; a computer without it prints `SKIP`.
+- **`dm <target>` runs any of dome2's make targets from any directory.** It is a shell function in `~/rosutils/ros2_dome_bashrc.bash`, so it exists in every interactive terminal, with no `cd` and no sourced workspace. `dm help` lists the targets. They include other packages' user-facing ones (`dm viz-view`, `dm viz-drive`, `dm viz-stop`, `dm viz-replay BAG=...`) and `dm test PKG=<package>`, which runs that package's tests. Scripts and services have no `dm`; they use `make -C ~/ros2_ws/src/dome2 <target>`.
+- `make backlog` prints the stack's open work: the items ranked in [`backlog-rank.md`](backlog-rank.md) as a numbered table, then every other open feature and issue by package. It reads the local checkouts and writes nothing. `backlog-rank.md` is the only ranking across packages; its header says how to edit it.
 - `make status-repos` fetches, then prints `CLEAN  <name>` or `DIRTY  <name>` per package. DIRTY means uncommitted files, commits to push or commits to pull; a failure (no upstream, fetch failed, not checked out) prints `FAIL   <name>: <why>`.
 
 Both keep going past a failure, list every failure at the end, and exit nonzero if there was any.

@@ -1,0 +1,128 @@
+# DOME backlog: the ranking
+
+**The order of the items is the priority**, across every DOME package: the
+first item is first. Edit it by hand; to re-rank, move an item's whole
+block. `make backlog` prints the items as a numbered table, then every
+other open feature and issue (dome2 F15).
+
+Each item is a `###` heading and four lines, with a blank line before the
+next item:
+
+- **Heading**: `<package>/<F or I number>`. For work with no feature or
+  issue file, write `DECIDE` or `RUN` and a few words.
+- **Kind**: `new` (something the robot can't do today), `finish` (built,
+  needs its last steps), `fix`, or `tooling`.
+- **What**: the item in plain words.
+- **Why**: why it matters. This is the reason for its place in the list;
+  change it when the reason changes.
+- **Now**: where it stands, or what it waits on. May be left empty.
+
+An item not listed here is unranked. Delete a block when its item closes.
+
+## Ranked
+
+### dome2/F15
+
+- Kind: tooling
+- What: One hand-ranked list of the stack's open work, and `make backlog` to print it with everything else that is open.
+- Why: Priorities are spread over ten `current.md` files and nothing ranks one package against another.
+- Now: TF15.0 in progress
+
+### dome_nav/I33
+
+- Kind: fix
+- What: Slam added a scan only about every 0.9 m of travel. It is now set to 0.3 m; the change has not been tried on the robot.
+- Why: The map stops updating after short moves, so exploration ends early. Every mapping feature after it (F47, the hierarchical map) needs a map that keeps up.
+- Now: Robot run `f11c`; in the same run check dome_viz/F08's dots and measure the Pi's CPU
+
+### dome_voice/F14
+
+- Kind: new
+- What: A second wake word ("hey robbie") sends speech to Whisper and Claude on the VM. Claude emits an `/intent` or answers in speech, including general questions.
+- Why: The robot can be spoken to in ordinary sentences, not only the fixed grammar. The biggest visible change on the list.
+- Now: 
+
+### dome_voice/F09
+
+- Kind: new
+- What: "Go to <place>" by voice, with the place names taken from the map and added to Vosk's grammar at runtime.
+- Why: Joins the semantic map to voice: the robot can be sent to things it has found, by name.
+- Now: 
+
+### dome_nav/F47
+
+- Kind: new
+- What: The explorer drives up to an opening it can't fit through, looks in, and records places too narrow to visit.
+- Why: Rooms behind openings too narrow to enter are missing from the map; the goal is a map of rooms and doors.
+- Now: Awaiting approval
+
+### dome_mission/F04
+
+- Kind: new
+- What: On request the robot visits a set of known targets, looks at each, and reports which are still there and which are missing.
+- Why: The first real multi-step behaviour: a patrol with a result at the end.
+- Now: Live demo blocked by dome_mission/I02 (no `amcl` in the explore stack)
+
+### dome_voice/F07
+
+- Kind: new
+- What: A stop phrase the robot always listens for, with no wake word first.
+- Why: Safety: a spoken stop that works at any time. The other stops need the map page or the pad in hand.
+- Now: 
+
+### dome_mission/F07
+
+- Kind: new
+- What: Go-to drives to a pose next to the target, facing it, instead of onto the target's own position.
+- Why: Makes "go to the can" end somewhere useful. Small, testable now, no other package needed; the patrol (F04) reuses it.
+- Now: Written, not approved
+
+### dome_mission/F06
+
+- Kind: new
+- What: Exploration with two options: how far to explore and when to stop, and whether to record semantic targets on the way.
+- Why: Turns exploring from all-or-nothing into something that can be asked for: "map this room".
+- Now: Draft; open questions to settle, and needs dome_nav's extent fields
+
+### dome_mission/F08
+
+- Kind: fix
+- What: Move `behavior_manager`'s intents into dome_mission, so one node handles every `/intent`.
+- Why: Two nodes act on `/intent` without coordination, and `stop` can't interrupt a motion in `behavior_manager`.
+- Now: Fixes the uncoordinated `stop`
+
+### dome_vision/F69
+
+- Kind: fix
+- What: Fix the power supply the Pi and the OAK-D share: converter, cable, or a separate rail.
+- Why: The Pi's 5 V rail browns out at about 12 W and resets the robot. The current settings are margin, not a fix.
+- Now: 
+
+### dome2/I02
+
+- Kind: fix
+- What: The EKF stopped publishing for 10.65 s on one run and 1.5 to 3.4 s on another.
+- Why: Localisation stalls for seconds at a time, cause unknown. It undermines every navigation and mapping result.
+- Now: With the EKF "Failed to meet update rate" errors
+
+### dome_viz/F08
+
+- Kind: finish
+- What: The map page draws the explorer's frontiers as yellow dots.
+- Why: Shows where the explorer means to go next, which is how a stuck or odd exploration run gets understood. Nearly done.
+- Now: Needs the run in 1, then its tests
+
+### dome_voice/F15
+
+- Kind: finish
+- What: Piper stays loaded and speaks a sentence at a time, with recent sentences cached, so speech starts sooner.
+- Why: The robot took about 2 s to start speaking. The code is finished and unmeasured; an hour on the robot closes it.
+- Now: Coded; only TF15.2 is left, timing on the robot
+
+### dome_pad/F02
+
+- Kind: finish
+- What: The pad drives the robot over Wi-Fi only; Bluetooth is switched off.
+- Why: One of the steps left is the safety check: the robot must stop when the pad is switched off mid-drive.
+- Now: Two demo steps left, then close
+

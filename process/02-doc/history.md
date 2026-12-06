@@ -3,6 +3,10 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-05: **F14 TF14.0–TF14.4**: twist_mux in base (`config/twist_mux.yaml`,
+  started by `drivers.launch.py`); dome_viz F06 (Stop/Release, arrows on
+  `/cmd_vel_page`); dome_pad, dome_control and dome_nav remapped onto their
+  own inputs. Nav2's input renamed to `/cmd_vel_nav2`.
 - 2026-12-05: dome_nav's F40 (`--unit` → `--options`) closed as obsolete
   (user): dome2 no longer has `--options`. Moved to dome_nav's `deferred/`.
 - 2026-12-05: **F13 closed.** The base boot service runs on the Pi; its

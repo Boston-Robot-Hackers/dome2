@@ -1,0 +1,39 @@
+# twist_mux.yaml — the gate between every velocity source and the robot base (F14)
+#
+# twist_mux is the only publisher of /cmd_vel; drivers.launch.py starts it.
+# DOME nodes publish on their own /cmd_vel_<source> topic, never on /cmd_vel.
+# Without a stop, the highest-priority source that sent in the last `timeout`
+# seconds wins. While /stop is true, the lock (priority 200) blocks every
+# input below it; only the stop control's zeros, above it, get through.
+# A restarted twist_mux starts unlocked: the map page republishes /stop
+# while stopped. Settled in F14's TF14.0; checked in TF14.1.
+twist_mux:
+  ros__parameters:
+    use_stamped: false
+    topics:
+      stop:
+        topic: cmd_vel_stop
+        timeout: 0.5
+        priority: 255
+      pad:
+        topic: cmd_vel_pad
+        timeout: 0.5
+        priority: 100
+      page:
+        topic: cmd_vel_page
+        timeout: 0.5
+        priority: 90
+      control:
+        topic: cmd_vel_control
+        timeout: 0.5
+        priority: 50
+      nav:
+        # Not cmd_vel_nav: that is Nav2's own, before its collision monitor.
+        topic: cmd_vel_nav2
+        timeout: 0.5
+        priority: 10
+    locks:
+      stop:
+        topic: stop
+        timeout: 0.0
+        priority: 200

@@ -4,12 +4,24 @@
 
 ### Pick up here (2026-12-05)
 
-**F13 is closed.** dome2 launches with one file per activity, base runs as
-a boot service on the Pi (`dome-base`), and the pad drives from base. F05
-is closed too. Next is the list below; nothing from F13 is left.
+**F14, the master stop, is half done: TF14.0 to TF14.4.** twist_mux in base
+is now the only publisher of `/cmd_vel`; the pad, the map page, dome_control
+and Nav2 each publish on their own input topic; the map page has Stop and
+Release (dome_viz F06). Checked on an isolated domain, **not yet on the
+robot**. Details in `process/04-tasks/notdone/TF14-master-stop.md` and its
+results file.
 
-- **After a pull on the Pi**, run `make base-restart`: base doesn't pick up
-  a rebuilt launch file until it restarts.
+- **Pull all five repos together** (dome2, dome_viz, dome_pad, dome_control,
+  dome_nav), rebuild, then `make base-restart` on the Pi. With only part of
+  it pulled, a source may publish on a topic nothing listens to.
+- **Nav2's input is `/cmd_vel_nav2`**, not the settled `/cmd_vel_nav`, which
+  is Nav2's own internal topic (F14).
+- **`ros2 run dome_control run`** still publishes `/cmd_vel` directly: no
+  launch remap reaches it. Open question to the user: remap by hand or
+  change `movement_api.py`.
+- Next: TF14.5 (docs and the topic rule), TF14.6 (tests and a one-publisher
+  check), TF14.7 on the robot, with dome_viz's TF06.7. Look at the page's
+  Stop control: it has not been seen yet.
 
 ### Next
 

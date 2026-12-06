@@ -60,3 +60,16 @@ Always `colcon build --symlink-install`. Then installed `config/` files are syml
 ## Sibling packages
 
 `dome_control`, `dome_voice`, `dome_vision`, `dome_nav` all live under `~/ros2_ws/src/`.
+
+## The velocity gate (F14)
+
+- **Only twist_mux publishes `/cmd_vel`.** It runs in base, configured by
+  `config/twist_mux.yaml`. Sources publish `/cmd_vel_pad`, `/cmd_vel_page`,
+  `/cmd_vel_control`, `/cmd_vel_nav2`; the stop's zeros come on
+  `/cmd_vel_stop`; `/stop` (`std_msgs/Bool`) is the lock.
+- **Release from a terminal:** `ros2 topic pub --once /stop std_msgs/msg/Bool "{data: false}"`.
+- **twist_mux sends no zero when the lock turns on**, and **a restarted
+  twist_mux starts unlocked**: the map page's bridge sends the zeros and
+  republishes `/stop` once a second while stopped.
+- **The Pi needs `ros-kilted-twist-mux`** (apt). Without it base fails to
+  start, drivers included.

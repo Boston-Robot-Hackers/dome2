@@ -19,6 +19,17 @@ results file.
 - **`ros2 run dome_control run`** still publishes `/cmd_vel` directly: no
   launch remap reaches it. Open question to the user: remap by hand or
   change `movement_api.py`.
+- **All five repos are committed and pushed** (dome2 bccad59, dome_viz
+  9152e6c, dome_pad e745cf9, dome_control f6f578b, dome_nav b1bf372).
+- **On the Pi, `/cmd_vel` showed zero publishers** after the pull: twist_mux
+  is not running. Undiagnosed; work moves to the Pi. Check, on the Pi:
+  `git log --oneline -1` in dome2 shows bccad59;
+  `install/dome2/share/dome2/config/twist_mux.yaml` exists (else rebuild
+  dome2); `systemctl status dome-base`; `journalctl -u dome-base --since
+  "15 min ago" | grep -iE "twist_mux|error|died"`; `ros2 node list
+  --no-daemon | grep twist`; `ros2 topic info /cmd_vel --no-daemon`.
+  Likely: base not restarted (`make base-restart`), dome2 not rebuilt, or
+  a stale daemon. Until fixed nothing drives the robot, the pad included.
 - Next: TF14.5 (docs and the topic rule), TF14.6 (tests and a one-publisher
   check), TF14.7 on the robot, with dome_viz's TF06.7. Look at the page's
   Stop control: it has not been seen yet.

@@ -2,7 +2,7 @@
 
 **Date Created:** 2026-12-06
 
-Feature: `process/03-features/notdone/F15-stack-backlog.md`.
+Feature: `process/03-features/done/F15-stack-backlog.md`.
 
 ## Status
 
@@ -16,7 +16,7 @@ Feature: `process/03-features/notdone/F15-stack-backlog.md`.
 | TF15.5 | `/start`, `/close-feature` and `/checkpoint` use it | done (2026-12-06) in `~/j3`, dome2, dome_nav and dome_viz; the other seven packages' `.claude/` is older than the kit and waits for a full sync |
 | TF15.6 | Per-package `### Next` lists (if TF15.1 says so) | done (2026-12-06): every package's CLAUDE.md names dome2; the `### Next` lists that had one point to the rank file. dome_nav's `current.md` not touched (another session's edits) |
 | TF15.7 | Write the tests | done (2026-12-06): `test/test_backlog.py`, 15 tests; suite 220 passed, 14 skipped on the Pi |
-| TF15.8 | Demo | not done |
+| TF15.8 | Demo | done (2026-12-07): all four steps pass on the Pi; VM not run, accepted by the user on the Pi result |
 
 ## TF15.0 — Prototype the list by hand, from real data
 

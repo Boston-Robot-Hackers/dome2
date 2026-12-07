@@ -125,3 +125,32 @@ form.
   heading, so the scan found no title.
 - The four `*_msgs` packages have no `process/` folder; they are left out
   silently.
+
+## TF15.8 — Demo
+
+### On the Pi (2026-12-07)
+
+All four steps passed.
+
+- **Step 1:** `make backlog` printed "38 features, 25 issues in 10
+  packages". A count of the `F*` files in each package's `notdone/` and the
+  `I*` files in each `open/` gives the same: 38 and 25, in 10 packages.
+- **Step 2:** the `dome_pad/F02` block was moved from last to second in
+  `stack/backlog-rank.md`. It printed as #2, with the rest one lower.
+- **Step 3:** a `### dome2/F14` block was added (F14 is in `done/`). It
+  printed as #16, with `CHECK: ranked but not open: dome2/F14 (in done/)`.
+- **Step 4:** `/start` in a dome_nav session showed the 15-row ranked table
+  (the user's check). The backlog command run from dome_nav's folder prints
+  a table identical to dome2's.
+
+The rank file was restored with `git checkout` after steps 2 and 3.
+
+**Found:** a block in the wrong format (bold labels) stops `make backlog`
+with `RankFileError: '### dome2/F14': no '- Kind:' line`. The message is
+right, but it comes as a Python traceback.
+
+### On the VM
+
+**Not run.** The user accepted the VM on the Pi's result (2026-12-07): the
+command only reads files, and the VM has the same checkouts after
+`make pull`.

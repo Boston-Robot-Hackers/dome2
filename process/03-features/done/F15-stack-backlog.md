@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-06
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: One list of all open work in the DOME stack, with **one
 ranking**. `make backlog` prints it. Only the ranking is kept by hand;

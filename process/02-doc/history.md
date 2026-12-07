@@ -3,6 +3,11 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-07: **F15 closed** (stack backlog). TF15.8's demo passed on the
+  Pi: counts match the folders (38 features, 25 issues, 10 packages), the
+  order follows the rank file, a closed ID gets a `CHECK` line, and `/start`
+  in dome_nav shows the table. The VM was not run; the user accepted it on
+  the Pi's result. F15's block was deleted from the rank file.
 - 2026-12-05: **F14 closed.** TF14.5–TF14.7: the topic rule in the docs
   (README *Driving*, spec, `stack/`, and dome_pad/dome_control/dome_nav's
   docs); `test_cmd_vel_gate.py` and `make check-cmd-vel`; the demo passed on

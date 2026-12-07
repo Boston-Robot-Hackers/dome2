@@ -21,13 +21,6 @@ An item not listed here is unranked. Delete a block when its item closes.
 
 ## Ranked
 
-### dome2/F15
-
-- Kind: tooling
-- What: One hand-ranked list of the stack's open work, and `make backlog` to print it with everything else that is open.
-- Why: Priorities are spread over ten `current.md` files and nothing ranks one package against another.
-- Now: TF15.0 in progress
-
 ### dome_nav/I33
 
 - Kind: fix

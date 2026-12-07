@@ -2,10 +2,21 @@
 
 ## Open
 
-### Pick up here (2026-12-06)
+### Pick up here (2026-12-07)
 
-**F15 (stack backlog) and F16 (`dm`) are built; only their demos are left**
-(TF15.8, TF16.6, on the VM).
+**F15 (stack backlog) is closed.** F16 (`dm`) is built; only its demo is
+left (TF16.6, on the VM). F15's demo passed on the Pi; the VM was not run
+(accepted by the user).
+
+- **The Pi was upgraded and rebuilt clean** (apt upgrade 09:08, 29 packages
+  built, all OK). `python3-aiohttp` and `python3-pydantic` were missing and
+  are installed. Ready for the `f11c` slam run.
+- **`rosdep` on this workspace needs `-r`:** two keys have no definition
+  (`dome_vision`, a plain library; `gazebo_ros_pkgs` in linorobot2).
+- **`make backlog` on a badly formatted rank block** stops with a Python
+  traceback (`RankFileError`). Right message, untidy. No chore filed.
+
+**Earlier (2026-12-06):**
 
 - **`make backlog`** prints the stack's open work; the order is
   `stack/backlog-rank.md`, which only the user changes. The rule is in the

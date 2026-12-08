@@ -26,7 +26,7 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Kind: fix
 - What: Slam added a scan only about every 0.9 m of travel. It is now set to 0.3 m, and the map kept up in the runs since. Left to do: a run must not end "no goals left" on a map that has not changed since the last move.
 - Why: An exploration run can still end early on a stale map. Every mapping feature after it (the hierarchical map) needs a run that ends on a current map.
-- Now: Config checked on the robot (2026-12-07); Pi CPU about 30% busy (2026-12-08). The ending rule is to be filed as dome_nav/F49
+- Now: Config checked on the robot (2026-12-07); Pi CPU about 30% busy (2026-12-08). The ending rule is filed as dome_nav/F50, deferred at low priority (2026-12-08)
 
 ### dome_voice/F14
 
@@ -41,13 +41,6 @@ An item not listed here is unranked. Delete a block when its item closes.
 - What: "Go to <place>" by voice, with the place names taken from the map and added to Vosk's grammar at runtime.
 - Why: Joins the semantic map to voice: the robot can be sent to things it has found, by name.
 - Now: 
-
-### dome_nav/F48
-
-- Kind: new
-- What: From a finished map, find the doors and rooms and write them to a file with a picture. It runs offline, with no robot.
-- Why: The first piece of the hierarchical map, which is the goal of the mapping work. A probe already gives the right two rooms on six of seven maps of the test floor.
-- Now: Filed, not approved. First step: agree the output by hand on map `base3`
 
 ### dome_mission/F04
 

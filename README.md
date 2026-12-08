@@ -74,10 +74,14 @@ ros2 action send_goal --feedback /explore_area dome_nav_msgs/action/ExploreArea 
 ```bash
 make base-install     # once; asks for the sudo password
 make base-restart     # after a pull and rebuild
+make base-stop        # stop it until base-start or the next boot
+make base-start       # start it again
+make base-status      # is it running?
 make base-log         # follow its output
 ```
 
-- `systemctl status dome-base` says whether it is running.
+- Stop base with `make base-stop`, not by killing its processes: a killed
+  service is left `failed`.
 - `sudo systemctl disable --now dome-base` stops it and takes it out of the boot.
 - The service reads `~/.bashrc`, so it has the environment a terminal has.
 

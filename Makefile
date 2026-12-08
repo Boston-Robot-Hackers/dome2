@@ -56,7 +56,7 @@ test: ## Run one package's tests: make test PKG=dome_nav
 check-cmd-vel: ## With base up: check that twist_mux alone publishes /cmd_vel
 	@python3 -m dome2.cmd_vel_check
 
-.PHONY: base-install base-restart base-log
+.PHONY: base-install base-restart base-stop base-start base-status base-log
 
 BASE_UNIT := dome-base.service
 WS_DIR := $(abspath $(CURDIR)/../..)
@@ -68,6 +68,15 @@ base-install: ## Robot only: install and start the boot service for base (sudo)
 
 base-restart: ## Robot only: restart base, e.g. after a pull and rebuild (sudo)
 	sudo systemctl restart $(BASE_UNIT)
+
+base-stop: ## Robot only: stop base until base-start or the next boot, e.g. for a sim run (sudo)
+	sudo systemctl stop $(BASE_UNIT)
+
+base-start: ## Robot only: start base again after base-stop (sudo)
+	sudo systemctl start $(BASE_UNIT)
+
+base-status: ## Robot only: say whether base is running
+	@systemctl status $(BASE_UNIT) --no-pager || true
 
 base-log: ## Robot only: follow the base service's log
 	journalctl -u $(BASE_UNIT) -f

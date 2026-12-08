@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_base_service — static checks of the boot service for base
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-05
-# Updated: 2026-12-05
+# Updated: 2026-12-07
 # Open Source Under MIT license
 """Check `systemd/dome-base.service` and its `make` targets without systemd.
 
@@ -52,7 +52,17 @@ def test_unit_turns_the_launch_ui_off():
     assert re.search(r"^Environment=.*\bBL_UI=false\b", UNIT_TEXT, re.MULTILINE)
 
 
-@pytest.mark.parametrize("target", ["base-install", "base-restart", "base-log"])
+@pytest.mark.parametrize(
+    "target",
+    [
+        "base-install",
+        "base-restart",
+        "base-stop",
+        "base-start",
+        "base-status",
+        "base-log",
+    ],
+)
 def test_make_help_lists_the_service_targets(target):
     listed = subprocess.run(
         ["make", "help"], cwd=REPO_DIR, capture_output=True, text=True, check=True

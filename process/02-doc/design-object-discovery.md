@@ -1,6 +1,6 @@
 # Design: open-ended object discovery
 
-**Version:** 1
+**Version:** 3
 
 **Last edited:** 2026-12-08
 
@@ -13,8 +13,11 @@ Sources:
 - `dome_architecture_review.md` (repo root, 2026-11-13): why
   `dome_semantic` has to change, and the path it proposes.
 - *Open-Ended Object Discovery for a Mobile Robot* (draft, November 2026):
-  the generic proposal. This note keeps its good ideas and replaces its
-  build order and platform assumptions.
+  the generic proposal, "the Drive proposal" in the review. **This note
+  replaces it.** Its build order and platform assumptions are dropped;
+  what is still useful is in section 8. The original is in the owner's
+  Google Drive; a markdown copy was in `dome_nav` until 2026-12-08 (git
+  history, commit `b5c2818`).
 - `dome_nav/process/02-doc/design-survey.md`: the hierarchical map, which
   shares a detector and a recording session with this work.
 
@@ -123,6 +126,7 @@ All offline, on one recording. Each has a question that can fail.
    positions, closing a loop. Record RGB, depth, scan, TF and the saved
    posegraph, with the power log running.
    *Question:* is the data complete, and did the 5 V rail hold?
+   The checklist for this session is section 11.
 2. **Geometric proposer.** *Question:* how many of the placed objects does
    it find between 0.5 and 2 m, and how many false candidates per frame?
    Known hazards (`dome_vision` F72): pale tape reads 3 to 5 cm high;
@@ -167,7 +171,70 @@ session's power log is what confirms it.
 - **The first version probably draws less at the camera,** since it
   removes the can/cup network and adds nothing there **[unverified]**.
 
-## 8. Open questions
+## 8. Starting values and data model (from the proposal, untested)
+
+Taken from the proposal as a first guess. None of it has been tried;
+proofs of concept 2, 5 and 6 are where these get corrected.
+
+### What counts as an object
+
+Four cues. The first proposes candidates; the other three confirm them.
+
+1. **Visual coherence:** a region with a closed boundary that contrasts
+   with its surroundings (a "thing", not "stuff" such as floor or wall).
+   This is the learned proposer's cue, so it waits for section 5.
+2. **Geometric separation:** a compact cluster of 3D points that rises
+   off its supporting surface, with a depth discontinuity at its border.
+3. **Persistence:** re-observed from several viewpoints, staying coherent
+   in shape and position.
+4. **Size:** within a configurable band.
+
+Objects that move as a unit are a later refinement.
+
+### Starting numbers
+
+- **Size band:** about 5 cm to 1.5 m in the largest dimension. The lower
+  end is at the limit of the camera: pale tape already reads 3 to 5 cm.
+- **Association gate:** about 30 cm, plus appearance once embeddings
+  exist. The review warns that a wide gate merges small objects that sit
+  close together, so this is the number anchoring should let us shrink.
+- **Promotion:** 5 sightings, from at least two viewpoints 0.5 m or 30°
+  apart.
+- **Best view:** the sharpest, most frontal, least occluded crop. It is
+  sent to be described once, and again only if a much better view comes.
+
+### The object record
+
+- a stable id;
+- its observations (section 3), from which position, uncertainty and
+  approximate 3D extent are computed;
+- first seen, last seen, sighting count, viewpoints;
+- best crop or crops, and the mask;
+- an image embedding; optionally a second one for telling one mug from a
+  similar mug, which a text-matching embedding does poorly;
+- optional caption and hint labels, neither authoritative;
+- a status: candidate, confirmed, stale, removed.
+
+Embeddings need a vector index; one that runs inside SQLite keeps the
+store to a single file.
+
+### Queries
+
+- **Text:** embed the prompt, rank objects by similarity, return positions
+  and crops.
+- **Image:** "find things like this".
+- **Spatial:** "what is in the kitchen?", once objects belong to rooms.
+- **Display:** map markers labelled with the best match from a
+  vocabulary that can be changed at any time without reprocessing.
+
+### Change over time
+
+- An object whose place is in view but which is not detected on K visits
+  in a row becomes *stale*, then *removed*.
+- A new detection near a stale object, with a matching embedding, is the
+  same object having moved.
+
+## 9. Open questions
 
 - **Which small models.** Step 3 measures them; none is chosen.
 - **The trajectory source for anchoring.** The Kilted `slam_toolbox`
@@ -182,8 +249,109 @@ session's power log is what confirms it.
   depending on semantics.
 - **Model licences** were not checked.
 
-## 9. Where this came from
+## 10. Where this came from
 
 Worked out with the owner on 2026-12-08, after reading the architecture
 review and the proposal. Roboflow's self-hosted server was considered and
 dropped: it contacts Roboflow unless a paid offline mode is used.
+
+## 11. The recording session: checklist
+
+Written 2026-12-08 for the first session. The objects were already placed
+that day; nothing else was done.
+
+### What it is for
+
+One recording that all six proofs of concept run on, with enough known
+truth to score them: does geometry find the objects, does one object stay
+one object after the map corrects itself, do "a soda can" and "a cup" pick
+the right crops as well as today's detector, and does the final count
+match the floor. The same drive is `dome_nav` TF51.1.
+
+### Before driving: the ground-truth sheet
+
+To about 3 cm is plenty; the map's cells are 5 cm.
+
+1. **Number the objects** and write what each is ("3: red can, upright").
+2. **Pick two walls that meet at a corner.** Tape-measure each object's
+   distance to each of the two walls.
+3. **Measure a few object-to-object distances,** above all any pair closer
+   than half a metre. Close pairs are what a loose matching rule merges.
+4. **Note each object's rough height.**
+5. **Photograph the layout** from a doorway.
+6. **Put a tape mark on the floor** for the start and finish.
+
+Then move nothing until the recording is finished.
+
+### The route
+
+- **A circuit, not an out-and-back:** out through the door, round through
+  the next space and back in, or all the way round a piece of furniture.
+  Coming back into an area already mapped makes SLAM correct the map,
+  which is what broke the old tracker (a can came back 0.36 m off).
+- **See each object before and after the loop.** Not from the same spot: a
+  different place is better, at 0.5 to 2 m.
+- **Start and finish on the tape mark, facing the same way.** That is the
+  only place that has to be exact; it measures drift.
+- **Two laps if possible,** the second the other way round.
+- **Slowly;** depth arrives at about 7 frames a second.
+- **About 10 minutes.** A doorway and a second space make the anchoring
+  test more convincing than one small room.
+- **Battery only,** charger unplugged; note the pack voltage.
+
+### What to run
+
+Each `bl` command in its own terminal. `bl` started from a shell with no
+terminal failed on 2026-12-08 ("Aborted!", then the node did not spawn),
+so the owner starts the launches.
+
+1. The base (drivers, battery):
+
+```
+bl dome2 base.launch.py
+```
+
+2. SLAM for teleop mapping, with a new map name:
+
+```
+bl dome_nav robot.launch.py --map_name <name>
+```
+
+3. The camera:
+
+```
+bl dome_vision_ros robot.launch.py --depth true
+```
+
+4. The recording. Check the names with `ros2 topic list` first.
+
+```
+ros2 bag record -o ~/bags/<name> --max-bag-duration 10 --storage-preset-profile zstd_fast --topics /oak/image_compressed /oak/depth /oak/camera_info /oak/detections_3d /scan /odom /tf /tf_static /map /telemetry/battery
+```
+
+5. A power log beside it: the 5 V level, `vcgencmd get_throttled`, and
+   kernel undervoltage messages (`power_testing.md`).
+
+After the first minute, stop and read the recording back once, to check
+the depth images decode, before driving the full route. At the end, save
+the map and check it has a `.pgm` (`dome_nav` I16), and keep the posegraph.
+
+### What the dry run measured (2026-12-08, robot stationary)
+
+| | Value |
+|---|---|
+| RGB | `/oak/image_compressed`, JPEG, 512 x 512, 10 Hz |
+| Depth | `/oak/depth`, 16-bit, 1920 x 1080, 7 to 8 Hz, 31 MB/s raw |
+| Recording, raw | 1.0 GB per 30 s; does not fit a session |
+| Recording, `zstd_fast` | 47 MB per 30 s, about 2 GB per 20 minutes |
+| 5 V, camera off | 5.20 V typical, 5.15 V minimum |
+| 5 V, camera on and recording | 5.18 V typical, 5.13 V minimum |
+| `throttled` | `0x0` throughout; no undervoltage events |
+| Battery telemetry | 11.84 V (89%), 0.81 A, 9.6 W |
+
+- **RGB and depth are not the same picture:** RGB is a centre crop, depth
+  the full frame, and `/oak/camera_info` describes only the RGB image. The
+  prototypes need the crop geometry to match them.
+- **Not measured:** load and power with SLAM, the motors and teleop all
+  running; whether the charger was plugged in during the dry run; whether
+  the compressed depth decodes correctly.

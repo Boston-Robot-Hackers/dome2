@@ -7,9 +7,19 @@ Mac), cloned from `yellow_pad` so the firmware keeps its history. dome2
 changes its launch tables, the stack registry and the docs that list
 packages.
 
-## TF09.0 — Create the dome_pad repo and package
+## Status
 
-**Status**: done (2026-11-22)
+| Step | Title | Status |
+|---|---|---|
+| TF09.0 | Create the dome_pad repo and package | done (2026-11-22) |
+| TF09.1 | Button logic, ROS-free | done (2026-11-22) |
+| TF09.2 | `pad_buttons` node | done (2026-11-22) |
+| TF09.3 | Package launch files | done (2026-11-22) |
+| TF09.4 | dome2: register and launch dome_pad | done (2026-11-22) |
+| TF09.5 | Firmware: ROS tab points at the VM | done in source (2026-11-22); not flashed |
+| TF09.6 | Run on the robot and the VM | done (2026-11-22) |
+
+## TF09.0 — Create the dome_pad repo and package
 
 **Description**: Clone `yellow_pad`, then restructure: the ROS package moves
 to the repo root as ament_python (`setup.py`, `setup.cfg`,
@@ -27,8 +37,6 @@ TF09.6. The firmware builds on the Mac (`pio run`: success, 2026-11-22).
 
 ## TF09.1 — Button logic, ROS-free
 
-**Status**: done (2026-11-22)
-
 **Description**: `dome_pad/pad_buttons.py`. `BUTTON_TEXTS` maps a joy
 button index to the text it sends (`1: "Tell me a robot joke."`).
 `ButtonPresses.update` takes each button array and returns the texts for
@@ -43,8 +51,6 @@ dead-man button) is never mapped. Passing on the Mac.
 
 ## TF09.2 — `pad_buttons` node
 
-**Status**: done (2026-11-22)
-
 **Description**: `dome_pad/pad_buttons_node.py`. Subscribes to `/joy`
 (`sensor_msgs/Joy`) and publishes each text from `ButtonPresses.update` on
 `/voice/llm_text` (`std_msgs/String`). Clean stop per the launch
@@ -58,8 +64,6 @@ dead-man-only message publishes nothing; `main()` stops cleanly on
 real rclpy is installed.
 
 ## TF09.3 — Package launch files
-
-**Status**: done (2026-11-22)
 
 **Description**: Two better_launch files following
 `stack/launch_conventions.md`:
@@ -76,8 +80,6 @@ README and `process/02-doc/notes.md` updated to match.
 (on the Mac, 2026-11-22). Running them is TF09.6.
 
 ## TF09.4 — dome2: register and launch dome_pad
-
-**Status**: done (2026-11-22)
 
 **Description**:
 - `launch/robot.launch.py`: `yellow` → `pad` = `("dome_pad", "robot.launch.py")`.
@@ -97,8 +99,6 @@ all from stale or missing checkouts of other packages; 7 more tests pass.
 
 ## TF09.5 — Firmware: ROS tab points at the VM
 
-**Status**: done in source (2026-11-22); not flashed
-
 **Description**: `secrets.h.sample` names the remote computer (the VM,
 192.168.4.83) as `ROSBRIDGE_HOST`, not the Pi; the user's git-ignored
 `secrets.h` in dome_pad is set the same way. Flash with
@@ -107,8 +107,6 @@ all from stale or missing checkouts of other packages; 7 more tests pass.
 **Test**: manual. It's hardware; covered by the demo's step 2.
 
 ## TF09.6 — Run on the robot and the VM
-
-**Status**: done (2026-11-22)
 
 **Results**:
 - Firmware flashed (1314224 bytes, hash verified). With rosbridge not yet

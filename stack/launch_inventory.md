@@ -147,9 +147,9 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 
 ## Things outside the launch files that must change too
 
-- **`dome_semantic/tools/power_load_test.sh`** launches
-  `dome_vision_ros.launch.py` and `semantic.launch.py` by name. It moves to
-  dome2 anyway (current.md, Next). Update it when the names change.
+- **`dome2/tools/power_load_test.sh`** (moved here from dome_semantic,
+  2026-12-08) launches other packages' launch files by name. Update it when
+  the names change.
 - **Run procedures in docs** name these files. Examples: `dome_semantic`'s
   `notes.md` and `dome_nav`'s `02-doc/current.md` and `simhowto.md`.
   TF05.3's reference test finds the rest.

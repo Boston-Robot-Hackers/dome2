@@ -1,6 +1,6 @@
 ---
-version: "2.1"
-generated: "2026-12-05"
+version: "2.2"
+generated: "2026-12-08"
 ---
 
 # Base: drivers.launch.py, base.launch.py and the Boot Service
@@ -16,15 +16,16 @@ graph TD
     base --> battery["dome_telemetry robot.launch.py<br/>battery_telemetry"]
     base --> pad["dome_pad robot.launch.py<br/>rosbridge, teleop, joy_watchdog"]
     drivers --> lino["linorobot2_bringup bringup.launch.py<br/>micro-ROS agent, EKF, robot_state_publisher, lidar"]
+    drivers --> mux["twist_mux<br/>the only publisher of /cmd_vel"]
 ```
 
-- **`drivers.launch.py`** holds the hardware decisions.
+- **`drivers.launch.py`** holds the hardware decisions and starts the gate in front of the motors.
 - **`base.launch.py`** adds battery telemetry and the Yellow Pad's driving, and is the one place the drivers are started from.
 - **`dome-base.service`** runs base at boot, so it is up before anyone logs in.
 
 ## drivers.launch.py
 
-The lowest-level launch file in dome2. The actual work is delegated to `linorobot2_bringup`, a community ROS 2 package for differential-drive robots. dome2 owns this file, rather than a package, because dome2 owns the two config files it passes.
+The lowest-level launch file in dome2. It does two things: it includes `linorobot2_bringup`, a community ROS 2 package for differential-drive robots, and it starts `twist_mux`, the one node dome2 launches directly (see *The cmd_vel Gate* below). dome2 owns this file, rather than a package, because dome2 owns the config files it passes.
 
 ```python
 bl.include(
@@ -75,6 +76,58 @@ The ESP32 runs micro-ROS firmware that publishes wheel odometry and IMU data. Th
 
 **Why only one agent may run.** The agent owns the serial port. A second one fights it for `/dev/esp32`, and both see garbage. That single fact drives the rest of this chapter.
 
+## The cmd_vel Gate
+
+Several things can drive the robot: the Yellow Pad, the map page's arrows, dome_control and Nav2. Until F14 each published straight to `/cmd_vel`, and whoever spoke last won. The map page's Stop button could therefore be overridden by any of the others.
+
+The fix is a classic one, a *multiplexer with a lock*. **twist_mux is the only publisher of `/cmd_vel`.** Every source publishes on its own topic, and twist_mux decides which one reaches the motors:
+
+```python
+bl.node(
+    "twist_mux",
+    "twist_mux",
+    "twist_mux",
+    param_files=bl.find("dome2", "twist_mux.yaml"),
+    remaps={"cmd_vel_out": "/cmd_vel"},
+)
+```
+
+The remap is the whole trick: twist_mux's output topic *becomes* `/cmd_vel`, and nothing else in the stack is remapped onto it.
+
+### Priorities and the lock
+
+`config/twist_mux.yaml` lists the inputs. Among the sources that sent a message within their `timeout` (0.5 s each), **the highest priority wins**:
+
+| Input topic | Source | Priority |
+|---|---|---|
+| `/cmd_vel_stop` | the stop control's zeros (dome_viz) | 255 |
+| *lock on* `/stop` | true while stopped | 200 |
+| `/cmd_vel_pad` | Yellow Pad (dome_pad) | 100 |
+| `/cmd_vel_page` | map page arrows (dome_viz) | 90 |
+| `/cmd_vel_control` | dome_control | 50 |
+| `/cmd_vel_nav2` | Nav2, after its collision monitor | 10 |
+
+```mermaid
+graph LR
+    stop["/cmd_vel_stop (255)"] --> mux
+    pad["/cmd_vel_pad (100)"] --> mux
+    page["/cmd_vel_page (90)"] --> mux
+    control["/cmd_vel_control (50)"] --> mux
+    nav["/cmd_vel_nav2 (10)"] --> mux
+    lock["/stop lock (200)"] -.->|blocks everything below 200| mux
+    mux["twist_mux"] --> cmd["/cmd_vel"] --> esp["ESP32"]
+```
+
+- **A person outranks a planner.** The pad and the page sit above dome_control and Nav2, so a hand on the stick takes over from autonomy without stopping it first.
+- **The lock is a priority too.** While `/stop` is true it blocks every input below 200. Only `/cmd_vel_stop`, at 255, gets through, and it carries zeros.
+- **The lock's `timeout` is 0.0**, meaning it never expires by itself: the robot stays stopped until `/stop` goes false.
+- **A restarted twist_mux starts unlocked.** The map page republishes `/stop` while stopped to cover that.
+- **The Nav2 input is `cmd_vel_nav2`, not `cmd_vel_nav`.** The latter is Nav2's own internal topic, *before* its collision monitor; taking that one would bypass the safety stop.
+
+Why the gate lives in drivers, the lowest layer: it must be up whenever the motors can move, and base is the one thing every activity assumes.
+
+Two guards keep the rule true. `test_cmd_vel_gate.py` checks statically that every DOME velocity publisher uses a mux input and that only `drivers.launch.py` starts twist_mux. `make check-cmd-vel` checks a *running* robot (chapter 5).
+
 ## base.launch.py
 
 ```python
@@ -99,7 +152,7 @@ It also means an activity can be stopped and restarted, a common thing while deb
 
 The pad was first an activity of its own. It moved into base on 2026-12-05, on a simple argument: **if the map page's arrows can drive, the pad should too.** The page's arrows work whenever `station.launch.py` runs; the pad now works whenever the robot is up.
 
-- **There is one operator**, so the pad, the page and Nav2 sharing `/cmd_vel` with no arbitration is acceptable. Whoever spoke last wins.
+- **The pad publishes `/cmd_vel_pad`**, the highest-priority driving input of the gate above, so it overrides the page, dome_control and Nav2, and is itself blocked by a stop.
 - **The cost is coupling.** A failed include stops the whole launch, so if rosbridge fails to start, the drivers stop with it. Base should hold only what always starts.
 
 `test_only_base_includes_what_base_starts` and `test_no_activity_starts_base` hold the rule in place.
@@ -131,15 +184,21 @@ systemd also supplies the guarantee the launch files can't: **it will not run tw
 ```bash
 make base-install     # once, on the robot; asks for sudo
 make base-restart     # after a pull and rebuild
+make base-stop        # down until base-start or the next boot, e.g. for a sim run
+make base-start
+make base-status      # is it running?
 make base-log         # follow its output
 ```
+
+`base-stop` exists because killing base's processes by hand leaves the unit in the `failed` state; stopping it through systemd does not.
 
 The one remaining way to double-start the drivers is to run `base.launch.py` by hand while the service is active. Nothing checks for that.
 
 ## Observations
 
-1. **The service has never run** as of this writing. Whether `bash -ic` under systemd yields the full environment, and whether SIGINT stops every node within 20 seconds, are to be confirmed on the robot (TF13.9).
+1. **A dead twist_mux means a robot that can't move.** It is a single point of failure by design: failing closed is the right way round for a safety gate, but nothing reports it. `make check-cmd-vel` printing `none` is the symptom.
 2. **Nothing tells an activity that base is down.** `explore.launch.py` starts happily with no drivers; slam then waits for scans that never come. A check for a driver topic before the first include would turn that into a clear refusal.
 3. **No automatic restart.** The unit has no `Restart=`. If the agent dies, base stays down until `make base-restart`. That is deliberate while the service is new, but a robot left running would want `Restart=on-failure`.
 4. **The serial port and baud rate are hard-coded.** They match the ESP32's udev rule and firmware; a second robot would need them as arguments.
-5. **A rebuild does not restart base.** With `--symlink-install` a changed launch file is live for the *next* start only, so `make base-restart` is easy to forget after a pull.
+5. **A rebuild does not restart base.** A changed launch file or `twist_mux.yaml` is live only after `colcon build` *and* `make base-restart`, which is easy to forget after a pull.
+6. **The priorities live in two places.** `twist_mux.yaml` holds them and each package hard-codes its own input topic. The static test ties the two together, but adding a source still means editing two repos.

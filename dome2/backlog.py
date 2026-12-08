@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # backlog — print the DOME stack's open work, ranked items first
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-06
-# Updated: 2026-12-06
+# Updated: 2026-12-08
 # Open Source Under MIT license
 """Print every open feature and issue in the DOME stack, ranked items first.
 
@@ -251,7 +251,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--src", type=Path, required=True, help="workspace src/ dir")
     parser.add_argument("--rank", type=Path, required=True, help="the rank file")
     args = parser.parse_args(argv)
-    print("\n".join(backlog_lines(args.registry, args.src.resolve(), args.rank)))
+    try:
+        lines = backlog_lines(args.registry, args.src.resolve(), args.rank)
+    except RankFileError as error:
+        print(f"backlog: {args.rank}: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(lines))
     return 0
 
 

@@ -9,9 +9,19 @@ Each step is numbered `TFNN.N`, matching this file's own `TFNN` (e.g. `TF03.0`,
 
 For each task step, add a test when feasible. If not feasible, note why.
 
-## TF10.0 — Spike: can better_launch do this?
+## Status
 
-**Status**: done (2026-11-23)
+| Step | Title | Status |
+|---|---|---|
+| TF10.0 | Spike: can better_launch do this? | done (2026-11-23) |
+| TF10.1 | Optional per-entry arguments in `launch_subsystems` | done (2026-11-23) |
+| TF10.2 | Convention tests for per-entry arguments | done (2026-11-23) |
+| TF10.3 | Write the rule into `stack/launch_conventions.md` | done (2026-11-23) — *Per-entry arguments* bullet under *Top-level launchers*, and a new *Placement: robot or remote* section. |
+| TF10.4 | Add dome_nav's units to both launchers | done (2026-11-23) |
+| TF10.5 | Test-writing pass | done (2026-11-23) — dome2 suite 150 passed, 9 skipped. |
+| TF10.6 | Verify on the robot and the VM | done (2026-11-23) |
+
+## TF10.0 — Spike: can better_launch do this?
 
 **Result: both work.** Read in `better_launch/launcher.py` (`include`) and
 `wrapper.py` (`launch_this`), then confirmed by running a throwaway top/child
@@ -49,8 +59,6 @@ use `bl.include(..., **args)` as planned.
 
 ## TF10.1 — Optional per-entry arguments in `launch_subsystems`
 
-**Status**: done (2026-11-23)
-
 **Result:** `launch_options.py` gained a `LaunchEntry` type and a pure
 `entry_parts(entry)` that splits an entry into package, file and per-entry
 args (`{}` for two elements; other lengths raise). `launch_subsystems` uses it
@@ -68,8 +76,6 @@ Check that a 3-element entry passes its args, a 2-element entry passes none,
 and selection still follows `--options`.
 
 ## TF10.2 — Convention tests for per-entry arguments
-
-**Status**: done (2026-11-23)
 
 **Result:** `test_launch_conventions.py` reads entries through
 `entry_parts` everywhere. New pure `entry_arg_violations` (plus
@@ -97,9 +103,6 @@ args until TF10.4, so that test passes trivially for now.
 
 ## TF10.3 — Write the rule into `stack/launch_conventions.md`
 
-**Status**: done (2026-11-23) — *Per-entry arguments* bullet under
-*Top-level launchers*, and a new *Placement: robot or remote* section.
-
 **Description**: Add to the *Top-level launchers* section:
 
 - the placement rule (offer every sub-launch that *can* run on each side;
@@ -110,8 +113,6 @@ args until TF10.4, so that test passes trivially for now.
 **Test**: none (document). TF10.2 enforces the checkable parts.
 
 ## TF10.4 — Add dome_nav's units to both launchers
-
-**Status**: done (2026-11-23)
 
 **Result:** robot: `slam`, `nav2`, `explorer` → `dome_nav robot.launch.py`
 with `{"unit": ...}`, after `drivers`. Remote: `slam`, `explorer` →
@@ -135,16 +136,12 @@ existence test covers the targets.
 
 ## TF10.5 — Test-writing pass
 
-**Status**: done (2026-11-23) — dome2 suite 150 passed, 9 skipped.
-
 **Description**: Make sure every new behavior from TF10.1–TF10.4 has a test,
 and the full dome2 suite passes with `uv run pytest`.
 
 **Test**: the suite itself.
 
 ## TF10.6 — Verify on the robot and the VM
-
-**Status**: done (2026-11-23)
 
 **Result:** robot `bl dome2 robot.launch.py --options "d sl n" --map_name
 n2301`, VM `bl dome2 remote.launch.py --options "e" --map_name n2301`.

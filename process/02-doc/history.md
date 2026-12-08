@@ -3,6 +3,11 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-08: **Cleanup pass.** Archived task files converted to the
+  `## Status` table; `make backlog` reports a bad rank block in one line;
+  the power load test moved here from dome_semantic; literate docs 02, 03
+  and 05 brought up to date; `.claude/` synced with `j3` in every package;
+  pytest declared in nine packages' `setup.py`; dome_viz F08's tests written.
 - 2026-12-07: **F15 closed** (stack backlog). TF15.8's demo passed on the
   Pi: counts match the folders (38 features, 25 issues, 10 packages), the
   order follows the rank file, a closed ID gets a `CHECK` line, and `/start`

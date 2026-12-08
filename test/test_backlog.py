@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_backlog.py — tests for the stack backlog printer, on a fixture tree, git mocked
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-06
-# Updated: 2026-12-06
+# Updated: 2026-12-08
 # Open Source Under MIT license
 
 import os
@@ -234,6 +234,17 @@ def test_block_with_a_missing_line_is_an_error():
 def test_heading_that_is_not_an_item_is_an_error():
     with pytest.raises(RankFileError, match="Tidy up"):
         parse_rank_file("### Tidy up\n\n- Kind: fix\n- What: x\n- Why: y\n- Now:\n")
+
+
+def test_main_reports_a_bad_rank_block_without_a_traceback(stack, capsys):
+    registry_path, src_dir, rank_path = stack
+    rank_path.write_text("### dome_a/F02\n\n- Kind: new\n- What: x\n- Now:\n")
+    arguments = ["--registry", registry_path, "--src", src_dir, "--rank", rank_path]
+    assert main([str(argument) for argument in arguments]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "dome_a/F02" in captured.err
+    assert len(captured.err.splitlines()) == 1
 
 
 def test_main_prints_and_writes_nothing(stack, capsys):

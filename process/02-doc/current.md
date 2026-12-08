@@ -2,30 +2,30 @@
 
 ## Open
 
-### Pick up here (2026-12-07)
+### Status when we left off (2026-12-08)
 
-**F15 (stack backlog) is closed.** F16 (`dm`) is built; only its demo is
-left (TF16.6, on the VM). F15's demo passed on the Pi; the VM was not run
-(accepted by the user).
+**A cleanup pass across the stack, committed in each repo, not pushed.**
+F16 (`dm`) is built; only its demo is left (TF16.6, on the VM).
 
-- **The Pi was upgraded and rebuilt clean** (apt upgrade 09:08, 29 packages
-  built, all OK). `python3-aiohttp` and `python3-pydantic` were missing and
-  are installed. Ready for the `f11c` slam run.
+- **`.claude/` is the same everywhere.** dome_nav's four newer files went
+  into `j3`, then `j3` out to every other package, `dome` and `metawtf`
+  included. Each kept its own `settings.json`; dome_control, dome_voice,
+  metawtf and `dome` have the `ruff`-without-`uv` hook.
+- **The handoff heading is now `### Status when we left off`,** and
+  `### Next` has two new rules (`.claude/process.md`). The sibling
+  packages' `current.md` files still have the old heading and layout.
+- **The power load test lives here now** (`tools/power_load_test.sh`,
+  `process/02-doc/power_testing.md`), moved from dome_semantic.
+- **All nine sibling packages declare pytest in `setup.py`.** `colcon test`
+  is unverified: the base stack was running, so nothing was rebuilt. Stop
+  it, build one package (plain `colcon build`) and run `colcon test` on it.
+- **`make backlog`** gives a one-line error on a bad rank block.
 - **`rosdep` on this workspace needs `-r`:** two keys have no definition
   (`dome_vision`, a plain library; `gazebo_ros_pkgs` in linorobot2).
-- **`make backlog` on a badly formatted rank block** stops with a Python
-  traceback (`RankFileError`). Right message, untidy. No chore filed.
-
-**Earlier (2026-12-06):**
-
-- **`make backlog`** prints the stack's open work; the order is
-  `stack/backlog-rank.md`, which only the user changes. The rule is in the
-  `j3` kit, *larger projects*. Every package's CLAUDE.md names dome2.
 - **`dm <target>`** runs dome2's Makefile from any directory. On the VM:
   `git pull` in `~/rosutils` once by hand, open a new terminal, `dm pull`.
-- **Seven packages have a `.claude/` older than the kit** (all but dome2,
-  dome_nav, dome_viz), so `/start` there doesn't show the backlog yet.
-  Syncing them is the user's call.
+- **No literate doc** for `backlog.py`, `launch_refusal.py` or the power
+  tools (user, 2026-12-08: not wanted).
 
 **Earlier (2026-12-05):**
 
@@ -46,7 +46,6 @@ the robot; `test_cmd_vel_gate.py` and `make check-cmd-vel` guard it.
   -n 2`).
 - **Next:** the slam run, first in `stack/backlog-rank.md`. The installed slam params were
   checked on the Pi tonight: 0.3 and 0.0.
-- Stale literate docs: 02, 03 (twist_mux in drivers), 05 (`cmd_vel_check.py`).
 
 ### Next
 
@@ -69,10 +68,6 @@ prints it with every package's open work (F15).
   the robot speaks. Candidates: `voice_input`'s wake word and STT, Piper.
 - **dome_viz chore:** "Robot not connected" while the camera streams.
 - **F06, TF06.0** on the VM. Approved, but don't start until the user says so.
-- **Move the power load test here from `dome_semantic`:**
-  `tools/power_load_test.sh`, `tools/power_summary.awk`,
-  `test/test_power_load_test.py`, `process/02-doc/power_testing.md`. See
-  `dome_semantic`'s `current.md` for the references to update. Overlaps F02.
 - Land `dome_control`'s F19 (dome_mission `/intent` integration), tracked
   in that package.
 - Resume F02. TF02.0 and TF02.1 could start now; TF02.2 and TF02.3 wait
@@ -80,12 +75,8 @@ prints it with every package's open work (F15).
 
 ### Chores
 
-- Nine sibling packages have tests that `colcon test` won't run, because
-  `setup.py` doesn't declare pytest (dome2's fix: `extras_require`):
-  dome_control, dome_mission, dome_nav, dome_pad, dome_semantic,
-  dome_telemetry, dome_viz, dome_voice, metawtf. Not approved yet.
-- Convert the finished task files in `process/04-tasks/done/` to the
-  `## Status` table (`chores.md`).
+- `colcon test` on one sibling package, once the base stack is stopped
+  (see the handoff above).
 
 ### Decisions pending
 

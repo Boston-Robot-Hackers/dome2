@@ -24,9 +24,9 @@ An item not listed here is unranked. Delete a block when its item closes.
 ### dome_nav/I33
 
 - Kind: fix
-- What: Slam added a scan only about every 0.9 m of travel. It is now set to 0.3 m; the change has not been tried on the robot.
-- Why: The map stops updating after short moves, so exploration ends early. Every mapping feature after it (F47, the hierarchical map) needs a map that keeps up.
-- Now: Robot run `f11c`; in the same run check dome_viz/F08's dots and measure the Pi's CPU
+- What: Slam added a scan only about every 0.9 m of travel. It is now set to 0.3 m, and the map kept up in the runs since. Left to do: a run must not end "no goals left" on a map that has not changed since the last move.
+- Why: An exploration run can still end early on a stale map. Every mapping feature after it (the hierarchical map) needs a run that ends on a current map.
+- Now: Config checked on the robot (2026-12-07); Pi CPU about 30% busy (2026-12-08). The ending rule is to be filed as dome_nav/F49
 
 ### dome_voice/F14
 
@@ -42,12 +42,12 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: Joins the semantic map to voice: the robot can be sent to things it has found, by name.
 - Now: 
 
-### dome_nav/F47
+### dome_nav/F48
 
 - Kind: new
-- What: The explorer drives up to an opening it can't fit through, looks in, and records places too narrow to visit.
-- Why: Rooms behind openings too narrow to enter are missing from the map; the goal is a map of rooms and doors.
-- Now: Awaiting approval
+- What: From a finished map, find the doors and rooms and write them to a file with a picture. It runs offline, with no robot.
+- Why: The first piece of the hierarchical map, which is the goal of the mapping work. A probe already gives the right two rooms on six of seven maps of the test floor.
+- Now: Filed, not approved. First step: agree the output by hand on map `base3`
 
 ### dome_mission/F04
 
@@ -103,7 +103,7 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Kind: finish
 - What: The map page draws the explorer's frontiers as yellow dots.
 - Why: Shows where the explorer means to go next, which is how a stuck or odd exploration run gets understood. Nearly done.
-- Now: Needs the run in 1, then its tests
+- Now: Dots seen on the map page in the robot runs of 2026-12-08; its tests are left
 
 ### dome_voice/F15
 

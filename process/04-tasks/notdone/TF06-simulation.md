@@ -2,16 +2,22 @@
 
 **Date Created:** 2026-11-17
 
-Task file name must be `TFNN-<slug>.md` where `NN` matches the feature number.
+## Status
 
-Each step is numbered `TFNN.N`, matching this file's own `TFNN` (e.g. `TF03.0`,
-`TF03.1`, ...), starting at `.0`.
-
-For each task step, add a test when feasible. If not feasible, note why.
+| Step | Title | Status |
+|---|---|---|
+| TF06.0 | Survey the sim pieces, check the VM, settle the decisions | not done |
+| TF06.1 | Stage 1: robot in a world | not done |
+| TF06.2 | Sim URDF from dome2's model | not done |
+| TF06.3 | Stage 2: SLAM in sim | not done |
+| TF06.4 | Stage 3: Nav2 in sim | not done |
+| TF06.5 | Stage 4: exploration in sim | not done |
+| TF06.6 | Stage 5: dome_viz on the sim | not done |
+| TF06.7 | Retire or fold `dome_nav`'s old sim launch files | not done |
+| TF06.8 | Write the F06 test suite | not done |
+| TF06.9 | End-to-end demo on the VM | not done |
 
 ## TF06.0 — Survey the sim pieces, check the VM, settle the decisions
-
-**Status**: not done
 
 **Description**:
 
@@ -30,8 +36,6 @@ Record the results in this file.
 
 ## TF06.1 — Stage 1: robot in a world
 
-**Status**: not done
-
 **Description**: Add the first stage of the dome2 sim launch: Gazebo with a
 `dome_nav` world, the robot spawned, the bridge, and
 `robot_state_publisher`. Run it on the VM.
@@ -45,8 +49,6 @@ Record the results in this file.
 
 ## TF06.2 — Sim URDF from dome2's model
 
-**Status**: not done
-
 **Description**: Make the sim use dome2's robot model, as decided in
 TF06.0. Either generate a sim variant from `config/dome3.durdf` with the
 Gazebo plugins added, or adopt a `dome_nav` copy as an interim step.
@@ -55,8 +57,6 @@ Gazebo plugins added, or adopt a `dome_nav` copy as an interim step.
 frame names as `dome3.urdf`, plus the plugins the bridge needs.
 
 ## TF06.3 — Stage 2: SLAM in sim
-
-**Status**: not done
 
 **Description**: Add SLAM with `dome_nav`'s sim params. Make sure
 `slam_toolbox` reaches `active`, since on Kilted it sometimes does not
@@ -68,8 +68,6 @@ it needs Gazebo and SLAM running.
 
 ## TF06.4 — Stage 3: Nav2 in sim
 
-**Status**: not done
-
 **Description**: Add Nav2 with `nav2_params_explore_sim.yaml`. I13 says
 that file was already migrated to Kilted. Check that `/cmd_vel` has one type
 in sim.
@@ -78,8 +76,6 @@ in sim.
 the robot, and `bt_navigator` stays up.
 
 ## TF06.5 — Stage 4: exploration in sim
-
-**Status**: not done
 
 **Description**: Add `slam_manager` and `explorer_manager` with the sim
 tunings.
@@ -99,8 +95,6 @@ tunings.
 
 ## TF06.6 — Stage 5: dome_viz on the sim
 
-**Status**: not done
-
 **Description**: Show the sim in dome_viz with sim time. This needs the
 `--sim_time` pass-through that `remote.launch.py` lacks today; fix it here
 if F05 hasn't.
@@ -112,8 +106,6 @@ if F05 hasn't.
 
 ## TF06.7 — Retire or fold `dome_nav`'s old sim launch files
 
-**Status**: not done
-
 **Description**: Apply TF06.0's decision to `sim_robot`, `sim_slam`,
 `sim_nav2`, `sim_explore_node`, `sim_nav_full` and `sim_rviz`. Update
 `dome_nav`'s `simhowto.md` and `stack/launch_inventory.md`. Changes in
@@ -123,8 +115,6 @@ if F05 hasn't.
 reference a sim file that no longer exists.
 
 ## TF06.8 — Write the F06 test suite
-
-**Status**: not done
 
 **Description**: Collect and finish F06's automated tests in dome2:
 
@@ -137,8 +127,6 @@ Run them with `/usr/bin/python3 -m pytest`.
 **Test**: this task is the test suite.
 
 ## TF06.9 — End-to-end demo on the VM
-
-**Status**: not done
 
 **Description**: Run F06's demo by hand, from one command to exploration
 shown in dome_viz. Record the commands and results in the feature file.

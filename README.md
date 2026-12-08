@@ -1,102 +1,174 @@
 # dome2
 
-Top-level ROS2 launch orchestrator for the Dome robot. Composes the full system from
-independent subsystem packages: drive/nav, vision (OAK-D + YOLO), voice control, and
-Foxglove telemetry.
+The hub of the DOME robot's software: it launches the whole system, on the robot and on the remote computer, from independent packages. It also holds the stack's package registry and the docs about the stack as a whole.
 
-## System overview
+**For the whole stack, start at [`stack/README.md`](stack/README.md)**: the two computers, every package, and how to set up the remote one.
 
-```
-dome2  (this package — launch orchestration only)
-├── dome_control      — high-level robot control and CLI
-├── dome_vision       — OAK-D camera + Roboflow YOLO inference
-├── dome_voice        — wake-word → STT → intent → cmd_vel
-├── linorobot2_bringup — base driver (ESP32 via micro-ROS), EKF, URDF
-└── foxglove_bridge   — WebSocket telemetry on port 8765
-```
+## Before you start
 
-## Launch files
-
-dome2 owns only the top-level launchers and the driver bringup. Every other subsystem is a package's own `robot.launch.py`, included directly ([`stack/launch_conventions.md`](stack/launch_conventions.md)).
-
-| File | Purpose |
-|---|---|
-| `robot.launch.py` | The robot: chosen subsystems in one command |
-| `remote.launch.py` | The remote computer: `viz` (dome_viz), `voice` (dome_voice's LLM node), `pad` (dome_pad's rosbridge and button node) |
-| `drivers.launch.py` | Base driver + EKF + URDF state publisher (the `drivers` subsystem) |
-
-`robot.launch.py`'s subsystems, chosen with `--options` (any unambiguous prefix):
-
-| Subsystem | Launches |
-|---|---|
-| `drivers` | `dome2 drivers.launch.py` |
-| `slam` | `dome_nav robot.launch.py` (SLAM mapping; needs `--map_name`) |
-| `control` | `dome_control robot.launch.py` |
-| `vision` | `dome_vision_ros robot.launch.py` |
-| `semantic` | `dome_semantic robot.launch.py` (needs `--map_name`) |
-| `voice` | `dome_voice robot.launch.py` |
-| `foxglove` | `foxglove_bridge foxglove_bridge_launch.xml` (port 8765) |
-| `battery` | `dome_telemetry robot.launch.py` |
-| `pad` | `dome_pad robot.launch.py` (Yellow Pad: joy + teleop) |
-
-`slam` and `semantic` both start with `s`, so use `sl` and `se`.
-
-**Arguments for the subsystems.** `--map_name` and `--sim_time` are passed on to every included file that declares the same name, so one command runs a semantic-mapping session:
-
-```bash
-bl dome2 robot.launch.py --options "d b sl vi se" --map_name kitchen
-```
-
-`remote.launch.py` takes `--sim_time` the same way, for dome_viz.
-
-## Environment variables
-
-| Variable | Default | Values |
-|---|---|---|
-| `DOME_PROFILE` | `robot` | name of an env var holding a subsystem token string |
-| `DOME_CAMERA` | `oak` | `oak` — OAK-D required |
-| `ROBOFLOW_API_KEY` | _(none)_ | API key for Roboflow model download |
-
-Config files are not chosen by environment variable ([`stack/config_conventions.md`](stack/config_conventions.md)).
-
-## Prerequisites
+### Prerequisites
 
 - ROS 2 Kilted
 - `better_launch` package in workspace
-- `linorobot2_bringup` in workspace
-- `foxglove_bridge` installed
-- Hardware: ESP32 base at `/dev/esp32`, OAK-D camera (for vision)
+- The DOME packages: `make clone` (below)
+- On the robot: `linorobot2` and `micro_ros_agent` in workspace; `robot_localization`, `slam_toolbox`, `nav2_bringup`, `rosbridge_server`, `teleop_twist_joy`, `twist_mux` and `foxglove_bridge` installed, each only for the launch files that use it
+- Hardware: ESP32 base at `/dev/esp32`, a lidar (for slam and Nav2), OAK-D camera (for vision)
 
-## Stack commands
-
-`make help` lists them. They act on every package in `stack/packages.yaml` (see [`stack/README.md`](stack/README.md)):
-
-- `make clone`, `make pull`
-- `make status-repos`: `CLEAN` or `DIRTY` per repo
-
-## Build
+### Build
 
 ```bash
 cd ~/ros2_ws
-colcon build --symlink-install --packages-select dome2
+colcon build --packages-select dome2
 source install/setup.bash
 ```
 
-## Usage
+That builds dome2 alone. The packages it launches must be built too: leave out `--packages-select dome2` the first time.
+
+### Environment variables
+
+| Variable | Default | Used for |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | _(none)_ | Claude API key; `station.launch.py`'s LLM node won't start without it |
+| `ROBOFLOW_API_KEY` | _(none)_ | Roboflow model download; vision's default config fails to load without it |
+| `LINOROBOT2_LASER_SENSOR` | _(none)_ | Lidar model, for the drivers; unset, no lidar driver starts |
+| `DOME_PIPER_BIN` | `piper` | The Piper speech program, for voice on the robot |
+| `DOME_PIPER_MODEL_PATH` | _(none)_ | Piper's voice model, for voice on the robot |
+| `DOME_HOME` | `~/.dome` | Where dome_nav saves maps, in `slam_maps/` |
+
+Config files are not chosen by environment variable ([`stack/config_conventions.md`](stack/config_conventions.md)).
+
+## Running the robot
+
+### Quick start
 
 ```bash
-bl dome2 robot.launch.py --options "d c vi"   # drivers + control + vision
-bl dome2 robot.launch.py --options "d f"      # drivers + Foxglove bridge
-bl dome2 robot.launch.py                      # subsystems from $DOME_PROFILE
-bl dome2 remote.launch.py --options "vi vo"  # on the remote computer: the viewer and the LLM node
+bl dome2 base.launch.py                            # robot: first, left running (or the boot service)
+bl dome2 explore.launch.py --map_name kitchen      # robot: one activity, in a second terminal
+bl dome2 station.launch.py                         # remote: map view, LLM node, pad buttons
 ```
 
-## Config files
+- **Base first.** Every other robot file assumes `base.launch.py` is up: it starts the drivers, battery telemetry and the Yellow Pad's driving.
+- **Then one activity** on the robot, and `station.launch.py` on the remote computer.
+- `bl dome2 <file> --help` lists a file's arguments. Booleans take a value: `--explorer False`.
+
+### Common runs
+
+| Run | On the robot | On the remote computer |
+|---|---|---|
+| Yellow Pad buttons, with voice | `pad.launch.py` | `station.launch.py` |
+| Explore, all on the robot | `explore.launch.py --map_name kitchen` | `station.launch.py` (to watch) |
+| Explore, explorer on the remote | `explore.launch.py --map_name kitchen --explorer False` | `station.launch.py --explorer True --map_name kitchen` |
+| Semantic mapping | `semantic.launch.py --map_name kitchen` | `station.launch.py` (to drive) |
+| Control and vision | `dev.launch.py` | none |
+
+**The explore files don't start exploring by themselves.** The explorer waits for a goal:
+
+```bash
+ros2 action send_goal --feedback /explore_area dome_nav_msgs/action/ExploreArea "{map_name: ''}"
+```
+
+### Starting base
+
+**As a boot service (the usual way).** Install it once on the robot; it then starts at every boot:
+
+```bash
+make base-install     # once; asks for the sudo password
+make base-restart     # after a pull and rebuild
+make base-stop        # stop it until base-start or the next boot
+make base-start       # start it again
+make base-status      # is it running?
+make base-log         # follow its output
+```
+
+- Stop base with `make base-stop`, not by killing its processes: a killed
+  service is left `failed`.
+- `sudo systemctl disable --now dome-base` stops it and takes it out of the boot.
+- The service reads `~/.bashrc`, so it has the environment a terminal has.
+
+**By hand**, when the service is not installed. Run it in its own terminal and leave it up:
+
+```bash
+bl dome2 base.launch.py
+```
+
+**Never both.** With the service active, don't run `base.launch.py` or `drivers.launch.py` by hand: that starts the drivers twice.
+
+### What may run together
+
+- **One of `explore`, `semantic` and `dev` at a time.** `explore` and `semantic` both start slam; `semantic` and `dev` both start vision.
+- **`pad.launch.py` may run beside `explore` or `semantic`**, in a second terminal. Then don't give them `--voice`: `pad` already starts voice.
+- **Not `pad` with `dev`:** both start control.
+- **Start the explorer on one computer only.**
+
+### Driving
+
+The pad drives whenever base is up, in every activity. Its Status and Joke buttons need `pad.launch.py` as well.
+
+**Only `twist_mux`, in base, publishes `/cmd_vel`.** Every source has its own input topic, and the highest priority that spoke in the last 0.5 s wins:
+
+| Topic | Source | Priority |
+|---|---|---|
+| `/cmd_vel_stop` | the map page's Stop: five zeros | 255 |
+| `/stop` (lock, `std_msgs/Bool`) | the map page's Stop and Release | 200 |
+| `/cmd_vel_pad` | the Yellow Pad | 100 |
+| `/cmd_vel_page` | the map page's arrows | 90 |
+| `/cmd_vel_control` | dome_control's behaviors | 50 |
+| `/cmd_vel_nav2` | Nav2, after its collision monitor | 10 |
+
+- **Stop on the map page halts everything.** While `/stop` is true, nothing below it gets through: not the pad, not the arrows, not Nav2. Release lets them drive again.
+- **A new velocity source gets its own `/cmd_vel_<source>` topic** and a line in `config/twist_mux.yaml`; it never publishes `/cmd_vel`.
+- **`make check-cmd-vel`**, with base up, checks that `twist_mux` is the only publisher of `/cmd_vel`.
+- The page has no login, so anyone who can open it can move or stop the robot. For a view-only page, run `bl dome_viz remote.launch.py`.
+
+### Arguments
+
+| Argument | Files | Default | Effect |
+|---|---|---|---|
+| `--map_name <name>` | `explore`, `semantic`, `station` | none | The map slam saves and the explorer and semantic map record. Without it, a file that needs it starts nothing |
+| `--explorer` | `explore` | `True` | `False` leaves the explorer out, to run it on the remote computer |
+| `--explorer` | `station` | `False` | `True` starts the explorer on the remote computer |
+| `--voice` | `explore`, `semantic` | `False` | Adds voice input, speech output and spoken navigation announcements |
+| `--foxglove` | `explore`, `semantic`, `pad`, `dev` | `False` | Adds the Foxglove bridge on port 8765 |
+| `--bluetooth` | `base` | `False` | Also starts `joy_node`, for a pad flashed with the BLE build |
+| `--viz`, `--llm`, `--pad` | `station` | `True` | `False` leaves that part out |
+| `--sim_time` | `explore`, `semantic`, `station` | `False` | Use `/clock`, for bag replay |
+
+## How it works
+
+dome2 holds **one launch file per activity**, plus base and the driver bringup. Each is a short list of includes of other packages' launch files, with an `if` for each optional part. There are no presets or options: you pick a file.
+
+- **A package's launch file starts only its own nodes; only dome2 combines packages** ([`stack/launch_conventions.md`](stack/launch_conventions.md)).
+- **Only `twist_mux`, started with the drivers, publishes `/cmd_vel`** (see *Driving*).
+- **Only `base.launch.py` starts the drivers**, so activities can be stopped and restarted without them, and can't start them twice.
+- **A file that needs `--map_name` refuses without it** and starts nothing.
+- **Arguments pass through by name.** `--map_name` and `--sim_time` reach every included file that declares the same name.
+
+### Launch files
+
+| File | Computer | Starts | `--map_name` |
+|---|---|---|---|
+| `base.launch.py` | robot | drivers, battery telemetry, Yellow Pad driving | no |
+| `explore.launch.py` | robot | slam, Nav2, explorer | yes |
+| `semantic.launch.py` | robot | slam, vision, semantic map | yes |
+| `pad.launch.py` | robot | control and voice, for the pad's Status and Joke buttons | no |
+| `dev.launch.py` | robot | control, vision | no |
+| `station.launch.py` | remote | map view, LLM node, pad buttons | only with `--explorer True` |
+| `drivers.launch.py` | robot | the drivers alone; `base.launch.py` includes it | no |
+
+DOME's packages and where each one runs are in the [package table](stack/README.md#packages). dome2 also launches two outside packages: `linorobot2_bringup` (base driver, EKF, URDF) and `foxglove_bridge`.
+
+### Config files
 
 | File | Purpose |
 |---|---|
-| `config/dome3.urdf` | Robot URDF description |
-| `config/ekf.yaml` | `robot_localization` EKF parameters (50 Hz, 2D mode) |
+| `config/dome3.durdf` | Source of the robot description; edit this one |
+| `config/dome3.urdf` | Robot URDF, generated from `dome3.durdf`; don't edit by hand |
+| `config/ekf.yaml` | `robot_localization` EKF parameters (30 Hz, 2D mode) |
+| `config/twist_mux.yaml` | `twist_mux`'s inputs, priorities and the `/stop` lock |
+
+### Stack commands
+
+From any directory, `dm <target>` runs a dome2 make target (`dm help` lists them, including dome_viz's as `viz-view`, `viz-drive`, `viz-stop` and `viz-replay`). `make clone`, `make pull`, `make status-repos` and `make backlog` act on every DOME package; see [`stack/README.md`](stack/README.md#cross-package-operations).
 
 ## License
 

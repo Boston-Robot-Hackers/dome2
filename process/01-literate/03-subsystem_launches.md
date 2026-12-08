@@ -1,79 +1,113 @@
 ---
-version: "2.0"
-generated: "2026-11-19"
+version: "3.2"
+generated: "2026-12-08"
 ---
 
-# Subsystems: What Each Entry Starts
+# Package Launch Files: What Each Include Starts
 
-## No more wrappers
+## Straight to the Package
 
-Until 2026-11-19, dome2 had a thin wrapper file per subsystem: `dome_control.launch.py`, `dome_vision.launch.py`, `dome_voice.launch.py` and `foxglove.launch.py`. Each did little more than `bl.include(...)` another package's file. Some also read `DOME_MODE`.
+dome2's files contain only `bl.include` lines, with one exception: `drivers.launch.py` starts `twist_mux` itself (chapter 2). This chapter is the other end of those lines: what each package's launch file starts.
 
-F05 deleted all four. **`robot.launch.py`'s table now names the package files directly:**
+**Every include points directly at a package file.** Until 2026-11-19 dome2 had a thin wrapper per package (`dome_control.launch.py`, `dome_voice.launch.py` and so on). Each did little more than include another file, and some read a `DOME_MODE` variable. F05 deleted them:
 
-```python
-LAUNCH_FILES = {
-    "drivers": ("dome2", "drivers.launch.py"),
-    "slam": ("dome_nav", "robot.launch.py"),
-    "control": ("dome_control", "robot.launch.py"),
-    "vision": ("dome_vision_ros", "robot.launch.py"),
-    "semantic": ("dome_semantic", "robot.launch.py"),
-    "voice": ("dome_voice", "robot.launch.py"),
-    "foxglove": ("foxglove_bridge", "foxglove_bridge_launch.xml"),
-    "battery": ("dome_telemetry", "robot.launch.py"),
-    "pad": ("dome_pad", "robot.launch.py"),
-}
-```
+- **They added a hop and nothing else.**
+- **They hid mode logic** in several places.
+- **They made each package's file name a second time**, so every rename was made twice.
 
-### Why the wrappers went
+## On the Robot
 
-- **They added a hop and nothing else.** Reading a wrapper told you nothing the table couldn't.
-- **They hid mode logic.** `DOME_MODE` checks were spread over several files. With one table per computer, the check isn't needed.
-- **They made each package's file name a second time.** Every rename had to be made twice.
-
-## What each subsystem starts
-
-| Token | Starts | Config |
-|---|---|---|
-| `drivers` | `linorobot2_bringup`: micro-ROS agent, EKF, `robot_state_publisher` (chapter 2) | `dome3.urdf`, `ekf.yaml` in dome2 |
-| `slam` | `slam_toolbox` plus `slam_manager`, which saves the map; no Nav2 | `mapper_params_online_async.yaml` in dome_nav |
-| `control` | `behavior_manager`, `telemetry`, `spin_survey` | `spin_survey.yaml` in dome_control |
-| `vision` | `dome_vision`, a lifecycle node driven to `active` | `roboflow_oak.yaml` in dome_vision_ros |
-| `semantic` | `semantic_map_node` | `semantic_map.yaml`, `class_profiles.yaml` in dome_semantic |
-| `voice` | `voice_input`, `speech_output` | `voice.yaml` in dome_voice |
-| `foxglove` | the Foxglove WebSocket bridge, on port 8765 | the bridge's defaults |
-| `battery` | battery telemetry | in dome_telemetry |
-| `pad` | Yellow Pad driving: `joy_node`, `teleop_twist_joy` | `pad.yaml` in dome_pad |
+| Include | Starts | Config | Used by |
+|---|---|---|---|
+| `dome2 drivers.launch.py` | `linorobot2_bringup`: micro-ROS agent, EKF, `robot_state_publisher`, and the lidar driver if `LINOROBOT2_LASER_SENSOR` is set. Also `twist_mux`, the only publisher of `/cmd_vel` (chapter 2) | `dome3.urdf`, `ekf.yaml`, `twist_mux.yaml` in dome2 | `base` |
+| `dome_telemetry robot` | `battery_telemetry`, which reads the UPS and publishes `/telemetry/battery` | none passed | `base` |
+| `dome_nav robot`, `unit="slam"` | `slam_toolbox` plus `slam_manager`, which saves and resumes the map | `mapper_params_online_async.yaml` in dome_nav | `explore`, `semantic` |
+| `dome_nav robot`, `unit="nav2"` | upstream Nav2 `navigation_launch.py`, whole, its servers composed into one process. Robot only: it includes the safety stop. Its velocity goes out on `/cmd_vel_nav2` | `nav2_params_explore_real.yaml` in dome_nav | `explore` |
+| `dome_nav robot`, `unit="explorer"` | `explorer_manager_node`, idle until an `ExploreArea` goal | params in `dome_nav/launch_units.py` | `explore` |
+| `dome_nav robot`, `unit="announcer"` | `event_announcer`, which speaks navigation events through `speech_output` | none | `--voice True` |
+| `dome_control robot` | `behavior_manager`, `telemetry`, `spin_survey` | `spin_survey.yaml` in dome_control | `pad`, `dev` |
+| `dome_vision_ros robot` | `dome_vision`, a lifecycle node driven to `active` | `roboflow_oak.yaml` in dome_vision_ros | `semantic`, `dev` |
+| `dome_semantic robot` | `semantic_map_node` | `semantic_map.yaml`, `class_profiles.yaml` in dome_semantic | `semantic` |
+| `dome_voice robot` | `voice_input`, `speech_output` | `voice.yaml` in dome_voice | `pad`, `--voice True` |
+| `dome_pad robot` | Yellow Pad driving: rosbridge (port 9090), `teleop_twist_joy`, `joy_watchdog` | `pad.yaml` in dome_pad | `base` |
+| `foxglove_bridge` XML | the Foxglove WebSocket bridge, on port 8765 | the bridge's defaults | `--foxglove True` |
 
 **Each package finds its own config** with `bl.find`, per `stack/config_conventions.md`. dome2 passes none of these paths.
 
-### Two entries worth a note
+### Who may move the robot
 
-- **`foxglove` includes the bridge's XML launch file directly.** The old wrapper passed `port="8765"`, which is the bridge's own default, so nothing is lost.
-- **`control` includes `spin_survey`.** It sits idle until something calls `/survey/start`; dome_control's command-line `survey` command is the only caller. It can still publish `/cmd_vel` once started, like any controller.
+No package publishes `/cmd_vel`. Each one that can drive publishes its own input to the twist_mux that base starts:
 
-## Selecting them
+| Package | Publishes | Priority |
+|---|---|---|
+| dome_viz (stop control) | `/cmd_vel_stop`, and the `/stop` lock | 255, lock 200 |
+| dome_pad | `/cmd_vel_pad` | 100 |
+| dome_viz (page arrows) | `/cmd_vel_page` | 90 |
+| dome_control | `/cmd_vel_control` | 50 |
+| dome_nav (Nav2) | `/cmd_vel_nav2` | 10 |
 
-Tokens are unique prefixes of these names (chapter 4):
+The topic names are set inside each package (a remap in dome_pad's launch file, a constant in dome_control and dome_viz, a parameter in dome_nav's Nav2 config). dome2 owns only the list of inputs, in `config/twist_mux.yaml`.
 
-```bash
-bl dome2 robot.launch.py --options "d c"     # drivers + control
-bl dome2 robot.launch.py --options "d vi"    # drivers + vision
-bl dome2 robot.launch.py --options "vo"      # voice alone
-bl dome2 robot.launch.py --options "d b sl vi se" --map_name kitchen   # semantic mapping
+## On the Remote Computer
+
+| Include | Starts | Config | Used by |
+|---|---|---|---|
+| `dome_viz remote`, `teleop=True` | `bridge_node`: the map page on port 8080, with its drive arrows turned on | `bridge.yaml` in dome_viz | `station` |
+| `dome_voice remote` | `llm_node`: Whisper and Claude. Needs `ANTHROPIC_API_KEY` | `llm_persona.md` in dome_voice | `station` |
+| `dome_pad remote` | `pad_buttons`, which turns the pad's key presses into questions and commands | none | `station` |
+| `dome_nav remote`, `unit="explorer"` | the same explorer as on the robot | as on the robot | `station --explorer True` |
+
+## One File, Several Pieces
+
+dome_nav is the one package whose file is included more than once. Its `robot.launch.py` starts **one unit per include**, chosen by a `unit` argument:
+
+```python
+bl.include("dome_nav", "robot.launch.py", unit="slam")
+bl.include("dome_nav", "robot.launch.py", unit="nav2")
+if explorer:
+    bl.include("dome_nav", "robot.launch.py", unit="explorer")
 ```
 
-`slam` and `semantic` need `--map_name` and raise without it. dome2 doesn't pass it explicitly: better_launch hands the launcher's arguments to every included file that declares the same name (chapter 4).
+The unit is the smallest thing that can be *placed*: slam and Nav2 on the robot, the explorer on either computer. Because the units are separate includes, `explore.launch.py` can leave one out with an `if`, which is all "run the explorer on the remote computer" amounts to.
 
-Each package's file also runs on its own, which is the fastest way to test one subsystem:
+## Which Activities Overlap
+
+Two files that include the same piece must not run together on one computer. Reading the *Used by* column gives the pairs:
+
+```mermaid
+graph LR
+    explore ---|slam| semantic
+    semantic ---|vision| dev
+    dev ---|control| pad
+    pad -.->|no shared piece| explore
+    pad -.->|no shared piece| semantic
+```
+
+- **Solid lines are conflicts.** `explore` and `semantic` both start slam; `semantic` and `dev` both start vision; `dev` and `pad` both start control.
+- **`pad` may run beside `explore` or `semantic`.** That is how the pad's Status and Joke buttons work while the robot maps. The one catch is `--voice True`: `pad` already starts `dome_voice`, so leave it off the other file.
+
+Nothing enforces this. It is written in the README.
+
+## Pieces Worth a Note
+
+- **The pad keeps driving on the robot.** The pad reaches rosbridge over Wi-Fi, and everything from there through twist_mux to `/cmd_vel` runs on the Pi. If the pad goes quiet with a button held, `joy_watchdog` publishes a release, so a lost link stops the robot.
+- **The map view can move the robot, and stop it.** `station.launch.py` passes `teleop=True`, and the page has no login. Its Stop sets the `/stop` lock, which halts every source, the pad included. For a view-only page, run `bl dome_viz remote.launch.py`.
+- **The explorer does nothing until asked.** It waits for a goal on the `/explore_area` action.
+- **`semantic` has no way to move.** It starts slam, vision and the semantic map, but no Nav2 and no teleop. Drive with the map view's arrows or the pad, which drives in every activity.
+- **Control includes `spin_survey`.** It sits idle until something calls `/survey/start`, and publishes `/cmd_vel_control` once started, so it too is behind the stop.
+- **The pad's Joke key needs the LLM node**, which is why `station.launch.py` starts both by default.
+
+Each package's file also runs on its own, which is the fastest way to test one piece:
 
 ```bash
 bl dome_vision_ros robot.launch.py --depth false
+bl dome_nav robot.launch.py --map_name test        # slam alone: teleop mapping
 ```
 
 ## Observations
 
-1. **One file per package is now the only way in.** Variants (raw images, experiment setups) are arguments of that file, not extra files.
-2. **Only `--sim_time` and `--map_name` pass through.** `bl dome2 robot.launch.py` still can't set `--depth false` for vision; that would need `depth` declared on the launcher.
-3. **`slam` can stall in `inactive`** on Kilted (dome_nav I13). dome2 can't see that from outside; check with `ros2 lifecycle get /slam_toolbox`.
-4. **Startup isn't sequenced.** Every selected subsystem starts at once, so the OAK's highest current draw coincides with every other node's startup (dome_vision I02).
+1. **Package arguments stop at dome2.** `explore.launch.py` can't set dome_nav's `--max_explore_radius` or `--log_level`, and `dev.launch.py` can't set vision's `--depth`. Each would be one more declared argument on the dome2 file; none has been needed yet.
+2. **There is no slam-only dome2 file.** Teleop mapping is `bl dome_nav robot.launch.py` after base. If it becomes a habit, it deserves a file.
+3. **Slam can stall in `inactive`** on Kilted (dome_nav I13). dome2 can't see that from outside; check with `ros2 lifecycle get /slam_toolbox`.
+4. **Startup isn't sequenced.** Everything a file includes starts at once, so the OAK's highest current draw coincides with every other node's startup (dome_vision I02). With base already up, the surge is at least smaller than it was.
+5. **The announcer is a separate node only to speak.** It could live in dome_nav's event emitter, which would remove an include and an option.

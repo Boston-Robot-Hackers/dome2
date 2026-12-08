@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_stack_registry.py — tests for the stack registry and its doc tables
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 3
 # Created: 2026-11-16
-# Updated: 2026-11-16
+# Updated: 2026-12-04
 # Open Source Under MIT license
 
 from pathlib import Path
@@ -31,14 +31,14 @@ def real_packages():
 
 class TestRealRegistry:
     def test_loads_all_packages(self, real_packages):
-        assert len(real_packages) == 13
+        assert len(real_packages) == 14
         assert real_packages[0].name == "dome2"
 
     def test_runs_on_values(self, real_packages):
         runs_on = {p.name: p.runs_on for p in real_packages}
         assert runs_on["dome2"] == "both"
         assert runs_on["dome_viz"] == "remote"
-        assert runs_on["dome_nav"] == "robot"
+        assert runs_on["dome_control"] == "robot"
 
     def test_spec_table_lists_every_package(self, real_packages):
         spec_text = (REPO_DIR / "process" / "02-doc" / "spec.md").read_text()
@@ -75,4 +75,3 @@ class TestParseRegistry:
     def test_duplicate_name_raises(self):
         with pytest.raises(RegistryError, match="dome_x"):
             parse_registry({"packages": [entry(), entry()]})
-

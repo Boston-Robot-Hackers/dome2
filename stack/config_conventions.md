@@ -48,23 +48,23 @@ bl.find("dome_semantic", "semantic_map.yaml")
 a file. They depend on the shell and on the source checkout's location, and
 they made tests load the robot's config by accident (dome_voice I01).
 
-## Editing without a rebuild
+## Rebuild after an edit
 
-The installed copy is what runs. So that editing `config/` takes effect
-without rebuilding, **build the workspace with `--symlink-install`**:
+The installed copy is what runs. **The workspace is built with plain
+`colcon build`, never `--symlink-install`** (the user's choice, 2026-12-05),
+so an edit to `config/` takes effect only after a rebuild:
 
 ```
-cd ~/ros2_ws && colcon build --symlink-install
+cd ~/ros2_ws && colcon build --packages-select <package>
 ```
 
-The installed config files are then symlinks into the source tree.
-
-- **Without it, the installed copy goes stale.** On 2026-11-19,
+- **Forget the rebuild and the installed copy goes stale.** On 2026-11-19,
   `roboflow_oak.yaml`'s installed copy still said `nn_threads: 1`, an hour
   after the source said 2.
-- Switching an existing package to `--symlink-install` needs that package's
-  `build/` and `install/` directories removed first. colcon won't replace
-  copied files with links.
+- **A node reads its config when it starts**, so restart it after the
+  rebuild. For base: `make base-restart`.
+- A package once built with `--symlink-install` should have its `build/`
+  and `install/` directories removed before its first plain build.
 
 ## Two formats
 

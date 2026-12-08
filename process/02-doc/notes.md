@@ -4,16 +4,21 @@
 
 - Platform: Raspberry Pi, Linux 6.8.0-1057-raspi
 - ROS 2 distro: **Kilted** on the robot (`/opt/ros/kilted`). Some package docs still say Jazzy.
-- **Shell env comes from `~/rosutils/`**, not `.bashrc` itself. `.bashrc` sources `ros2_robot_bashrc.bash`, which sources `ros2_dome_bashrc.bash`, where the `DOME_*` variables are exported. That repo is shared with the remote computers.
+- **`dm <target>` runs dome2's Makefile from any directory** (F16). It is a function in `~/rosutils/ros2_dome_bashrc.bash`, so only interactive shells have it. Anything else (a script, a service, an agent's shell) uses `make -C ~/ros2_ws/src/dome2 <target>`.
+- **Shell env comes from `~/rosutils/`**, not `.bashrc` itself. `.bashrc` sources `ros2_robot_bashrc.bash`, which sources `ros2_dome_bashrc.bash`, where the `DOME_*` variables are exported. That repo is shared with the remote computers. **None of it sources the workspace**: the `cw` alias does (`cd ~/ros2_ws; source install/setup.bash`). Anything run without a terminal, such as the base service, must source `install/setup.bash` itself or `bl` is not found.
 - **tmux keeps removed variables alive.** New panes inherit the tmux server's copy of the environment, so a deleted export survives until `tmux set-environment -g -u NAME` or `tmux kill-server` (found 2026-11-19, retiring `DOME_VISION_CONFIG`).
 
-## Build with `--symlink-install` (2026-11-19)
+## A pull that adds a dependency needs `rosdep install` (2026-12-05)
 
-Always `colcon build --symlink-install`. Then installed `config/` files are symlinks to the source, so a config edit is live without a rebuild (`stack/config_conventions.md`).
+F14 added `twist_mux` to `package.xml`, but the Pi didn't have it: base started without it and nothing could drive. After a pull, run `rosdep install --from-paths src --ignore-src -y` from `~/ros2_ws` before rebuilding and `make base-restart`. Base's journal names the missing package (`PackageNotFoundError`).
 
-- Without it, the installed copy goes stale. `roboflow_oak.yaml` kept `nn_threads: 1` for an hour after the source said 2.
-- A package first built with copies needs its `build/<pkg>` and `install/<pkg>` removed before a symlink build. colcon won't swap copies for links. On the Pi, `dome2`, `dome_control`, `dome_nav`, `dome_vision_ros` and `dome_voice` have been switched (2026-11-19); the rest are still copies.
-- **Renaming or deleting an installed file breaks the next symlink build.** `build/<pkg>` keeps a link to the old name, and colcon fails with `can't copy ... doesn't exist`. Remove `build/<pkg>` and `install/<pkg>` and rebuild (hit with `gendrv` → `drivers`, 2026-11-19).
+## Build with plain `colcon build` (2026-12-05)
+
+**Never `--symlink-install`** (the user's choice, 2026-12-05; it replaces the 2026-11-19 rule). Every edit, `config/` included, needs a rebuild before it runs (`stack/config_conventions.md`).
+
+- Forget the rebuild and the installed copy goes stale. `roboflow_oak.yaml` kept `nn_threads: 1` for an hour after the source said 2.
+- On 2026-12-05 no DOME package on the Pi was symlink-built: the only symlinks under `install/` were micro_ros_agent's.
+- A package once built with `--symlink-install` should have its `build/<pkg>` and `install/<pkg>` removed before its first plain build.
 
 ## Runtime gotchas (found 2026-11-17)
 
@@ -30,6 +35,13 @@ Always `colcon build --symlink-install`. Then installed `config/` files are syml
   `KeyboardInterrupt`, then `destroy_node()` and `rclpy.try_shutdown()`.
 - **ALSA lists `seeed2micvoicec` even with the voice board removed**, so it
   can't be used to detect the board.
+
+## viz through dome2 (2026-12-04)
+
+- **Only one dome_viz can run per machine.** It holds port 8080. If one was
+  started directly, dome2's `bridge_node` exits with "address already in use"
+  and the rest of the launch carries on. Run `make stop` in dome_viz first.
+- **The drive arrows are on only through dome2** (`station.launch.py`) or dome_viz's `make drive`. `make view` leaves them off. Intended.
 
 ## Key design decisions
 
@@ -53,3 +65,16 @@ Always `colcon build --symlink-install`. Then installed `config/` files are syml
 ## Sibling packages
 
 `dome_control`, `dome_voice`, `dome_vision`, `dome_nav` all live under `~/ros2_ws/src/`.
+
+## The velocity gate (F14)
+
+- **Only twist_mux publishes `/cmd_vel`.** It runs in base, configured by
+  `config/twist_mux.yaml`. Sources publish `/cmd_vel_pad`, `/cmd_vel_page`,
+  `/cmd_vel_control`, `/cmd_vel_nav2`; the stop's zeros come on
+  `/cmd_vel_stop`; `/stop` (`std_msgs/Bool`) is the lock.
+- **Release from a terminal:** `ros2 topic pub --once /stop std_msgs/msg/Bool "{data: false}"`.
+- **twist_mux sends no zero when the lock turns on**, and **a restarted
+  twist_mux starts unlocked**: the map page's bridge sends the zeros and
+  republishes `/stop` once a second while stopped.
+- **The Pi needs `ros-kilted-twist-mux`** (apt). Without it base fails to
+  start, drivers included.

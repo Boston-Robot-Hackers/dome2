@@ -5,7 +5,8 @@ is F05's TF05.0. **The verdicts below were confirmed by the user in TF05.1
 (2026-11-17).** The rules they apply are in
 [`launch_conventions.md`](launch_conventions.md).
 
-There are **30 files** in 9 packages. The 3 `*_msgs` packages have none.
+There were **30 files** in 9 packages on that date. The 3 `*_msgs` packages
+have none. dome2's section was brought up to date for F13 on 2026-12-05.
 
 ## How to read this
 
@@ -22,12 +23,18 @@ There are **30 files** in 9 packages. The 3 `*_msgs` packages have none.
   - **F06**: never tested; left alone here and built out by F06.
 - All 30 use better_launch except one, flagged below.
 
-## dome2 (7 files)
+## dome2 (13 files)
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `robot.launch.py` | Top level: includes the chosen subsystems | `profile`, `options`, `is_interactive` | 2026-11-16 | **Pass**: E1, E2a, E2c, E2d, `d b` in many runs | **keep** |
-| `remote.launch.py` | Top level: includes `dome_viz` | same | 2026-11-16 | **Pass**: F03, F04 on the VM | **keep** |
+| `robot.launch.py` | Top level: included the chosen subsystems | `preset`, `options`, `map_name`, `sim_time` | 2026-11-16 | **Pass**: E1, E2a, E2c, E2d, `d b` in many runs | **delete** (2026-12-05, F13). Replaced by the activity files. |
+| `remote.launch.py` | Top level: the remote computer's subsystems | same | 2026-11-16 | **Pass**: F03, F04 on the VM | **delete** (2026-12-05, F13). Replaced by `station.launch.py`. |
+| `base.launch.py` | `drivers.launch.py`, `dome_telemetry`, `dome_pad` | `bluetooth` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
+| `explore.launch.py` | `dome_nav` slam, Nav2 and explorer | `map_name`, `explorer`, `voice`, `foxglove`, `sim_time` | 2026-12-05 | Refusal without `--map_name` shown on the VM; not run on the robot yet (TF13.7) | **keep** (F13) |
+| `semantic.launch.py` | `dome_nav` slam, `dome_vision_ros`, `dome_semantic` | `map_name`, `voice`, `foxglove`, `sim_time` | 2026-12-05 | As `explore.launch.py` | **keep** (F13) |
+| `pad.launch.py` | `dome_control`, `dome_voice` | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
+| `dev.launch.py` | `dome_control`, `dome_vision_ros` | `foxglove` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
+| `station.launch.py` | `dome_viz` with drive arrows, `dome_voice`'s LLM node, `dome_pad`'s buttons, optionally `dome_nav`'s explorer | `viz`, `llm`, `pad`, `explorer`, `map_name`, `sim_time` | 2026-12-05 | Refusal shown on the VM; not run in full yet (TF13.7) | **keep** (F13) |
 | `gendrv.launch.py` | `linorobot2_bringup` with dome2's URDF and EKF | none | 2026-11-05 | **Pass**: every run (`d`) | **rename** to `drivers.launch.py` (decided 2026-11-17; done 2026-11-19, TF05.4). dome2 owns the drivers. |
 | `dome_control.launch.py` | Wrapper: picks `dome_control`'s robot or remote file from `$DOME_MODE` | none | 2026-08-05 | Pass via E2a | **delete**. `LAUNCH_FILES` points at `dome_control` directly. Removes the hidden `$DOME_MODE` switch. |
 | `dome_vision.launch.py` | Wrapper for `dome_vision_ros`'s `robot.launch.py` | none | 2026-08-05 | Pass via E1 | **delete**. Point `LAUNCH_FILES` directly. |
@@ -54,6 +61,7 @@ Robot modes. dome_nav's own docs list these as the real-robot commands.
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
 | `robot_map.launch.py` | `slam_toolbox` + Nav2 + `slam_manager_node` (Mode A) | `use_sim_time`, `map_name` | 2026-07-31 | SLAM part **passes** (TF36.7 runs). Its Nav2 half is broken (I13), and it starved the EKF in `mon09`. | **rename** to `robot.launch.py` with `--mode slam` (SLAM + `slam_manager`, no Nav2). E3 passed with this setup. It must make sure `slam_toolbox` reaches `active`. The Nav2 modes come back after I13. |
+| `remote.launch.py` | One remote-capable unit per include: `slam` or `explorer` (dome_nav F36, added 2026-11-23). `robot.launch.py` likewise now takes `--unit slam/nav2/explorer` in place of `--mode`. | `unit`, `map_name`, `sim_time`, `max_explore_radius`, `blacklist_radius` | 2026-11-23 | Not yet run (F36 TF36.5, dome2 TF10.6) | **keep** |
 | `robot_nav.launch.py` | AMCL + Nav2 on a saved map (Mode B) | `use_sim_time` | 2026-07-31 | Can't be shown now | **blocked** on I13. Later: `robot.launch.py --mode nav`. |
 | `robot_explore.launch.py` | SLAM + Nav2 + `slam_manager` + `explorer_manager` (Mode E) | `use_sim_time`, `map_name`, `max_explore_radius`, `blacklist_radius` | 2026-07-30 | Can't be shown now | **blocked** on I13. Later: `robot.launch.py --mode explore`. |
 
@@ -85,8 +93,8 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `robot.launch.py` | `joy_node`, `teleop_twist_joy` with `config/pad.yaml` | none | 2026-11-22 | Not run yet. Same nodes and config as `yellow_pad.launch.py`, which passed E2d (`d y`). | **keep**. `pad` in dome2's `robot.launch.py`. |
-| `remote.launch.py` | rosbridge, `pad_buttons` | none | 2026-11-22 | Not run yet (F09 demo) | **keep**. `pad` in dome2's `remote.launch.py`. |
+| `robot.launch.py` | rosbridge, `teleop_twist_joy` with `config/pad.yaml`, `joy_watchdog` (since 2026-12-01; before, `joy_node` and teleop) | none | 2026-11-22 | Not run yet. Same nodes and config as `yellow_pad.launch.py`, which passed E2d (`d y`). | **keep**. `pad` in dome2's `robot.launch.py`. |
+| `remote.launch.py` | `pad_buttons` (rosbridge moved to the robot 2026-12-01) | none | 2026-11-22 | Not run yet (F09 demo) | **keep**. `pad` in dome2's `remote.launch.py`. |
 
 ## dome_semantic (1 file)
 
@@ -139,9 +147,9 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 
 ## Things outside the launch files that must change too
 
-- **`dome_semantic/tools/power_load_test.sh`** launches
-  `dome_vision_ros.launch.py` and `semantic.launch.py` by name. It moves to
-  dome2 anyway (current.md, Next). Update it when the names change.
+- **`dome2/tools/power_load_test.sh`** (moved here from dome_semantic,
+  2026-12-08) launches other packages' launch files by name. Update it when
+  the names change.
 - **Run procedures in docs** name these files. Examples: `dome_semantic`'s
   `notes.md` and `dome_nav`'s `02-doc/current.md` and `simhowto.md`.
   TF05.3's reference test finds the rest.

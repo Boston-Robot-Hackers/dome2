@@ -1,8 +1,8 @@
 # DOME Launch File Conventions
 
 The rules every DOME launch file follows. They were decided in F05
-(2026-11-17). `test/test_launch_conventions.py` (TF05.6) checks the ones a
-test can check.
+(2026-11-17); dome2's own files were redone in F13 (2026-12-05).
+`test/test_launch_conventions.py` checks the ones a test can check.
 
 See [`launch_inventory.md`](launch_inventory.md) for every launch file and
 its status.
@@ -14,18 +14,19 @@ its status.
   `slam_toolbox`, `nav2_bringup` or `tf2_ros`.
 - **They never include another DOME package.**
 - **Anything that combines DOME packages is global and lives in dome2.**
-  That covers dome2's `robot.launch.py`, `remote.launch.py`, and the sim
-  (F06).
+  That covers dome2's activity files and the sim (F06).
 
 ## File names
 
 - **Package level:** `robot.launch.py` if the package runs on the robot,
   `remote.launch.py` if it runs on the remote computer. Nothing else.
-- **dome2:** `robot.launch.py` and `remote.launch.py` (top level), plus
-  `drivers.launch.py`, because dome2 owns the driver bringup.
-- **Variants are arguments, not files.** A mode, config or sim-time choice
-  is a launch argument (e.g. `dome_nav`'s `--mode slam`), never a second
-  file.
+- **dome2:** one file per activity, named for the activity
+  (`explore.launch.py`, `station.launch.py`), plus `base.launch.py` and
+  `drivers.launch.py`, because dome2 owns the driver bringup. See *dome2's
+  launch files*.
+- **Variants are arguments, not files.** A choice of what to start, config
+  or sim time is a launch argument (e.g. `dome_nav`'s `--unit slam`), never a
+  second file.
 
 ### Known exceptions
 
@@ -59,39 +60,85 @@ feature file). Anything else is deleted; git history keeps it.
 better_launch reads launch arguments by parsing the source, and hands each
 annotation to `click`. So:
 
-- **Literal defaults only.** `profile: str = ""`, never a name such as
-  `DEFAULT_PROFILE` or a call such as `os.environ.get(...)`. Read the
+- **Literal defaults only.** `map_name: str = ""`, never a name such as
+  `DEFAULT_MAP` or a call such as `os.environ.get(...)`. Read the
   environment in the body instead.
 - **Plain types only.** `str`, `bool`, `int`, `float`, or a `Literal[...]`.
   No unions such as `str | None`.
 - **Every argument is documented** in the entry function's docstring.
 
-## Top-level launchers (dome2)
+## dome2's launch files
 
-- Each launcher declares an ordered `LAUNCH_FILES` table that maps a
-  subsystem name to a package and launch file. It points **directly** at
-  the package-level file, with no wrapper files in between.
-- **Subsystems are chosen** with `--options` (token prefixes), `--profile`
-  (an env var holding a token string), or `--is_interactive`.
-- **With neither `--options` nor the profile env var**, the launcher lists
-  the subsystems and stops (F04).
-- **Arguments are forwarded** (`--sim_time`, `--map_name`). The launcher
-  only declares them: better_launch's `include` passes the top launcher's
-  arguments to every included file, and a better_launch file keeps only the
-  names its entry function declares.
-  - **A forwarded name means the same thing everywhere.** It must be declared
-    by at least one target, with the same type in every target that has it.
-    `test_forwarded_args_reach_a_target_with_the_same_type` checks this.
-  - **No target may declare `profile`, `options` or `is_interactive`**, or
-    it would receive the launcher's selection arguments.
+Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
+`--preset` / `--options` selection and the `LAUNCH_FILES` tables.
+
+| File | Computer | Includes |
+|---|---|---|
+| `base.launch.py` | robot | `drivers.launch.py`, battery telemetry, pad driving |
+| `explore.launch.py` | robot | slam, Nav2, explorer |
+| `semantic.launch.py` | robot | slam, vision, semantic map |
+| `pad.launch.py` | robot | control, voice |
+| `dev.launch.py` | robot | control, vision |
+| `station.launch.py` | remote | map view, LLM node, pad buttons |
+
+- **One file per activity.** Each is a plain list of `bl.include` calls
+  that point **directly** at package-level files, with `if` on its boolean
+  arguments. There is no table, no selection code and no wrapper file.
+- **A new activity is a new file.** An optional part of an existing
+  activity is a boolean argument on its file.
+- **Base runs first and once.** `base.launch.py` starts the drivers,
+  battery telemetry and the pad's driving (dome_pad's `robot.launch.py`),
+  and stays up. **No other file includes what base starts**, so activities
+  can't start the drivers twice. The pad drives in every activity.
+- **Base includes only what always starts.** A failed include stops the
+  whole launch, base's drivers with it.
+- **A required argument is checked before any include.** A file that needs
+  `--map_name` and doesn't get it logs why, boxed, and shuts down with
+  nothing started (`dome2.launch_refusal`).
+- **No prompts.** better_launch's UI owns the terminal, so a question asked
+  under it hangs the launch.
+- **Arguments are forwarded.** better_launch's `include` passes a file's
+  arguments to every file it includes, and a better_launch file keeps only
+  the names its entry function declares. That is how `--map_name` and
+  `--sim_time` reach the packages.
+  - **A forwarded name means the same thing everywhere**: the same type in
+    the dome2 file and in every included file that declares it.
   - Non-better_launch targets (XML, stock ROS launch) receive the same
     arguments as launch arguments and ignore the ones they don't declare.
+- **Fixed arguments go on the include**, where they win over the forwarded
+  ones, so one package file can serve several pieces:
+
+  ```python
+  bl.include("dome_nav", "robot.launch.py", unit="slam")
+  bl.include("dome_nav", "robot.launch.py", unit="nav2")
+  ```
+
+  A fixed argument must be declared by its target with a matching Python
+  type: include values are passed as-is, not converted by click.
+- **Boolean arguments take a value**: `--explorer False`, not a bare flag.
+
+## Placement: robot or remote
+
+Where a node runs is part of its design: robot only, remote only, or either.
+
+- **Each dome2 file is written for one computer.** The table above and
+  dome2's README say which. Nothing checks it.
+- A piece that can run on either computer (dome_nav's explorer) is a boolean
+  on a file for each: `--explorer False` on the robot's `explore.launch.py`
+  and `--explorer True` on `station.launch.py`.
+- A robot-only piece (e.g. a safety stop) appears only in robot files.
+- **What may run together** is in dome2's README. One of `explore`,
+  `semantic` and `dev` at a time; `pad` may run beside `explore` or
+  `semantic`.
+- **Double starts are the operator's responsibility**, apart from the
+  drivers. Two files that include the same piece, on one computer or on
+  both, start it twice; nothing guards against it.
 
 ## Entry function
 
 - The `@launch_this` entry function is named after its file:
-  `robot_launch` in `robot.launch.py`, `remote_launch` in `remote.launch.py`,
-  `drivers_launch` in `drivers.launch.py`.
+  `robot_launch` in `robot.launch.py`, `explore_launch` in
+  `explore.launch.py`, `drivers_launch` in `drivers.launch.py`.
 
 ## Header and docstring
 
@@ -109,9 +156,15 @@ Every launch file has:
   `lifecycle_target=LifecycleStage.ACTIVE`. For an outside launch that
   activates its own node, such as `slam_toolbox`, check and activate it if
   needed; on Kilted it sometimes stays `inactive`.
-- **Missing hardware.** A subsystem whose hardware is missing should say so
-  and skip, not crash half-way (spec). The voice subsystem doesn't do this
+- **Missing hardware.** A package launch file whose hardware is missing should say so
+  and skip, not crash half-way (spec). dome_voice doesn't do this
   yet.
+- **Never publish `/cmd_vel`.** dome2's base runs `twist_mux`, the only
+  publisher of `/cmd_vel`, so the map page's Stop can block every source.
+  A node that drives publishes on its own `/cmd_vel_<source>` topic, and
+  that topic gets an entry in dome2's `config/twist_mux.yaml`. For an
+  outside node that publishes `/cmd_vel`, remap it in the package's launch
+  file: `-r /cmd_vel:=/cmd_vel_<source>`.
 - **Clean stop.** Every node `main()` treats `ExternalShutdownException` like
   `KeyboardInterrupt`, then calls `destroy_node()` and
   `rclpy.try_shutdown()`, so stopping a launch prints no traceback.

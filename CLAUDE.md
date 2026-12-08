@@ -23,14 +23,22 @@ docs in `process/01-literate/`, project docs in `process/02-doc/`, features in
 **Questions about the whole DOME stack, robot and remote, including
 architectural critiques, start at `stack/README.md`.**
 
+## Larger project
+
+dome2 is the **lead repo** of the DOME larger project (`.claude/process.md`,
+*larger projects*).
+
+- **Rank file:** `stack/backlog-rank.md`
+- **Backlog command:** `make -C ~/ros2_ws/src/dome2 backlog`
+
 ## Commands
 
 The `Makefile` holds the app's user-facing targets (`make help` lists them).
 Development commands run through `uv` from the repo root: `uv run pytest`
 (tests) and `uv run ruff format` / `uv run ruff check` — on changed files
 only, never the whole repo. The package itself is built with
-`colcon build --symlink-install --packages-select dome2` from `~/ros2_ws` and launched with
-`bl dome2 robot.launch.py`.
+`colcon build --packages-select dome2` (plain, never `--symlink-install`) from `~/ros2_ws` and launched with
+`bl dome2 <file>` (`explore.launch.py`, `station.launch.py`; README, *Running the robot*).
 
 ## Session Start
 

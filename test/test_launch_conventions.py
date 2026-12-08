@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch_conventions — static checks of stack/launch_conventions.md
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 14
 # Created: 2026-11-17
-# Updated: 2026-11-19
+# Updated: 2026-12-05
 # Open Source Under MIT license
 """Check every DOME launch file against stack/launch_conventions.md.
 
@@ -21,8 +21,13 @@ xfails: each F05 step removes the entries it fixes, and an entry that starts
 passing fails until it is removed, so the list can only shrink.
 
 Repo-wide tests check stale launch-file references in launch files, READMEs
-and stack/ docs; that every LAUNCH_FILES target exists; that the subsystems
-named in stack/README.md exist; and that the inventory matches the files.
+and stack/ docs, and that the inventory matches the files.
+
+For dome2's own files: each is in the conventions doc's table and in
+README.md's; every include names a launch file that exists; an include's
+fixed arguments are declared by their target with a fitting type; a forwarded
+argument has the same type in the target; and only `base.launch.py` includes
+what base starts (drivers, battery, pad driving).
 """
 
 import ast
@@ -31,7 +36,6 @@ import re
 from pathlib import Path
 
 import pytest
-from conftest import LAUNCH_DIR, load_launch_file
 
 from dome2.stack_registry import load_registry
 
@@ -43,12 +47,22 @@ REGISTERED = [p.name for p in load_registry(STACK_DIR / "packages.yaml")]
 CHECKED_OUT = [name for name in REGISTERED if (SRC_DIR / name).is_dir()]
 
 ALLOWED_NAMES = {"robot.launch.py", "remote.launch.py"}
-DOME2_ALLOWED_NAMES = ALLOWED_NAMES | {"drivers.launch.py"}
+TABLE_ROW_RE = re.compile(r"^\| `(\w+\.launch\.py)` \|", re.MULTILINE)
+
+
+def table_files(doc: Path, heading: str) -> set[str]:
+    """Launch files named in the first column of the tables under a heading."""
+    section = doc.read_text().split(f"\n{heading}\n", 1)[1]
+    return set(TABLE_ROW_RE.findall(re.split(r"\n## ", section, maxsplit=1)[0]))
+
+
+DOME2_ALLOWED_NAMES = table_files(
+    STACK_DIR / "launch_conventions.md", "## dome2's launch files"
+) | {"drivers.launch.py"}
 PLAIN_TYPES = {"str", "bool", "int", "float"}
 FORBIDDEN_MODULES = {"launch", "launch_ros"}
 PRESENT_VERDICTS = {"keep", "blocked", "f06"}
 SELF_REFERENCING_DOCS = {"launch_inventory.md", "launch_conventions.md"}
-SELECTION_ARGS = {"profile", "options", "is_interactive"}
 
 # (repo, file glob), mirrored in launch_conventions.md's "Known exceptions".
 KNOWN_EXCEPTIONS = [
@@ -312,64 +326,6 @@ def test_no_stale_launch_file_references(doc):
     assert stale_references(doc) == []
 
 
-@pytest.mark.parametrize("launcher", ["robot.launch.py", "remote.launch.py"])
-def test_launch_files_targets_exist(launcher):
-    for package, file_name in load_launch_file(launcher).LAUNCH_FILES.values():
-        assert package_has_launch_file(package, file_name), f"{package} {file_name}"
-
-
-def entry_annotations(path: Path) -> dict[str, str]:
-    """The @launch_this function's argument names and annotation source."""
-    for node in ast.parse(path.read_text()).body:
-        if isinstance(node, ast.FunctionDef) and any(
-            map(is_launch_this, node.decorator_list)
-        ):
-            return {arg.arg: ast.unparse(arg.annotation) for arg in node.args.args}
-    return {}
-
-
-def target_annotations(launcher: str) -> list[dict[str, str]]:
-    """Entry-function arguments of each LAUNCH_FILES target checked out here."""
-    found = []
-    for package, file_name in load_launch_file(launcher).LAUNCH_FILES.values():
-        package_dir = ALL_PACKAGES.get(package)
-        if package_dir is not None:
-            found += [
-                entry_annotations(path)
-                for path in package_dir.glob(f"launch/{file_name}")
-            ]
-    return found
-
-
-@pytest.mark.parametrize("launcher", ["robot.launch.py", "remote.launch.py"])
-def test_forwarded_args_reach_a_target_with_the_same_type(launcher):
-    # better_launch passes the launcher's arguments to every included file
-    # that declares the same name, so a forwarded name must exist and agree.
-    forwarded = entry_annotations(LAUNCH_DIR / launcher)
-    targets = target_annotations(launcher)
-    for name in forwarded.keys() - SELECTION_ARGS:
-        takers = [target[name] for target in targets if name in target]
-        assert takers, f"{name} reaches no included file"
-        assert set(takers) == {forwarded[name]}, name
-
-
-@pytest.mark.parametrize("launcher", ["robot.launch.py", "remote.launch.py"])
-def test_selection_args_are_not_target_args(launcher):
-    for target in target_annotations(launcher):
-        assert not SELECTION_ARGS & target.keys()
-
-
-@pytest.mark.parametrize(
-    "label, launcher", [("Robot", "robot.launch.py"), ("Remote", "remote.launch.py")]
-)
-def test_readme_subsystems_exist(label, launcher):
-    readme = (STACK_DIR / "README.md").read_text()
-    match = re.search(rf"- \*\*{label}\*\*:.*Subsystems: ([\w, ]+)\.", readme)
-    assert match, f"no '{label}' subsystem list in stack/README.md"
-    named = {name.strip() for name in match.group(1).split(",")}
-    assert named <= set(load_launch_file(launcher).LAUNCH_FILES)
-
-
 def inventory_present_files() -> dict[str, set[str]]:
     """Per repo, the inventory's files whose verdict says they exist."""
     present: dict[str, set[str]] = {}
@@ -396,3 +352,96 @@ def test_inventory_matches_launch_files(key):
     for repo in CHECKED_OUT:
         actual = {path.name for path in repo_launch_files(repo)}
         assert present.get(repo, set()) == actual, repo
+
+
+DOME2_LAUNCH_FILES = repo_launch_files("dome2")
+BASE_ONLY_INCLUDES = {
+    ("dome2", "drivers.launch.py"),
+    ("linorobot2_bringup", "bringup.launch.py"),
+    ("dome_telemetry", "robot.launch.py"),
+    ("dome_pad", "robot.launch.py"),
+}
+
+
+def literal_includes(path: Path) -> list[tuple[str, str, dict[str, object]]]:
+    """Each `bl.include(package, file, ...)` call, with its literal arguments."""
+    found = []
+    for node in ast.walk(ast.parse(path.read_text())):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "include"
+        ):
+            continue
+        package, file_name = (ast.literal_eval(arg) for arg in node.args[:2])
+        fixed_args = {
+            kw.arg: kw.value.value
+            for kw in node.keywords
+            if isinstance(kw.value, ast.Constant)
+        }
+        found.append((package, file_name, fixed_args))
+    return found
+
+
+DOME2_INCLUDES = [
+    pytest.param(path, *include, id=f"{path.name}->{include[0]}/{include[1]}")
+    for path in DOME2_LAUNCH_FILES
+    for include in literal_includes(path)
+]
+
+
+def entry_annotations(path: Path) -> dict[str, str] | None:
+    """Argument name -> annotation, for a file's @launch_this function.
+
+    None if the file has no such function: it is a stock ROS launch file.
+    """
+    for node in ast.parse(path.read_text()).body:
+        if isinstance(node, ast.FunctionDef) and any(
+            map(is_launch_this, node.decorator_list)
+        ):
+            return {arg.arg: ast.unparse(arg.annotation) for arg in node.args.args}
+    return None
+
+
+def target_annotations(package: str, file_name: str) -> dict[str, str] | None:
+    """The target's declared arguments; None if it isn't a better_launch file."""
+    package_dir = ALL_PACKAGES.get(package)
+    if package_dir is None or not file_name.endswith(".py"):
+        return None
+    return entry_annotations(next(package_dir.glob(f"**/launch/{file_name}")))
+
+
+def test_readme_table_lists_dome2_launch_files():
+    listed = table_files(REPO_DIR / "README.md", "## How it works")
+    assert listed == {path.name for path in DOME2_LAUNCH_FILES}
+
+
+@pytest.mark.parametrize("path, package, file_name, fixed_args", DOME2_INCLUDES)
+def test_dome2_include_target_exists(path, package, file_name, fixed_args):
+    assert package_has_launch_file(package, file_name)
+
+
+@pytest.mark.parametrize("path, package, file_name, fixed_args", DOME2_INCLUDES)
+def test_dome2_include_args_fit_their_target(path, package, file_name, fixed_args):
+    declared = target_annotations(package, file_name)
+    if declared is None:
+        pytest.skip(f"{package}/{file_name} is not a better_launch file in src")
+    for name, value in fixed_args.items():
+        assert declared.get(name) == type(value).__name__, name
+    forwarded = entry_annotations(path)
+    for name in forwarded.keys() & declared.keys():
+        assert forwarded[name] == declared[name], name
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        path
+        for path in DOME2_LAUNCH_FILES
+        if path.name not in {"base.launch.py", "drivers.launch.py"}
+    ],
+    ids=lambda path: path.name,
+)
+def test_only_base_includes_what_base_starts(path):
+    included = {(package, name) for package, name, _ in literal_includes(path)}
+    assert not included & BASE_ONLY_INCLUDES

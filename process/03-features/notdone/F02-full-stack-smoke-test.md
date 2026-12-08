@@ -37,8 +37,8 @@ anything downstream of it has nothing to verify.
    `action list`.
 3. Compare against that stage's expected set; report pass/fail and what's
    missing.
-4. Pause for operator confirm before advancing (reuses the confirm-prompt
-   pattern already used by `robot.launch.py --is_interactive`); on fail, stop
+4. Pause for operator confirm before advancing (not under
+   better_launch's UI, where a prompt hangs: F05's E5); on fail, stop
    and leave prior stages running so the operator can inspect them.
 
 ## How to Demo

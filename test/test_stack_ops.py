@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_stack_ops.py — tests for the cross-package stack tool, git mocked
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 4
 # Created: 2026-11-16
-# Updated: 2026-11-19
+# Updated: 2026-12-06
 # Open Source Under MIT license
 
 import subprocess
@@ -120,6 +120,19 @@ class TestSummaryLines:
         assert len(lines) == 2
         assert lines[-1].startswith("pull")
 
+    @pytest.mark.parametrize(
+        ("operation", "is_ok", "detail", "label"),
+        [
+            ("pull", True, "Already up to date.", "CLEAN "),
+            ("pull", True, "Updating 1a2b..3c4d", "PULLED"),
+            ("pull", False, "fatal: x", "FAIL  "),
+            ("clone", True, "Cloning into 'dome_a'...", "ok    "),
+        ],
+    )
+    def test_line_label(self, operation, is_ok, detail, label):
+        lines = summary_lines([PackageResult("dome_a", is_ok, detail)], operation)
+        assert lines[0] == f"{label} dome_a: {detail}"
+
     def test_failures_are_named(self):
         results = [
             PackageResult("dome_a", True, ""),
@@ -134,25 +147,25 @@ class TestRunOperation:
     def test_pull_every_package_whatever_its_runs_on(self, workspace, git_calls):
         registry_path, src_dir = workspace
         (src_dir / "dome_c").mkdir()
-        assert run_operation("pull", registry_path, src_dir) == 0
+        assert run_operation("pull", registry_path, src_dir, []) == 0
         assert len(git_calls["args"]) == 3
 
     def test_pull_failure_does_not_stop_the_rest(self, workspace, git_calls):
         registry_path, src_dir = workspace
         (src_dir / "dome_c").mkdir()
         git_calls["failing"].add("dome_a")
-        assert run_operation("pull", registry_path, src_dir) == 1
+        assert run_operation("pull", registry_path, src_dir, []) == 1
         assert len(git_calls["args"]) == 3
 
     def test_pull_reports_missing_package(self, workspace, git_calls, capsys):
         registry_path, src_dir = workspace
-        assert run_operation("pull", registry_path, src_dir) == 1
+        assert run_operation("pull", registry_path, src_dir, []) == 1
         assert len(git_calls["args"]) == 2
         assert "dome_c" in capsys.readouterr().out
 
     def test_clone_only_clones_missing(self, workspace, git_calls):
         registry_path, src_dir = workspace
-        assert run_operation("clone", registry_path, src_dir) == 0
+        assert run_operation("clone", registry_path, src_dir, []) == 0
         assert git_calls["args"] == [
             ["clone", "git@example:dome_c.git", str(src_dir / "dome_c")]
         ]
@@ -161,7 +174,7 @@ class TestRunOperation:
         registry_path = tmp_path / "packages.yaml"
         registry_path.write_text(REGISTRY_TEXT)
         git_calls["failing"].add("dome_a")
-        assert run_operation("clone", registry_path, tmp_path / "src") == 1
+        assert run_operation("clone", registry_path, tmp_path / "src", []) == 1
         assert len(git_calls["args"]) == 3
 
 
@@ -253,7 +266,7 @@ class TestStatusLines:
         registry_path, src_dir = workspace
         (src_dir / "dome_c").mkdir()
         scripted_git["answers"][("dome_b", "status")] = (0, " M a\n")
-        assert run_operation("status", registry_path, src_dir) == 0
+        assert run_operation("status", registry_path, src_dir, []) == 0
         assert capsys.readouterr().out.splitlines() == [
             "CLEAN  dome_a",
             "DIRTY  dome_b",
@@ -262,7 +275,33 @@ class TestStatusLines:
 
     def test_failure_sets_exit_status(self, workspace, scripted_git):
         registry_path, src_dir = workspace
-        assert run_operation("status", registry_path, src_dir) == 1
+        assert run_operation("status", registry_path, src_dir, []) == 1
+
+
+class TestExtraRepos:
+    def test_pull_includes_an_extra_repo(self, workspace, git_calls, capsys):
+        registry_path, src_dir = workspace
+        (src_dir / "dome_c").mkdir()
+        extra_dir = src_dir.parent / "rosutils"
+        extra_dir.mkdir()
+        assert run_operation("pull", registry_path, src_dir, [extra_dir]) == 0
+        assert git_calls["args"][-1] == ["-C", str(extra_dir), "pull", "--ff-only"]
+        assert "CLEAN  rosutils" in capsys.readouterr().out
+
+    def test_absent_extra_is_skipped_not_failed(self, workspace, git_calls, capsys):
+        registry_path, src_dir = workspace
+        (src_dir / "dome_c").mkdir()
+        extra_dir = src_dir.parent / "rosutils"
+        assert run_operation("pull", registry_path, src_dir, [extra_dir]) == 0
+        assert len(git_calls["args"]) == 3
+        assert f"SKIP   rosutils: not at {extra_dir}" in capsys.readouterr().out
+
+    def test_clone_ignores_extras(self, workspace, git_calls, capsys):
+        registry_path, src_dir = workspace
+        extra_dir = src_dir.parent / "rosutils"
+        run_operation("clone", registry_path, src_dir, [extra_dir])
+        assert "rosutils" not in capsys.readouterr().out
+        assert all("rosutils" not in arg for args in git_calls["args"] for arg in args)
 
 
 class TestMakefile:

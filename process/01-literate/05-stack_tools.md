@@ -1,23 +1,29 @@
 ---
-version: "1.1"
-generated: "2026-11-19"
+version: "1.4"
+generated: "2026-12-08"
 ---
 
-# The Stack Tools: stack_registry and stack_ops
+# The Stack Tools: stack_registry, stack_ops and cmd_vel_check
 
 ## What These Modules Do
 
-dome2 is also the **hub for the whole DOME stack**: a dozen repos that live side by side in `~/ros2_ws/src`, on both the robot and the remote computer. Two modules turn that into something you can act on:
+dome2 is also the **hub for the whole DOME stack**: more than a dozen repos that live side by side in `~/ros2_ws/src`, on both the robot and the remote computer. Three modules turn that into something you can act on:
 
 - **`stack_registry`** loads `stack/packages.yaml`, the single list of DOME packages, and validates it.
 - **`stack_ops`** is a small command-line tool that runs one git operation across every registered package. It backs `make clone`, `make pull` and `make status-repos`.
 
-The typical use on a fresh computer is three commands:
+- **`cmd_vel_check`** asks a running robot who publishes `/cmd_vel` and fails unless the answer is twist_mux alone. It backs `make check-cmd-vel`.
+
+A fourth module, `backlog`, backs `make backlog` (the stack's open work in ranked order). It reads the same registry but is not covered in this chapter.
+
+The Makefile's `base-*` targets manage the robot's boot service and are covered in chapter 2.
+
+The typical use, starting on a fresh computer:
 
 ```
 git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2
-cd ~/ros2_ws/src/dome2 && make clone     # clones the other 11 next to it
-make pull                                # later: fast-forward all 12
+cd ~/ros2_ws/src/dome2 && make clone     # clones the others next to it
+make pull                                # later: fast-forward all of them
 make status-repos                        # CLEAN or DIRTY, per repo
 ```
 
@@ -31,7 +37,7 @@ Each entry has three fields:
   runs_on: remote
 ```
 
-**`runs_on` is descriptive, not a filter.** It records where a package *runs* (`robot`, `remote` or `both`). Both computers keep *every* package checked out, so the tools ignore it. An earlier version selected packages by a host role; it was dropped as soon as the real need was clear: the whole stack, everywhere.
+**`runs_on` is descriptive, not a filter.** It records where a package *runs* (`robot`, `remote` or `both`). `both` covers a package with a half on each computer, such as `dome_pad`, and one that can be placed on either, such as `dome_nav`. Both computers keep *every* package checked out, so the tools ignore it. An earlier version selected packages by a host role; it was dropped as soon as the real need was clear: the whole stack, everywhere.
 
 In Python each entry becomes a frozen dataclass:
 
@@ -93,9 +99,26 @@ flowchart TD
 
 Each package produces exactly one `PackageResult`, so **one failure never stops the others**. The summary names every failure, and the exit status tells `make` and scripts whether the run was clean.
 
-## The Two Operations
+### Repos that are not packages
 
-The operations differ mainly in how they treat a missing directory:
+`~/rosutils`, the shared shell setup, is a git repo that must stay in step on both computers but is not a ROS package, so it has no place in the registry. `--extra <dir>` adds such a repo to `pull` and `status`:
+
+```python
+for extra_dir in extra_dirs if operation != "clone" else []:
+    if extra_dir.is_dir():
+        extra = StackPackage(extra_dir.name, "", "both")
+        results.append(package_op(extra, extra_dir.parent))
+    else:
+        print(f"SKIP   {extra_dir.name}: not at {extra_dir}")
+```
+
+- **It reuses the package operations unchanged.** An extra is dressed up as a `StackPackage` whose "src" is its parent directory, so `pull_package` and `status_package` need no second code path.
+- **`clone` ignores extras.** The made-up package has no repo URL, and where `~/rosutils` comes from is not dome2's business.
+- **A missing extra is `SKIP`, not `FAIL`.** A computer without `~/rosutils` is unusual but legitimate, so it does not turn the exit status to 1.
+
+## Clone and Pull
+
+These two differ mainly in how they treat a missing directory:
 
 ```python
 def pull_package(package, src_dir):
@@ -130,9 +153,20 @@ counts = behind_ahead(package_dir)        # git rev-list --left-right --count @{
 - **Uncommitted files** are the lines of `git status --porcelain`, which is git's stable, script-friendly format.
 - **A repo with no upstream is a failure, not "clean".** There is nothing to compare against, and guessing a branch would hide that.
 
-### Its own output format
+### Output formats
 
-Every other operation prints `ok`/`FAIL` lines and a summary. `status` prints only one line per repo, the format the user asked for:
+`clone` and `pull` print one labelled line per package plus a summary line. `result_label` picks the label:
+
+- **`clone`** prints `ok` or `FAIL`.
+- **`pull`** prints `CLEAN` when git said `Already up to date.`, `PULLED` when commits came down, and `FAIL` otherwise, so a glance shows which repos actually changed.
+
+```
+CLEAN  dome_a: Already up to date.
+PULLED dome_b: Updating 1a2b..3c4d
+FAIL   dome_c: not checked out; run: make clone
+```
+
+`status` prints only one line per repo, the format the user asked for:
 
 ```
 DIRTY  dome2
@@ -166,10 +200,58 @@ The tests replace `subprocess.run` with a fake that records each git argument li
 
 A separate test reads the real `packages.yaml` and checks that **every package appears in the spec's table and in `stack/README.md`**, so the three lists can't drift apart unnoticed.
 
+## cmd_vel_check: Asking the Running Robot
+
+twist_mux, started by base, must be the **only** publisher of `/cmd_vel`, because it holds the master stop (chapter 2). A static test can check DOME's own code for that. It can't see a node someone started by hand, or a third-party package. `make check-cmd-vel` covers that gap by asking the ROS graph itself.
+
+The module is split the same way as the others: **a pure parser, and a thin shell around one subprocess call.**
+
+`ros2 topic info -v /cmd_vel` prints one block per endpoint. The node's name comes first and whether it is a publisher or a subscriber comes a few lines later, so the parser carries the name forward until it meets the type:
+
+```python
+def publisher_nodes(topic_info: str) -> list[str]:
+    publishers = []
+    node_name = None
+    for line in topic_info.splitlines():
+        key, _, value = line.partition(":")
+        if key == "Node name":
+            node_name = value.strip()
+        elif key == "Endpoint type" and value.strip() == "PUBLISHER":
+            publishers.append(node_name)
+    return publishers
+```
+
+This is a tiny *state machine* with one variable of state. `partition(":")` splits on the first colon only, so values that contain colons are left whole.
+
+The verdict is one comparison:
+
+```python
+is_gated = publishers == [GATE_NODE]
+```
+
+Comparing against a one-element list rejects all three bad cases at once: **no publisher** (base is down, or twist_mux died), **a different publisher**, and **twist_mux plus another**. The command prints `OK` or `FAIL` with the names, and exits 0 or 1.
+
+- **It only reads.** Nothing is published, so it is safe to run with the robot on the floor.
+- **It needs base up.** With no ROS graph it reports `none` and fails, which is the right answer to the question it asks.
+- **The tests feed the parser captured output**, including the subscribers-only case, with no ROS running.
+
+## The Makefile as the Front Door
+
+Besides the stack and base targets, dome2's Makefile forwards a few targets to other packages, so that one place (and `dm`, in `~/rosutils`, from any directory) reaches them:
+
+```make
+VIZ_TARGETS := viz-view viz-drive viz-stop viz-replay
+$(VIZ_TARGETS):
+	@$(MAKE) --no-print-directory -C ../dome_viz $(@:viz-%=%)
+```
+
+`$(@:viz-%=%)` strips the prefix: `make viz-replay BAG=...` runs `make replay BAG=...` in dome_viz. Command-line variables pass through to the sub-make without being named. `make test PKG=dome_nav` runs one package's tests the same way, after checking that `PKG` is set and has a `test/` folder.
+
 ## Observations
 
-- **Git runs one package at a time.** Twelve serial pulls over Wi-Fi take a few seconds each. A thread pool would cut that a lot, since each git call is I/O-bound and independent.
+- **Git runs one package at a time.** Each pull waits on the network, and the waits add up over the whole stack. A thread pool would cut that a lot, since each git call is I/O-bound and independent.
 - **A failed `clone` can leave a partial directory**, which the next `clone` would then call "already present". Removing the target after a failed clone, or treating a directory without `.git` as a failure, would close that gap.
 - **DIRTY doesn't say why.** The counts are computed and then dropped; `git status` in that repo, or printing the detail after the name, tells uncommitted from unpushed.
 - **Two git runners.** `run_git` (one-line result) and `git` (raw process) both wrap `subprocess.run`; folding them together would be small but worthwhile.
 - **`--src ..` assumes dome2 lives in the workspace `src/`.** That is true by convention; the Makefile states it explicitly rather than guessing, but it is still an assumption about layout.
+- **`cmd_vel_check` depends on the wording of `ros2 topic info -v`.** A ROS release that renames `Node name:` would make it report `none`. It fails closed, but querying the graph through `rclpy` (`get_publishers_info_by_topic`) would not depend on text at all.

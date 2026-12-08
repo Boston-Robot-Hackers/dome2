@@ -7,7 +7,7 @@ This folder holds what is true of the DOME stack as a whole, robot and remote. E
 ## Two computers
 
 - **The robot**: a Raspberry Pi 5 running ROS 2 Kilted (`/opt/ros/kilted`). It runs the drivers, control, navigation, mission, perception, voice and telemetry. It has little CPU to spare.
-- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz` and dome_voice's LLM node (F14). Work that doesn't have to be on the robot should move here over time.
+- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz`, dome_voice's LLM node (F14), `dome_pad`'s button node, and, with `station.launch.py --explorer True`, dome_nav's explorer. It can also run dome_nav's slam (`bl dome_nav remote.launch.py --unit slam`). Work that doesn't have to be on the robot should move here over time.
 
 dome2 is checked out on both. **Both computers keep every DOME package checked out**, whichever computer it runs on.
 
@@ -25,32 +25,34 @@ When a package is added or moves between computers:
 
 ## Packages
 
-Each package keeps its spec and session handoff in its own repo. Older packages use `02-doc/`; packages on the newer process kit use `process/02-doc/`.
+Each package keeps its spec and session handoff in its own repo, in `process/02-doc/`.
 
 | Package | Runs on | Spec and `current.md` |
 |---|---|---|
 | `dome2` | both | `process/02-doc/` |
-| `dome_control` | robot | `02-doc/` |
-| `dome_mission` | robot | `02-doc/` |
-| `dome_nav` | robot | `02-doc/` |
-| `dome_nav_msgs` | robot | none (interfaces only: `ExploreArea` action) |
+| `dome_control` | robot | `process/02-doc/` |
+| `dome_mission` | robot | `process/02-doc/` |
+| `dome_nav` | both | `process/02-doc/` |
+| `dome_nav_msgs` | both | none (interfaces only: `ExploreArea` action) |
 | `dome_pad` | both | `process/02-doc/` |
 | `dome_semantic` | both | `process/02-doc/` |
 | `dome_semantic_msgs` | both | none (interfaces only: `SemanticTarget`, `SemanticTargetArray`) |
-| `dome_telemetry` | robot | `02-doc/` |
+| `dome_telemetry` | robot | `process/02-doc/` |
 | `dome_telemetry_msgs` | both | none (interfaces only: `BatteryStats`, `OakStats`) |
 | `dome_vision` | robot | `process/02-doc/` |
 | `dome_viz` | remote | `process/02-doc/` |
 | `dome_voice` | both | `process/02-doc/` |
+| `dome_voice_msgs` | both | none (interfaces only: `Announcement`) |
 
 All of them sit side by side in the workspace `src/` directory (`~/ros2_ws/src/<package>`).
 
 ## Launching
 
-- **Robot**: `bl dome2 robot.launch.py --options "d c vi"`. Subsystems: drivers, slam, control, vision, semantic, voice, foxglove, battery, pad. `--map_name` and `--sim_time` pass through to the files that take them. The Nav2 modes are launched separately from `dome_nav`.
-- **Remote**: `bl dome2 remote.launch.py --options "vi vo p"`. Subsystems: viz, voice, pad.
+dome2 has one launch file per activity. On the robot, `base.launch.py` (drivers, battery and the pad's driving) runs first and stays up; then one of `explore`, `semantic`, `pad` or `dev`. On the remote computer, `station.launch.py`.
 
-Both take `--profile <env var>` (defaults `$DOME_PROFILE` / `$DOME_REMOTE_PROFILE`) and `--is_interactive`.
+- [dome2's `README.md`](../README.md#running-the-robot): the common runs, the arguments, and the files.
+- [`launch_conventions.md`](launch_conventions.md): the rules, and what each dome2 file includes.
+- **No DOME node publishes `/cmd_vel`.** Base's `twist_mux` is its only publisher; each source has its own `/cmd_vel_<source>` input ([`launch_conventions.md`](launch_conventions.md#runtime-behaviour)).
 
 ## Cross-package operations
 
@@ -58,6 +60,9 @@ Run from the dome2 checkout:
 
 - `make clone` clones every registered package that isn't checked out yet, next to dome2 (`../<name>`). Packages already there are left alone.
 - `make pull` runs `git pull --ff-only` in every registered package. A missing package is reported as a failure that points to `make clone`.
+- `make pull` and `make status-repos` also cover `~/rosutils`, the shared shell setup. It is not a DOME package and not in the registry; a computer without it prints `SKIP`.
+- **`dm <target>` runs any of dome2's make targets from any directory.** It is a shell function in `~/rosutils/ros2_dome_bashrc.bash`, so it exists in every interactive terminal, with no `cd` and no sourced workspace. `dm help` lists the targets. They include other packages' user-facing ones (`dm viz-view`, `dm viz-drive`, `dm viz-stop`, `dm viz-replay BAG=...`) and `dm test PKG=<package>`, which runs that package's tests. Scripts and services have no `dm`; they use `make -C ~/ros2_ws/src/dome2 <target>`.
+- `make backlog` prints the stack's open work: the items ranked in [`backlog-rank.md`](backlog-rank.md) as a numbered table, then every other open feature and issue by package. It reads the local checkouts and writes nothing. `backlog-rank.md` is the only ranking across packages; its header says how to edit it.
 - `make status-repos` fetches, then prints `CLEAN  <name>` or `DIRTY  <name>` per package. DIRTY means uncommitted files, commits to push or commits to pull; a failure (no upstream, fetch failed, not checked out) prints `FAIL   <name>: <why>`.
 
 Both keep going past a failure, list every failure at the end, and exit nonzero if there was any.
@@ -65,9 +70,9 @@ Both keep going past a failure, list every failure at the end, and exit nonzero 
 ## Setting up the remote computer
 
 1. Clone dome2 into the workspace: `git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2`.
-2. Run `make clone` in `~/ros2_ws/src/dome2`. It clones the other 12 packages next to dome2.
-3. From `~/ros2_ws`, run `colcon build --symlink-install`, then `source install/setup.bash`. With `--symlink-install`, edits to a package's `config/` take effect without a rebuild ([`config_conventions.md`](config_conventions.md)).
-4. Run `bl dome2 remote.launch.py --options "vi"` (or `"vi vo p"` for the LLM node and the Yellow Pad too).
+2. Run `make clone` in `~/ros2_ws/src/dome2`. It clones every other registered package next to dome2.
+3. From `~/ros2_ws`, run `colcon build`, then `source install/setup.bash`. The workspace is built without `--symlink-install`, so any edit, `config/` included, takes effect only after a rebuild ([`config_conventions.md`](config_conventions.md)).
+4. Run `bl dome2 station.launch.py`: the map view, the LLM node and the Yellow Pad's buttons. For the map view alone, add `--llm False --pad False`.
 
 ## Other stack-wide docs
 

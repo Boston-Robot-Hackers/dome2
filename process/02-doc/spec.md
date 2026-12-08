@@ -5,19 +5,45 @@ on both the robot and the remote computer.
 
 ## Scope
 
-- **Launch orchestration.** `robot.launch.py` on the robot and
-  `remote.launch.py` on the remote computer, both choosing subsystems with
-  the same `--profile` / `--options` / `--is_interactive` interface. No
-  robot logic lives here.
+- **Launch orchestration.** A few fixed launch files, one per activity
+  (F13): `explore`, `semantic`, `pad` and `dev` on the robot, `station` on
+  the remote computer. Each is a plain list of includes with boolean
+  arguments for its optional parts. There are no presets, options or
+  selection file. No robot logic lives here.
+- **Arguments are declared where they are used.** A file that needs
+  `--map_name` checks it before it includes anything, and starts nothing
+  without it.
+- **Base is a boot service.** `base.launch.py` (drivers, battery and the
+  pad's driving) is run on the robot by a systemd unit kept in this repo.
+  No other launch file starts what base starts. The pad drives in every
+  activity.
+- **Base runs `twist_mux`, the only publisher of `/cmd_vel`** (F14). DOME
+  nodes publish velocity on their own `/cmd_vel_<source>` topic, never on
+  `/cmd_vel`. While `/stop` is true, only the stop's zeros get through.
 - **Global vs package launch files.** A DOME package's launch files start
   only its own nodes, plus any outside (non-DOME) packages they need. They
   never include another DOME package. Anything that combines DOME packages
   is *global* and lives in dome2. That includes the **simulation** of the
-  DOME stack on the remote computer.
+  DOME stack. dome2 also owns `drivers.launch.py`, because it owns the
+  driver bringup. The rules are in `stack/launch_conventions.md`.
+- **Where a file is run is the operator's choice.** Each activity file is
+  written for one computer, and the README says which. dome2 does not check
+  it.
 - **Stack registry.** `stack/packages.yaml` lists every DOME package, its
   repo, and where it runs (`robot`, `remote` or `both`).
 - **Cross-package operations.** Tools that act on every package in the
-  registry, on either computer: `make clone` and `make pull`.
+  registry, on either computer: `make clone`, `make pull`,
+  `make status-repos` and `make backlog`. `pull` and `status-repos` also
+  cover `~/rosutils`, the shared shell setup, which is not a DOME package.
+- **One entry point** (F16). dome2's Makefile forwards to other packages'
+  user-facing targets (`viz-view`, `viz-drive`, `viz-stop`, `viz-replay`)
+  and runs any package's tests (`make test PKG=<package>`). `dm`, a shell
+  function in `~/rosutils/ros2_dome_bashrc.bash`, runs dome2's Makefile
+  from any directory: `dm viz-view`.
+- **Stack backlog** (F15). `stack/backlog-rank.md` is the one ranking of
+  open work across the DOME packages, kept by hand. `make backlog` prints
+  it, then every other open feature and issue in every registered package.
+  It only reads, and nothing it prints is stored.
 - **Stack-wide knowledge.** `stack/` holds docs about the whole stack, robot
   and remote. `stack/README.md` is the entry point for agents asked for an
   architectural critique.
@@ -30,16 +56,17 @@ on both the robot and the remote computer.
 | dome2 | both | Stack hub: launchers, registry, cross-package tools, stack docs |
 | dome_control | robot | CLI, intent routing, robot movement, behavior manager |
 | dome_mission | robot | Mission sequencing; owns `/intent` and composes nav primitives |
-| dome_nav | robot | SLAM, map persistence, localization, Nav2 configuration |
-| dome_nav_msgs | robot | `ExploreArea` action |
-| dome_pad | both | Yellow Pad gamepad: firmware, joy + teleop on the robot, rosbridge + button actions on the remote |
+| dome_nav | both | SLAM, map persistence, localization, Nav2 configuration, exploration; the explorer and slam can run on the remote |
+| dome_nav_msgs | both | `ExploreArea` action |
+| dome_pad | both | Yellow Pad gamepad: firmware, rosbridge + teleop on the robot, button actions on the remote |
 | dome_semantic | both | Semantic map: confirmed object targets in the `map` frame |
 | dome_semantic_msgs | both | `SemanticTarget` / `SemanticTargetArray` messages |
-| dome_telemetry | robot | Battery telemetry from the INA219 UPS |
+| dome_telemetry | robot | Stack telemetry: battery node; planned shared library, sampler and `domelog` analyzer (then needed on both) |
 | dome_telemetry_msgs | both | `BatteryStats` / `OakStats` messages |
 | dome_vision | robot | OAK-D object detection and its ROS bridge |
 | dome_viz | remote | Read-only web view of the map as it is built |
 | dome_voice | both | Wake word, STT, intent mapping, speech output on the robot; the LLM node (Whisper, Claude) on the remote |
+| dome_voice_msgs | both | `Announcement` message (`/announcement`), shared by dome_control, dome_voice and dome_nav |
 
 dome2 also launches non-DOME packages: `linorobot2_bringup` (base driver and
 EKF) and `foxglove_bridge`. They are not in the registry.

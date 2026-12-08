@@ -4,17 +4,21 @@ Feature file name must be `FNN-<slug>.md` where `NN` matches the feature number.
 
 # F05 — Consistent, correct launch files across the DOME stack
 
+> **Closed 2026-12-05 (user).** Its last robot runs (TF05.4, TF05.7) were
+> done as F13's TF13.7, with F13's launch files, which replaced the
+> launchers TF05.4 pointed.
+
 **Priority**: High
 
 **Date Created:** 2026-11-17
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: The DOME packages have collected many launch files from
 earlier experiments. They don't follow one pattern, and it isn't clear which
@@ -38,8 +42,8 @@ This feature reviews every launch file in the registered DOME packages
   launch arguments select variants (mode, config, sim time), so there is no
   separate file per variant.
 - **Top level.** dome2's `robot.launch.py` and `remote.launch.py` include the
-  package-level files directly, chosen with the existing `--profile` /
-  `--options` / `--is_interactive` interface. Since F04, they list the
+  package-level files directly, chosen with the `--preset` (F11) /
+  `--options` interface (`--is_interactive` was removed on 2026-12-04, E5). Since F04, they list the
   subsystems and stop when neither `--options` nor the profile env var is
   set.
 - **Only demonstrated configurations.** A launch file or launch option stays

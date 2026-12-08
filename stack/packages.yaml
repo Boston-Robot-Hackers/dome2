@@ -17,10 +17,10 @@ packages:
     runs_on: robot
   - name: dome_nav
     repo: git@github.com:Boston-Robot-Hackers/dome_nav.git
-    runs_on: robot
+    runs_on: both
   - name: dome_nav_msgs
     repo: git@github.com:Boston-Robot-Hackers/dome_nav_msgs.git
-    runs_on: robot
+    runs_on: both
   - name: dome_pad
     repo: git@github.com:Boston-Robot-Hackers/dome_pad.git
     runs_on: both
@@ -44,4 +44,7 @@ packages:
     runs_on: remote
   - name: dome_voice
     repo: git@github.com:Boston-Robot-Hackers/dome_voice.git
+    runs_on: both
+  - name: dome_voice_msgs
+    repo: git@github.com:Boston-Robot-Hackers/dome_voice_msgs.git
     runs_on: both

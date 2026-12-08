@@ -3,6 +3,84 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-08: **Cleanup pass.** Archived task files converted to the
+  `## Status` table; `make backlog` reports a bad rank block in one line;
+  the power load test moved here from dome_semantic; literate docs 02, 03
+  and 05 brought up to date; `.claude/` synced with `j3` in every package;
+  pytest declared in nine packages' `setup.py`; dome_viz F08's tests written.
+- 2026-12-07: **F15 closed** (stack backlog). TF15.8's demo passed on the
+  Pi: counts match the folders (38 features, 25 issues, 10 packages), the
+  order follows the rank file, a closed ID gets a `CHECK` line, and `/start`
+  in dome_nav shows the table. The VM was not run; the user accepted it on
+  the Pi's result. F15's block was deleted from the rank file.
+- 2026-12-05: **F14 closed.** TF14.5–TF14.7: the topic rule in the docs
+  (README *Driving*, spec, `stack/`, and dome_pad/dome_control/dome_nav's
+  docs); `test_cmd_vel_gate.py` and `make check-cmd-vel`; the demo passed on
+  the robot. twist_mux had to be installed on the Pi (`ros-kilted-twist-mux`).
+  dome_control now publishes `/cmd_vel_control` in code, so its CLI obeys
+  the stop. Build rule changed: plain `colcon build`, never `--symlink-install`.
+- 2026-12-05: **F14 TF14.0–TF14.4**: twist_mux in base (`config/twist_mux.yaml`,
+  started by `drivers.launch.py`); dome_viz F06 (Stop/Release, arrows on
+  `/cmd_vel_page`); dome_pad, dome_control and dome_nav remapped onto their
+  own inputs. Nav2's input renamed to `/cmd_vel_nav2`.
+- 2026-12-05: dome_nav's F40 (`--unit` → `--options`) closed as obsolete
+  (user): dome2 no longer has `--options`. Moved to dome_nav's `deferred/`.
+- 2026-12-05: **F13 closed.** The base boot service runs on the Pi; its
+  first install failed (`bl` not found; the workspace wasn't sourced) and
+  the fixed unit passed every check. Results in
+  `process/04-tasks/results/TF13-results.md`.
+- 2026-12-05: README.md reorganized: setup first, then running the robot,
+  then how it works.
+- 2026-12-05: TF13.7 done: `dev` and `explore` pass on the robot, and the
+  pad drives from base. F05 closed (user), covered by TF13.7.
+- 2026-12-05: the pad's driving moved into `base.launch.py`, so the pad
+  drives in every activity as the map page's arrows do; `pad.launch.py`
+  keeps control and voice (F13, user's call).
+- 2026-12-05: TF13.7 robot runs: `pad`, `semantic` and `station` pass.
+  `pad` first failed on stale dome_control type support; a clean rebuild
+  fixed it.
+- 2026-12-05: literate docs regenerated for F13; `literate.pdf` deleted.
+- 2026-12-05: F13 built (88cbc91): one launch file per activity (`base`,
+  `explore`, `semantic`, `pad`, `dev`, `station`), base as a boot service
+  (`systemd/dome-base.service`, `make base-*`). Replaced the robot/remote
+  launchers, F11's presets and F12's `do.yaml` design (deferred). Docs in
+  eight sibling repos updated, one commit each.
+- 2026-12-04: `--is_interactive` removed from both launchers. Its questions hang
+  under better_launch's UI (F05's E5, TF05-results).
+- 2026-12-04: README.md checked against every launch file it names. Fixed: the
+  pad's rosbridge is on the robot (since 2026-12-01), what `--is_interactive`
+  asks, environment variables, prerequisites, and how to start exploring.
+- 2026-12-04: README.md and stack/README.md no longer overlap. Launch usage is
+  in the first, stack-wide facts in the second; a test matches the README's
+  subsystem tables to `LAUNCH_FILES`.
+- 2026-12-04: TF05.5 done, stack README and spec match the launch convention.
+  `dome_nav` and `dome_nav_msgs` are registered as `both`, because
+  `explore-split` runs the explorer on the remote computer.
+- 2026-12-04: TF05.6 done. `colcon test` ran 0 tests because `setup.py` did
+  not declare pytest; it now runs the full suite (`test/test_packaging.py`).
+- 2026-12-04: F11 done, launch presets and strict checking of presets and
+  options. Refusals, the robot and VM halves of `explore-split voice viz`,
+  and services in their own launch all passed; see
+  `process/04-tasks/results/TF11-results.md`.
+- 2026-12-03: a refused launch logs its reason after better_launch's
+  banner, boxed in stars (b6fabf6, chore).
+- 2026-12-03: voice runs on the Pi (heard during TF11.10); the "voice
+  runtime missing" blocker of 2026-11-19 is closed.
+- 2026-12-03: `.claude/` synced with the j3 kit (b59b667), adding
+  `/literate`. Open task files moved to the top `## Status` table, with
+  long results in `process/04-tasks/results/` (chore).
+- 2026-12-03: remote `viz` turns on dome_viz's drive arrows (dea7a93, chore).
+- 2026-11-22: F09 done, the Yellow Pad as `dome_pad` (repo
+  `Boston-Robot-Hackers/dome_pad`, was `yellow_pad`, now archived); `pad`
+  subsystem on both launchers. Confirmed on the robot and VM; see TF09.
+- 2026-12-02: `make pull` prints `CLEAN`/`PULLED`/`FAIL` per package
+  instead of `ok` (chore).
+- 2026-11-23 to 2026-12-02: F10 per-entry launch args done.
+  - `LAUNCH_FILES` entries may carry fixed args, e.g.
+    `("dome_nav", "robot.launch.py", {"unit": "nav2"})`; placement rule in
+    `stack/launch_conventions.md`.
+  - TF10.6 verified: slam + Nav2 on the robot, explorer on the VM, each
+    started once.
 - 2026-11-19: F05 TF05.4 and F08.
   - **TF05.4:** `gendrv.launch.py` → `drivers.launch.py`; new `slam` (`sl`)
     and `semantic` (`se`) subsystems; `--sim_time` and `--map_name` reach the

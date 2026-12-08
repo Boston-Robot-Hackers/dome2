@@ -4,9 +4,17 @@
 
 Each package gets its own commit in its own repo.
 
-## TF07.0 — dome_vision: launch passes the installed config; no env var
+## Status
 
-**Status**: done (2026-11-19)
+| Step | Title | Status |
+|---|---|---|
+| TF07.0 | dome_vision: launch passes the installed config; no env var | done (2026-11-19) |
+| TF07.1 | dome_voice: path by parameter; rename to `voice.yaml` | done (2026-11-19) |
+| TF07.2 | References | done (2026-11-19) |
+| TF07.3 | The robot: `.bashrc` and `--symlink-install` | done (2026-11-19) |
+| TF07.4 | Feature test suite and robot check | done (2026-11-19) |
+
+## TF07.0 — dome_vision: launch passes the installed config; no env var
 
 **Description**:
 
@@ -23,8 +31,6 @@ Each package gets its own commit in its own repo.
 **Result:** `node.py` no longer reads `DOME_VISION_CONFIG`, and the unused `import os` is gone. The launch passes `config or bl.find(...)`. New `test_robot_launch_defaults_to_the_installed_config`. The empty-config test now sets the variable, to prove it is ignored. dome_vision_ros: 95 passed; dome_vision: 217.
 
 ## TF07.1 — dome_voice: path by parameter; rename to `voice.yaml`
-
-**Status**: done (2026-11-19)
 
 **Description**:
 
@@ -50,8 +56,6 @@ Each package gets its own commit in its own repo.
 
 ## TF07.2 — References
 
-**Status**: done (2026-11-19)
-
 **Description**: Update everything that names the variables or `voice_config.yaml`:
 
 - dome_semantic's `tools/power_load_test.sh`, `notes.md`, `power_testing.md` and TF33
@@ -71,8 +75,6 @@ Each package gets its own commit in its own repo.
 
 ## TF07.3 — The robot: `.bashrc` and `--symlink-install`
 
-**Status**: done (2026-11-19)
-
 **Description**:
 
 - **The user removes** the `DOME_VOICE_CONFIG` and `DOME_VISION_CONFIG` exports from `~/.bashrc`.
@@ -89,8 +91,6 @@ Each package gets its own commit in its own repo.
 - **tmux still handed them to new panes**, from the server's stored environment. They were cleared with `tmux set-environment -g -u`. Both are recorded in dome2's `notes.md`.
 
 ## TF07.4 — Feature test suite and robot check
-
-**Status**: done (2026-11-19)
 
 **Description**: Run the dome_vision, dome_voice and dome2 suites. Then run F07's demo on the robot.
 

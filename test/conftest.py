@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 # conftest.py — shared fixtures: load launch files without a ROS runtime
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 3
 # Created: 2026-11-16
-# Updated: 2026-11-16
+# Updated: 2026-12-05
 # Open Source Under MIT license
 
 import importlib.util
 import sys
 import types
 from pathlib import Path
-
-import pytest
 
 LAUNCH_DIR = Path(__file__).parent.parent / "launch"
 
@@ -27,7 +25,6 @@ def install_better_launch_stub():
     bl_stub.BetterLaunch = object
     bl_stub.launch_this = launch_this_stub
     sys.modules.setdefault("better_launch", bl_stub)
-    sys.modules.setdefault("click", pytest.importorskip("click"))
 
 
 def load_launch_file(file_name: str) -> types.ModuleType:
@@ -38,13 +35,3 @@ def load_launch_file(file_name: str) -> types.ModuleType:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-@pytest.fixture(scope="session")
-def robot_launch():
-    return load_launch_file("robot.launch.py")
-
-
-@pytest.fixture(scope="session")
-def remote_launch():
-    return load_launch_file("remote.launch.py")

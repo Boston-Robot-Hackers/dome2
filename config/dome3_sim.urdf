@@ -208,7 +208,7 @@
   </link>
   <joint name="base_link_to_camera_link" type="fixed">
     <parent link="base_link"/><child link="camera_link"/>
-    <origin xyz="0.13 0 0.075" rpy="-1.6580627893946132 0 -1.5707963267948966"/>
+    <origin xyz="0.13 0 0.075" rpy="-1.6406094968746698 0 -1.5707963267948966"/>
   </joint>
 
   <!-- ===== Gazebo Harmonic simulation extensions ===== -->

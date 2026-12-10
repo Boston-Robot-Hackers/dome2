@@ -35,6 +35,7 @@ have none. dome2's section was brought up to date for F13 on 2026-12-05.
 | `pad.launch.py` | `dome_control`, `dome_voice` | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
 | `dev.launch.py` | `dome_control`, `dome_vision_ros` | `foxglove` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
 | `station.launch.py` | `dome_viz` with drive arrows, `dome_voice`'s LLM node, `dome_pad`'s buttons, optionally `dome_nav`'s explorer | `viz`, `llm`, `pad`, `explorer`, `map_name`, `sim_time` | 2026-12-05 | Refusal shown on the VM; not run in full yet (TF13.7) | **keep** (F13) |
+| `vm_sim.launch.py` | Gazebo, the spawned robot, the bridge, `robot_state_publisher`, the laser frame, `sim_cmd_watchdog` | `world_name` | 2026-12-10 | Being built (F06) | **keep** (F06) |
 | `gendrv.launch.py` | `linorobot2_bringup` with dome2's URDF and EKF | none | 2026-11-05 | **Pass**: every run (`d`) | **rename** to `drivers.launch.py` (decided 2026-11-17; done 2026-11-19, TF05.4). dome2 owns the drivers. |
 | `dome_control.launch.py` | Wrapper: picks `dome_control`'s robot or remote file from `$DOME_MODE` | none | 2026-08-05 | Pass via E2a | **delete**. `LAUNCH_FILES` points at `dome_control` directly. Removes the hidden `$DOME_MODE` switch. |
 | `dome_vision.launch.py` | Wrapper for `dome_vision_ros`'s `robot.launch.py` | none | 2026-08-05 | Pass via E1 | **delete**. Point `LAUNCH_FILES` directly. |
@@ -52,7 +53,7 @@ have none. dome2's section was brought up to date for F13 on 2026-12-05.
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `mission_explore.launch.py` | `mission_node`, plus `dome_nav`'s `sim_nav_full` or `robot_explore` | `sim_mode`, `map_name`, `world_name`, `urdf_name` | 2026-08-01 | Can't be shown now: needs Nav2 | **blocked** on `dome_nav` I13 and `dome_control` F19. It includes `dome_nav`, which breaks the two-level rule. Later: the combined launch moves to dome2, and `dome_mission`'s own `robot.launch.py` starts only `mission_node`. |
+| `mission_explore.launch.py` | `mission_node`, plus `dome_nav`'s `sim_nav_full` (deleted 2026-12-10: sim mode broken) or `robot_explore` | `sim_mode`, `map_name`, `world_name`, `urdf_name` | 2026-08-01 | Can't be shown now: needs Nav2 | **blocked** on `dome_nav` I13 and `dome_control` F19. It includes `dome_nav`, which breaks the two-level rule. Later: the combined launch moves to dome2, and `dome_mission`'s own `robot.launch.py` starts only `mission_node`. |
 
 ## dome_nav (12 files)
 
@@ -71,12 +72,12 @@ these files alone.
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `sim_nav_full.launch.py` | Whole sim: includes the four `sim_*` pieces below, plus `slam_manager` | `map_name`, `world_name`, `urdf_name`, 5 explore tunings | 2026-07-30 | Never tested | **F06** |
-| `sim_robot.launch.py` | Gazebo, spawn, bridge, `robot_state_publisher`, laser TF | `world_name`, `urdf_name` | 2026-07-29 | Never tested | **F06** |
-| `sim_slam.launch.py` | `slam_toolbox` (sim) | none | 2026-07-14 | Never tested | **F06** |
-| `sim_nav2.launch.py` | Nav2 (sim) | none | 2026-07-14 | Never tested | **F06** |
-| `sim_explore_node.launch.py` | `explorer_manager_node` with sim tunings | `map_name` + 11 tunings | 2026-07-30 | Never tested | **F06** |
-| `sim_rviz.launch.py` | RViz with sim time | none | 2026-07-03 | Never tested | **F06** |
+| `sim_nav_full.launch.py` | Whole sim: includes the four `sim_*` pieces below, plus `slam_manager` | `map_name`, `world_name`, `urdf_name`, 5 explore tunings | 2026-07-30 | Never tested | **delete** (done 2026-12-10, F06 TF06.8). Replaced by dome2's `vm_sim.launch.py`. |
+| `sim_robot.launch.py` | Gazebo, spawn, bridge, `robot_state_publisher`, laser TF | `world_name`, `urdf_name` | 2026-07-29 | Never tested | **delete** (done 2026-12-10, F06 TF06.8). Replaced by dome2's `vm_sim.launch.py`. |
+| `sim_slam.launch.py` | `slam_toolbox` (sim) | none | 2026-07-14 | Never tested | **delete** (done 2026-12-10, F06 TF06.8). Replaced by dome2's `vm_sim.launch.py`. |
+| `sim_nav2.launch.py` | Nav2 (sim) | none | 2026-07-14 | Never tested | **delete** (done 2026-12-10, F06 TF06.8). Replaced by dome2's `vm_sim.launch.py`. |
+| `sim_explore_node.launch.py` | `explorer_manager_node` with sim tunings | `map_name` + 11 tunings | 2026-07-30 | Never tested | **delete** (done 2026-12-10, F06 TF06.8). Replaced by dome2's `vm_sim.launch.py`. |
+| `sim_rviz.launch.py` | RViz with sim time | none | 2026-07-03 | Never tested | **delete** (done 2026-12-10, F06 TF06.8). Replaced by dome2's `vm_sim.launch.py`. |
 
 Experiments.
 
@@ -84,7 +85,7 @@ Experiments.
 |---|---|---|---|---|---|
 | `nav_experiment.launch.py` | SLAM + trimmed Nav2 + optional explorer, configs passed as paths | `slam_config`, `nav2_config`, `use_sim_time`, `map_name`, 2 tunings | 2026-07-30 | Experiment harness (C2 CPU work) | **delete**. Its one finding, the trimmed Nav2 node list, goes to I13's Nav2 rework. |
 | `nav2_experiment_navigation.launch.py` | Trimmed copy of `nav2_bringup`'s `navigation_launch.py` | ROS launch args | 2026-07-16 | **Plain ROS launch file**, which breaks the better_launch rule. Cut idle load from 5.46 to 1.07. | **delete** with `nav_experiment`. Record the trimmed `lifecycle_nodes` list in I13 first. |
-| `just_explorer.launch.py` | `explorer_manager_node` alone | `map_name`, `use_sim_time`, 12 tunings | 2026-07-30 | Debug tool for F31 (`simhowto.md`) | **delete** (decided 2026-11-17). F06 makes the explorer its own stage, selectable with `--options`, and moves its tunings into params YAML files chosen by one argument. |
+| `just_explorer.launch.py` | `explorer_manager_node` alone | `map_name`, `use_sim_time`, 12 tunings | 2026-07-30 | Debug tool for F31 (`simhowto.md`) | **delete** (decided 2026-11-17). F06 makes the explorer its own stage, selectable with a boolean argument on `vm_sim.launch.py`, and moves its tunings into params YAML files chosen by one argument. |
 
 ## dome_pad (2 files)
 
@@ -142,7 +143,7 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
   `remote`; `dome_vision` `remote`; `nav_experiment`,
   `nav2_experiment_navigation` and `just_explorer`.
 - **blocked**: 3. `robot_nav`, `robot_explore`, `mission_explore`.
-- **F06**: 6. The `sim_*` files.
+- **F06**: 6. The `sim_*` files, deleted 2026-12-10 (TF06.8).
 - **decide**: none left. The remaining confirmations are in TF05.1.
 
 ## Things outside the launch files that must change too

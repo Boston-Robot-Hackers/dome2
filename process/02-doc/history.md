@@ -3,6 +3,17 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-10: **F06 built: the whole stack runs in Gazebo on the VM.**
+  Decisions (a)–(d) taken (sim URDF copied into dome2 with a parity test;
+  Gazebo inline in `vm_sim.launch.py`, nav from dome_nav's units; the sim's
+  own `twist_mux`; a separate `sim` argument in dome_nav). Stages 1–6 run
+  and recorded (TF06.0–.9, .11, .12); dome_nav's six `sim_*` launches
+  deleted, breaking `mission_explore`'s sim mode. New `house` world (25 of
+  28 goals in 12 min). dome_viz gained `--replay`, so the page's arrows
+  drive the sim. `dm sim` / `dm sim-explore`. F17 rescoped to a camera in
+  sim and approved; F18 (voice in base) written with notes on a wider
+  launch/make tidy. dome_nav: F52 (faster on long goals) written, I35
+  filed, I24 given evidence. The Makefile reorganized into sections.
 - 2026-12-09: **F06's `twist_mux` decision given evidence, and F17 written.**
   `twist_mux` was tried by hand against a running sim on the VM: the page's
   drive path works through it, the sim has no command watchdog (Gazebo

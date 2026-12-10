@@ -2,42 +2,45 @@
 
 ## Open
 
-### Status when we left off (2026-12-09)
+### Status when we left off (2026-12-10)
 
-**F06's fourth decision now has evidence, and F17 is written.** Nothing was
-coded; no feature closed. `twist_mux` was tried by hand against a running
-sim on the VM. Full run in `process/04-tasks/results/TF06-results.md`;
-durable facts in `notes.md` (*The sim on the VM*).
+**F06 is built and run; only TF06.10 is left.** The VM runs the whole
+stack in Gazebo with one command. Details in `TF06-results.md`; facts in
+`notes.md` (*The sim on the VM*).
 
-- **The sim has no velocity gate.** The map page's `/cmd_vel_page` and
-  `/cmd_vel_stop` have no subscriber, because `twist_mux` is started by
-  `drivers.launch.py`, which is robot-only. Started by hand it carries the
-  page's drive through correctly, so nothing is missing from dome_viz.
-- **A dropped publisher is a runaway robot in sim:** Gazebo's diff drive
-  latches the last command. The sim needs its own watchdog — now a stage-5
-  requirement (TF06.6).
-- **The `twist_mux` choice itself is still the user's** (TF06.0): run it in
-  sim and move the sim collision monitor to `cmd_vel_nav2`, or accept a
-  view-only sim page and say so in the README.
-- **F06 also gained a driving stage** (stage 5 now "viewing and driving")
-  and **F17** was written: mission, vision and voice in sim, following F06.
-  Not approved, unranked, `[new]` in the backlog.
-- **The 2026-12-08 cleanup pass is pushed as of this checkpoint.**
+- **Run it:** `dm sim WORLD=house MAP=house1`, then `dm sim-explore`. Both
+  set `ROS_DOMAIN_ID=42`. Station is included; the page's arrows drive the
+  sim (dome_viz's new `--replay`, so sim time alone no longer turns them off).
+- **TF06.10 is the user's:** open the page during `dm sim` and drive with
+  the arrows. Then F06 can close.
+- **dome_nav's `sim_*` launches are deleted**, so `dome_mission`'s
+  `mission_explore` sim mode is broken (accepted by the user).
+- **Explorer findings from the `house` world** went to dome_nav: I35 (goal
+  at the map's edge floods NavFn errors) and I24 (blacklist cleared, same
+  goal re-sent). dome_nav **F52** (faster on long goals) is written, ranked
+  last, three decisions open.
+- **A wider tidy of launch files and make targets** is sketched in F18's
+  notes. The user isn't happy with it yet; nothing to do until they decide.
+- **Committed this checkpoint:** dome2, dome_nav, dome_viz.
 
 ### Next
 
-**Approved to start: F06's TF06.0 only** — and the user says when. The rest
+**Approved to start: F06's remaining steps and F17** (2026-12-10); F17
+waits on F06. The rest
 is not in order; the order is `stack/backlog-rank.md`, which `make backlog`
 prints with every package's open work (F15).
 
 **Approved**
 
-- **F06, TF06.0** on the VM: settle the four decisions (launch shape, sim
-  URDF, `dome_nav`'s `sim_*.launch.py`, `twist_mux` in sim). The fourth has
-  its evidence; the choice is the user's. Don't start until the user says so.
+- **F17**, a camera in the sim (`F17-camera-in-sim.md`), approved
+  2026-12-10. Waits on F06's stages working on the VM; then TF17.0.
+- **F06**: all built; left is TF06.10, the user driving the sim from the
+  page. Then close F06.
 
 **Ready, not approved**
 
+- **F18**, voice in base (not to start yet). Its notes hold the proposed
+  launch/make tidy; the user is still deciding.
 - **Try dome_nav's slam fix on the robot** (its I33: slam added a scan only
   about every 0.9 m, so the map froze after short moves). Run split
   exploration with a new map name: `explore.launch.py --map_name f11c
@@ -57,7 +60,6 @@ prints with every package's open work (F15).
 - **dome_viz chore:** "Robot not connected" while the camera streams.
 - **Measure the Pi's CPU cost of `station.launch.py` on the Pi.** No figures
   exist anywhere; method is in dome_viz's TF01 (`top -b -d 60 -n 2`).
-- **F17**, once F06's five stages work on the VM.
 - Resume **F02**. TF02.0 and TF02.1 could start now.
 
 **Waiting on something**
@@ -78,8 +80,8 @@ prints with every package's open work (F15).
 - **`dome_control`'s `control.yaml` is parked by the user.** It lives in
   `~/.dome/config`, untracked, and `config set` rewrites it. The repo copy,
   `config/control-config.yaml`, is used by nothing.
-- **Four `[new]` items are unranked:** dome2/F17, dome_nav/F37, F50, F51.
-  Rank them or leave them.
+- **The launch/make tidy** (F18's notes): control into base, `dev`, and
+  `replay` as make or launch.
 
 ### Caveats
 

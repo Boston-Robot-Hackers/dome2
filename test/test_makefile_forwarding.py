@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — dome2's Makefile reaches other packages' targets
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-06
-# Updated: 2026-12-06
+# Updated: 2026-12-10
 # Open Source Under MIT license
 """The forwarded targets run against a stub dome_viz, never the real one.
 
@@ -82,3 +82,27 @@ def test_test_target_runs_pytest_in_the_package(make):
     completed = make("-n", "test", "PKG=dome_a")
     assert completed.returncode == 0
     assert "cd ../dome_a && /usr/bin/python3 -m pytest test" in completed.stdout
+
+
+def test_sim_runs_vm_sim_on_the_sim_domain(make):
+    completed = make("-n", "sim")
+    assert completed.returncode == 0
+    assert "ROS_DOMAIN_ID=42 bl dome2 vm_sim.launch.py" in completed.stdout
+    assert "--world_name house --map_name house" in completed.stdout
+    assert "--gui" not in completed.stdout
+
+
+def test_sim_passes_world_map_and_gui(make):
+    stdout = make("-n", "sim", "WORLD=multi_room", "MAP=m1", "GUI=1").stdout
+    assert "--world_name multi_room --map_name m1 --gui True" in stdout
+
+
+def test_map_defaults_to_the_world(make):
+    assert "--map_name narrow_door" in make("-n", "sim", "WORLD=narrow_door").stdout
+
+
+def test_sim_explore_sends_the_goal_on_the_sim_domain(make):
+    stdout = make("-n", "sim-explore").stdout
+    assert "export ROS_DOMAIN_ID=42" in stdout
+    assert "python3 -m dome2.explore_server_up || exit 1" in stdout
+    assert "ros2 action send_goal --feedback /explore_area" in stdout

@@ -47,37 +47,36 @@ without `-r` the whole install aborts on them.
   and the rest of the launch carries on. Run `make stop` in dome_viz first.
 - **The drive arrows are on only through dome2** (`station.launch.py`) or dome_viz's `make drive`. `make view` leaves them off. Intended.
 
-## The sim on the VM (2026-12-09)
+## The sim on the VM (F06, updated 2026-12-10)
 
-Found while settling F06's `twist_mux` decision; the full run is in
-`process/04-tasks/results/TF06-results.md`.
+Runs and measurements are in `process/04-tasks/results/TF06-results.md`.
 
-- **The sim has no velocity gate.** `twist_mux` runs in base, started by
-  `drivers.launch.py`, which is robot-only. So in sim the map page's
-  `/cmd_vel_page` and `/cmd_vel_stop` have **no subscriber at all**, and
-  Nav2's collision monitor writes straight to `/cmd_vel`
-  (`nav2_params_explore_sim.yaml`). F14's single-publisher guarantee is
-  absent in sim. Started by hand, the mux carries the page's drive through
-  correctly, so nothing is missing from dome_viz.
-- **Gazebo's diff drive latches the last command.** A publisher that stops
-  leaves the sim robot driving indefinitely; it took an explicit zero to
-  halt it. The robot's base firmware expires commands, so this cannot happen
-  there — **the sim needs its own watchdog.**
-- **`twist_mux` defaults to `use_sim_time: False`.** Started plainly it
-  reads the wall clock while its input timeouts are 0.5 s. Under sim it must
-  be started with `True`.
-- **dome_viz needs `--sim_time True` in sim.** Its bridge makes every scan
-  wait for its transform (`bridge_node.py:27`), which cannot succeed on the
-  wall clock against a `/clock` sim, while the latched map still draws.
-  Suspected cause of a map page with no scan on it; not yet confirmed.
-- **The `ros2` daemon is unreliable on the VM.** `ros2 lifecycle get` and
-  `ros2 param get` answered `Node not found` for live nodes; the same calls
-  with `--no-daemon --spin-time 8` worked. This is the opposite of the
-  robot's rule under *Runtime gotchas* above.
-- **Killing the launches leaves `gz sim` running.** `gz sim server` and
-  `gz sim gui` survive. Check `pgrep -af "gz sim"` before restarting.
-- **Installed on the VM:** `twist_mux` 4.5.0 (apt, 2026-12-09, by hand —
-  no launch file starts it). `topic_tools` is not installed.
+- **Run it with `dm sim WORLD=house MAP=house1`, then `dm sim-explore`.**
+  Both set `ROS_DOMAIN_ID=42`; the robot is on 0 and anything there can
+  drive it. `vm_sim.launch.py` refuses domain 0. gz transport ignores the
+  ROS domain, so two sims on one VM still collide ("Another world of the
+  same name is running").
+- **Headless by default.** The software-rendered Gazebo window took ~460 %
+  CPU and starved Nav2 until its heartbeat failed. `GUI=1` shows it anyway.
+- **The sim has its own `twist_mux` and `sim_cmd_watchdog`.** Gazebo's diff
+  drive latches the last command; the watchdog relays `/cmd_vel` to
+  `/cmd_vel_base` and sends zero after 200 ms, as the base firmware does.
+  The mux needs `use_sim_time: True`.
+- **Nav2's `docking_server` also publishes `/cmd_vel`**, idle, because
+  upstream's `navigation_launch.py` loads it with no remap. `check-cmd-vel`
+  allows it; we keep upstream's launch rather than copy it.
+- **better_launch passes the *top-level* file's arguments, defaults
+  included, to every include** (`wrapper.py:325`, `launcher.py:2220`), not
+  the including file's. A file that may be included by another must pass
+  what its own includes need explicitly; `pass_launch_func_args=False`
+  stops the pass-through.
+- **`ros2 action list` can't say whether the sim is up.** Through the
+  daemon it lists a stopped sim's action for a while; with `--no-daemon` it
+  returns before discovery. Ask the server: `dome2/explore_server_up.py`.
+- **SIGINT to a headless `bl` orphans its nodes** (each runs in its own
+  session). Stop them by PID; Ctrl-C in an interactive `bl` is fine.
+- **dome_viz's `--replay True`, not `--sim_time`, turns the page's arrows
+  off.** Sim time alone means the Gazebo sim, which has a robot.
 
 ## Key design decisions
 

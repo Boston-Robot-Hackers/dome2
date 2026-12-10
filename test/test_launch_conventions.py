@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch_conventions — static checks of stack/launch_conventions.md
 # Author: Pito Salas and Claude Code
-# Version: 14
+# Version: 15
 # Created: 2026-11-17
-# Updated: 2026-12-05
+# Updated: 2026-12-10
 # Open Source Under MIT license
 """Check every DOME launch file against stack/launch_conventions.md.
 
@@ -69,7 +69,6 @@ KNOWN_EXCEPTIONS = [
     ("dome_nav", "robot_nav.launch.py"),
     ("dome_nav", "robot_explore.launch.py"),
     ("dome_mission", "mission_explore.launch.py"),
-    ("dome_nav", "sim_*.launch.py"),
 ]
 
 # repo/file or doc path; F05 steps remove entries as they fix them.
@@ -426,8 +425,14 @@ def test_dome2_include_args_fit_their_target(path, package, file_name, fixed_arg
     declared = target_annotations(package, file_name)
     if declared is None:
         pytest.skip(f"{package}/{file_name} is not a better_launch file in src")
+    fixed_args = dict(fixed_args)
+    # An option of include itself, not an argument of the target. False
+    # turns off better_launch's pass-through by name.
+    is_forwarding = fixed_args.pop("pass_launch_func_args", True)
     for name, value in fixed_args.items():
         assert declared.get(name) == type(value).__name__, name
+    if not is_forwarding:
+        return
     forwarded = entry_annotations(path)
     for name in forwarded.keys() & declared.keys():
         assert forwarded[name] == declared[name], name

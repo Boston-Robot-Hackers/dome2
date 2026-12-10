@@ -112,3 +112,10 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: One of the steps left is the safety check: the robot must stop when the pad is switched off mid-drive.
 - Now: Two demo steps left, then close
 
+
+### dome_nav/F52
+
+- Kind: new
+- What: While exploring, drive faster toward far goals and stay gentle on near ones: the explorer sets Nav2's speed limit per goal from its distance.
+- Why: Asked for after the `house` sim run, where 7 of 28 goals were 8 to 14 m away at the tight-space speed. Ranked last by the user.
+- Now: Written 2026-12-10; three decisions open (TF52.0), not approved

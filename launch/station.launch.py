@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # station.launch.py — the remote computer: map view, LLM node, pad buttons
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-05
-# Updated: 2026-12-05
+# Updated: 2026-12-10
 # Open Source Under MIT license
 #
 # Usage:
@@ -14,9 +14,10 @@
 
 The map view is started with its drive arrows, so anyone who can open the
 page can move the robot; for view only, run `bl dome_viz remote.launch.py`.
-The pad's Joke key needs the LLM node. better_launch passes this file's
-arguments to every included file that declares the same name, which is how
-`map_name` reaches dome_nav and `sim_time` reaches dome_nav and dome_viz.
+The pad's Joke key needs the LLM node. `sim_time` and `map_name` are
+passed to the includes explicitly, not left to better_launch's pass-through
+by name: that passes the *top-level* file's arguments, which are not
+station's when vm_sim.launch.py includes it.
 """
 
 from better_launch import BetterLaunch, launch_this
@@ -49,17 +50,24 @@ def station_launch(
     map_name : str
         The map the explorer records. Required with --explorer True.
     sim_time : bool
-        Use simulated time (/clock), for bag replay.
+        Use simulated time (/clock): with vm_sim.launch.py, where the page
+        drives the sim robot. A bag replay uses dome_viz's `make replay`.
     """
     bl = BetterLaunch()
     if explorer and not map_name:
         refuse(bl, "station.launch.py --explorer True needs --map_name <name>.")
         return
     if viz:
-        bl.include("dome_viz", "remote.launch.py", teleop=True)
+        bl.include("dome_viz", "remote.launch.py", teleop=True, sim_time=sim_time)
     if llm:
         bl.include("dome_voice", "remote.launch.py")
     if pad:
         bl.include("dome_pad", "remote.launch.py")
     if explorer:
-        bl.include("dome_nav", "remote.launch.py", unit="explorer")
+        bl.include(
+            "dome_nav",
+            "remote.launch.py",
+            unit="explorer",
+            map_name=map_name,
+            sim_time=sim_time,
+        )

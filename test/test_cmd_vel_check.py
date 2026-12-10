@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_cmd_vel_check — the live /cmd_vel check reads publishers from topic info
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-05
-# Updated: 2026-12-05
+# Updated: 2026-12-10
 # Open Source Under MIT license
 """Check `publisher_nodes` against `ros2 topic info -v` output.
 
@@ -11,7 +11,7 @@ ROBOT_OUTPUT is the robot's real output from 2026-12-05 (F14's TF14.7), cut to
 the lines that matter: twist_mux publishes, the base driver subscribes.
 """
 
-from dome2.cmd_vel_check import publisher_nodes
+from dome2.cmd_vel_check import gated, publisher_nodes
 
 ENDPOINT = """
 Node name: {name}
@@ -45,3 +45,15 @@ def test_subscribers_only_means_no_publishers():
         name="gendrv", kind="SUBSCRIPTION"
     )
     assert publisher_nodes(output) == []
+
+
+def test_idle_docking_server_is_allowed():
+    assert gated(["docking_server", "twist_mux"])
+
+
+def test_other_second_publisher_fails():
+    assert not gated(["twist_mux", "teleop"])
+
+
+def test_docking_server_alone_fails():
+    assert not gated(["docking_server"])

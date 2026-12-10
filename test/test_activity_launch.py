@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-05
-# Updated: 2026-12-05
+# Updated: 2026-12-10
 # Open Source Under MIT license
 """Run each dome2 launch file's entry function against a recording stand-in.
 
@@ -26,14 +26,18 @@ SLAM = ("dome_nav", "robot.launch.py", {"unit": "slam"})
 NAV2 = ("dome_nav", "robot.launch.py", {"unit": "nav2"})
 EXPLORER = ("dome_nav", "robot.launch.py", {"unit": "explorer"})
 ANNOUNCER = ("dome_nav", "robot.launch.py", {"unit": "announcer"})
-REMOTE_EXPLORER = ("dome_nav", "remote.launch.py", {"unit": "explorer"})
+REMOTE_EXPLORER = (
+    "dome_nav",
+    "remote.launch.py",
+    {"unit": "explorer", "map_name": "kitchen", "sim_time": False},
+)
 CONTROL = ("dome_control", "robot.launch.py", {})
 VISION = ("dome_vision_ros", "robot.launch.py", {})
 SEMANTIC = ("dome_semantic", "robot.launch.py", {})
 SPEECH = ("dome_voice", "robot.launch.py", {})
 LLM = ("dome_voice", "remote.launch.py", {})
 PAD_BUTTONS = ("dome_pad", "remote.launch.py", {})
-VIZ = ("dome_viz", "remote.launch.py", {"teleop": True})
+VIZ = ("dome_viz", "remote.launch.py", {"teleop": True, "sim_time": False})
 FOXGLOVE = ("foxglove_bridge", "foxglove_bridge_launch.xml", {})
 
 ACTIVITY_FILES = ["explore", "semantic", "pad", "dev", "station"]
@@ -107,6 +111,21 @@ def test_activity_includes(monkeypatch, name, launch_args, expected):
     recording = run_launch(monkeypatch, name, **launch_args)
     assert recording.includes == expected
     assert recording.shutdown_reasons == []
+
+
+def test_station_passes_sim_time_itself(monkeypatch):
+    """Not by better_launch's pass-through, which carries the top-level
+    file's arguments: vm_sim.launch.py has no sim_time (F06 TF06.12)."""
+    recording = run_launch(
+        monkeypatch, "station", sim_time=True, explorer=True, map_name="kitchen"
+    )
+    viz, remote_explorer = recording.includes[0], recording.includes[-1]
+    assert viz[2]["sim_time"] is True
+    assert remote_explorer[2] == {
+        "unit": "explorer",
+        "map_name": "kitchen",
+        "sim_time": True,
+    }
 
 
 @pytest.mark.parametrize(

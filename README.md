@@ -133,6 +133,26 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 | `--viz`, `--llm`, `--pad` | `station` | `True` | `False` leaves that part out |
 | `--sim_time` | `explore`, `semantic`, `station` | `False` | Use `/clock`, for bag replay |
 
+### The simulation
+
+The VM runs the robot in Gazebo (F06). **The sim must not reach the robot**: both use ROS 2, and the robot is on domain 0. The sim runs on domain 42; `vm_sim.launch.py` refuses domain 0.
+
+```bash
+# terminal 1: Gazebo, the robot, slam, Nav2, the explorer, and station (page, LLM, pad buttons)
+dm sim WORLD=house MAP=house1    # WORLD: house (default), multi_room, simple_room, narrow_door; MAP defaults to WORLD
+
+# terminal 2: start exploring (mission isn't in the sim, so no intent; the action directly)
+dm sim-explore
+```
+
+- **Both targets set `ROS_DOMAIN_ID=42` themselves.** Any other terminal needs `export ROS_DOMAIN_ID=42` to see the sim.
+- **By hand**, `dm sim` is `ROS_DOMAIN_ID=42 bl dome2 vm_sim.launch.py --world_name house --map_name house1`. Add `--station False` to run station in its own terminal (`bl dome2 station.launch.py --sim_time True`).
+
+- **Gazebo runs headless.** Its window renders in software on the VM and stalls Nav2; `GUI=1` (or `--gui True`) shows it anyway. The map page shows the sim without it.
+- **Stages are arguments:** `--slam False --nav2 False --explorer False` starts the robot alone, with no `--map_name`. `--explore_params <file>` tunes the explorer from a file in dome_nav's `config/`.
+- **`sim_cmd_watchdog`** stops the sim robot when commands stop for 200 ms, as the base firmware does; Gazebo's diff drive would otherwise keep the last command.
+- **The Yellow Pad can't drive the sim**: its firmware connects to the Pi's address.
+
 ## How it works
 
 dome2 holds **one launch file per activity**, plus base and the driver bringup. Each is a short list of includes of other packages' launch files, with an `if` for each optional part. There are no presets or options: you pick a file.
@@ -154,6 +174,7 @@ dome2 holds **one launch file per activity**, plus base and the driver bringup. 
 | `dev.launch.py` | robot | control, vision | no |
 | `station.launch.py` | remote | map view, LLM node, pad buttons | only with `--explorer True` |
 | `drivers.launch.py` | robot | the drivers alone; `base.launch.py` includes it | no |
+| `vm_sim.launch.py` | remote | the robot simulated in Gazebo, and station; see *The simulation* | yes, unless `--slam False --explorer False` |
 
 DOME's packages and where each one runs are in the [package table](stack/README.md#packages). dome2 also launches two outside packages: `linorobot2_bringup` (base driver, EKF, URDF) and `foxglove_bridge`.
 
@@ -165,6 +186,7 @@ DOME's packages and where each one runs are in the [package table](stack/README.
 | `config/dome3.urdf` | Robot URDF, generated from `dome3.durdf`; don't edit by hand |
 | `config/ekf.yaml` | `robot_localization` EKF parameters (30 Hz, 2D mode) |
 | `config/twist_mux.yaml` | `twist_mux`'s inputs, priorities and the `/stop` lock |
+| `config/dome3_sim.urdf` | The robot for Gazebo: a hand-kept copy of `dome3.urdf` with physics and plugins |
 
 ### Stack commands
 

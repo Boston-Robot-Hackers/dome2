@@ -37,9 +37,9 @@ These are blocked on `dome_nav` I13 and left untouched until it is fixed:
 
 - `dome_nav`: `robot_nav.launch.py`, `robot_explore.launch.py`
 - `dome_mission`: `mission_explore.launch.py`, which also breaks the
-  two-level rule
-
-The `dome_nav` `sim_*.launch.py` files are untested and belong to F06.
+  two-level rule. Its sim mode is broken: it includes `dome_nav`'s
+  `sim_nav_full.launch.py`, deleted in F06 (2026-12-10). The sim is
+  dome2's `vm_sim.launch.py`.
 
 ## Only demonstrated configurations
 
@@ -80,6 +80,7 @@ Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
 | `pad.launch.py` | robot | control, voice |
 | `dev.launch.py` | robot | control, vision |
 | `station.launch.py` | remote | map view, LLM node, pad buttons |
+| `vm_sim.launch.py` | remote | the simulated robot in Gazebo (F06) |
 
 - **One file per activity.** Each is a plain list of `bl.include` calls
   that point **directly** at package-level files, with `if` on its boolean

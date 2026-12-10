@@ -24,6 +24,8 @@ setup(
     description="TODO: Package description",
     license="MIT",
     entry_points={
-        "console_scripts": [],
+        "console_scripts": [
+            "sim_cmd_watchdog = dome2.sim_cmd_watchdog:main",
+        ],
     },
 )

@@ -40,6 +40,15 @@ only, never the whole repo. The package itself is built with
 `colcon build --packages-select dome2` (plain, never `--symlink-install`) from `~/ros2_ws` and launched with
 `bl dome2 <file>` (`explore.launch.py`, `station.launch.py`; README, *Running the robot*).
 
+`uv` is not installed on the Pi or the VM. There, use `/usr/bin/python3 -m
+pytest` and the ruff paths in `process/02-doc/current.md`'s *Caveats*.
+
+## Modules with no literate doc
+
+These get no doc in `process/01-literate/` and are never reported stale
+(user, 2026-12-08): `dome2/backlog.py`, `dome2/launch_refusal.py`, and the
+power tools (`tools/power_load_test.sh`).
+
 ## Session Start
 
 At session start, read `process/02-doc/current.md`'s `## Open` section for status and

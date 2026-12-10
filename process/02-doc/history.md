@@ -3,6 +3,14 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-09: **F06's `twist_mux` decision given evidence, and F17 written.**
+  `twist_mux` was tried by hand against a running sim on the VM: the page's
+  drive path works through it, the sim has no command watchdog (Gazebo
+  latches the last command), and the mux needs `use_sim_time: True`. Results
+  in `process/04-tasks/results/TF06-results.md`, durable facts in
+  `notes.md`. F06 gained a fourth decision and a driving stage; **F17** (the
+  rest of the stack in sim: mission, vision and voice) was written, not
+  approved.
 - 2026-12-08: **Cleanup pass.** Archived task files converted to the
   `## Status` table; `make backlog` reports a bad rank block in one line;
   the power load test moved here from dome_semantic; literate docs 02, 03

@@ -12,6 +12,10 @@
 
 F14 added `twist_mux` to `package.xml`, but the Pi didn't have it: base started without it and nothing could drive. After a pull, run `rosdep install --from-paths src --ignore-src -y` from `~/ros2_ws` before rebuilding and `make base-restart`. Base's journal names the missing package (`PackageNotFoundError`).
 
+**This workspace needs `-r`** (2026-12-08): two keys have no definition —
+`dome_vision`, a plain library, and `gazebo_ros_pkgs` in linorobot2 — so
+without `-r` the whole install aborts on them.
+
 ## Build with plain `colcon build` (2026-12-05)
 
 **Never `--symlink-install`** (the user's choice, 2026-12-05; it replaces the 2026-11-19 rule). Every edit, `config/` included, needs a rebuild before it runs (`stack/config_conventions.md`).
@@ -42,6 +46,38 @@ F14 added `twist_mux` to `package.xml`, but the Pi didn't have it: base started 
   started directly, dome2's `bridge_node` exits with "address already in use"
   and the rest of the launch carries on. Run `make stop` in dome_viz first.
 - **The drive arrows are on only through dome2** (`station.launch.py`) or dome_viz's `make drive`. `make view` leaves them off. Intended.
+
+## The sim on the VM (2026-12-09)
+
+Found while settling F06's `twist_mux` decision; the full run is in
+`process/04-tasks/results/TF06-results.md`.
+
+- **The sim has no velocity gate.** `twist_mux` runs in base, started by
+  `drivers.launch.py`, which is robot-only. So in sim the map page's
+  `/cmd_vel_page` and `/cmd_vel_stop` have **no subscriber at all**, and
+  Nav2's collision monitor writes straight to `/cmd_vel`
+  (`nav2_params_explore_sim.yaml`). F14's single-publisher guarantee is
+  absent in sim. Started by hand, the mux carries the page's drive through
+  correctly, so nothing is missing from dome_viz.
+- **Gazebo's diff drive latches the last command.** A publisher that stops
+  leaves the sim robot driving indefinitely; it took an explicit zero to
+  halt it. The robot's base firmware expires commands, so this cannot happen
+  there — **the sim needs its own watchdog.**
+- **`twist_mux` defaults to `use_sim_time: False`.** Started plainly it
+  reads the wall clock while its input timeouts are 0.5 s. Under sim it must
+  be started with `True`.
+- **dome_viz needs `--sim_time True` in sim.** Its bridge makes every scan
+  wait for its transform (`bridge_node.py:27`), which cannot succeed on the
+  wall clock against a `/clock` sim, while the latched map still draws.
+  Suspected cause of a map page with no scan on it; not yet confirmed.
+- **The `ros2` daemon is unreliable on the VM.** `ros2 lifecycle get` and
+  `ros2 param get` answered `Node not found` for live nodes; the same calls
+  with `--no-daemon --spin-time 8` worked. This is the opposite of the
+  robot's rule under *Runtime gotchas* above.
+- **Killing the launches leaves `gz sim` running.** `gz sim server` and
+  `gz sim gui` survive. Check `pgrep -af "gz sim"` before restarting.
+- **Installed on the VM:** `twist_mux` 4.5.0 (apt, 2026-12-09, by hand —
+  no launch file starts it). `topic_tools` is not installed.
 
 ## Key design decisions
 

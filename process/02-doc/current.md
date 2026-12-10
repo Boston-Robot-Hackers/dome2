@@ -2,61 +2,48 @@
 
 ## Open
 
-### Status when we left off (2026-12-08)
+### Status when we left off (2026-12-09)
 
-**A cleanup pass across the stack, committed in each repo, not pushed.**
-F16 (`dm`) is built; only its demo is left (TF16.6, on the VM).
+**F06's fourth decision now has evidence, and F17 is written.** Nothing was
+coded; no feature closed. `twist_mux` was tried by hand against a running
+sim on the VM. Full run in `process/04-tasks/results/TF06-results.md`;
+durable facts in `notes.md` (*The sim on the VM*).
 
-- **`.claude/` is the same everywhere.** dome_nav's four newer files went
-  into `j3`, then `j3` out to every other package, `dome` and `metawtf`
-  included. Each kept its own `settings.json`; dome_control, dome_voice,
-  metawtf and `dome` have the `ruff`-without-`uv` hook.
-- **The handoff heading is now `### Status when we left off`,** and
-  `### Next` has two new rules (`.claude/process.md`). The sibling
-  packages' `current.md` files still have the old heading and layout.
-- **The power load test lives here now** (`tools/power_load_test.sh`,
-  `process/02-doc/power_testing.md`), moved from dome_semantic.
-- **All nine sibling packages declare pytest in `setup.py`.** `colcon test`
-  is unverified: the base stack was running, so nothing was rebuilt. Stop
-  it, build one package (plain `colcon build`) and run `colcon test` on it.
-- **`make backlog`** gives a one-line error on a bad rank block.
-- **`rosdep` on this workspace needs `-r`:** two keys have no definition
-  (`dome_vision`, a plain library; `gazebo_ros_pkgs` in linorobot2).
-- **`dm <target>`** runs dome2's Makefile from any directory. On the VM:
-  `git pull` in `~/rosutils` once by hand, open a new terminal, `dm pull`.
-- **No literate doc** for `backlog.py`, `launch_refusal.py` or the power
-  tools (user, 2026-12-08: not wanted).
-
-**Earlier (2026-12-05):**
-
-**F14 is closed: the map page's Stop halts every velocity source.**
-twist_mux in base is the only publisher of `/cmd_vel`. The demo passed on
-the robot; `test_cmd_vel_gate.py` and `make check-cmd-vel` guard it.
-
-- **Pushed together:** dome2, dome_control, dome_pad, dome_nav, dome_viz,
-  ros2diag. On the VM: `make pull`, then rebuild (plain `colcon build`).
-- **dome_control publishes `/cmd_vel_control` in code** now, so its CLI is
-  behind the stop too (checked on the robot).
-- **Build rule changed:** plain `colcon build`, never `--symlink-install`
-  (user, 2026-12-05). Docs and `notes.md` updated.
-- **dome_viz F06 is closed** (2026-12-06): its remaining demo steps passed
-  on the robot. Recorded in dome_viz, not yet committed.
-- **Unmeasured:** the Pi's CPU cost of running `station.launch.py` on the
-  Pi. No figures exist anywhere; method is in dome_viz's TF01 (`top -b -d 60
-  -n 2`).
-- **Next:** the slam run, first in `stack/backlog-rank.md`. The installed slam params were
-  checked on the Pi tonight: 0.3 and 0.0.
+- **The sim has no velocity gate.** The map page's `/cmd_vel_page` and
+  `/cmd_vel_stop` have no subscriber, because `twist_mux` is started by
+  `drivers.launch.py`, which is robot-only. Started by hand it carries the
+  page's drive through correctly, so nothing is missing from dome_viz.
+- **A dropped publisher is a runaway robot in sim:** Gazebo's diff drive
+  latches the last command. The sim needs its own watchdog — now a stage-5
+  requirement (TF06.6).
+- **The `twist_mux` choice itself is still the user's** (TF06.0): run it in
+  sim and move the sim collision monitor to `cmd_vel_nav2`, or accept a
+  view-only sim page and say so in the README.
+- **F06 also gained a driving stage** (stage 5 now "viewing and driving")
+  and **F17** was written: mission, vision and voice in sim, following F06.
+  Not approved, unranked, `[new]` in the backlog.
+- **The 2026-12-08 cleanup pass is pushed as of this checkpoint.**
 
 ### Next
 
-**Not in order.** The order is `stack/backlog-rank.md`; `make backlog`
-prints it with every package's open work (F15).
+**Approved to start: F06's TF06.0 only** — and the user says when. The rest
+is not in order; the order is `stack/backlog-rank.md`, which `make backlog`
+prints with every package's open work (F15).
+
+**Approved**
+
+- **F06, TF06.0** on the VM: settle the four decisions (launch shape, sim
+  URDF, `dome_nav`'s `sim_*.launch.py`, `twist_mux` in sim). The fourth has
+  its evidence; the choice is the user's. Don't start until the user says so.
+
+**Ready, not approved**
 
 - **Try dome_nav's slam fix on the robot** (its I33: slam added a scan only
-  about every 0.9 m, so the map froze after short moves). Run
-  split exploration with a new map name: `explore.launch.py --map_name f11c
+  about every 0.9 m, so the map froze after short moves). Run split
+  exploration with a new map name: `explore.launch.py --map_name f11c
   --explorer False` on the Pi, `station.launch.py --explorer True --map_name
   f11c` on the VM. Watch for EKF "Failed to meet update rate" errors.
+- **F16's demo, TF16.6**, on the VM — all that is left of `dm`.
 - **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
   dome_voice's `current.md`.
 - **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
@@ -64,25 +51,35 @@ prints it with every package's open work (F15).
 - **I02: a full-stack run with drive** on 2 NN threads, watching
   `journalctl -kf | grep -i voltage`.
 - **EKF "Failed to meet update rate"** (30 Hz; updates took 40-300 ms), seen
-  with drivers, control, voice and pad on 2026-11-22. Undiagnosed: compare `top` idle vs. while
-  the robot speaks. Candidates: `voice_input`'s wake word and STT, Piper.
+  with drivers, control, voice and pad on 2026-11-22. Undiagnosed: compare
+  `top` idle vs. while the robot speaks. Candidates: `voice_input`'s wake
+  word and STT, Piper.
 - **dome_viz chore:** "Robot not connected" while the camera streams.
-- **F06, TF06.0** on the VM. Approved, but don't start until the user says so.
-- Land `dome_control`'s F19 (dome_mission `/intent` integration), tracked
-  in that package.
-- Resume F02. TF02.0 and TF02.1 could start now; TF02.2 and TF02.3 wait
-  for F19.
+- **Measure the Pi's CPU cost of `station.launch.py` on the Pi.** No figures
+  exist anywhere; method is in dome_viz's TF01 (`top -b -d 60 -n 2`).
+- **F17**, once F06's five stages work on the VM.
+- Resume **F02**. TF02.0 and TF02.1 could start now.
+
+**Waiting on something**
+
+- `dome_control`'s **F19** (dome_mission `/intent` integration) — tracked in
+  that package; F02's TF02.2 and TF02.3 wait for it.
 
 ### Chores
 
-- `colcon test` on one sibling package, once the base stack is stopped
-  (see the handoff above).
+- `colcon test` on one sibling package. Unverified everywhere: on 2026-12-08
+  the base stack was running, so nothing was rebuilt. Stop it, build one
+  package (plain `colcon build`), then run `colcon test` on it.
+- **The sibling packages' `current.md` files still have the old handoff
+  heading and layout.** `.claude/` itself is in sync everywhere.
 
 ### Decisions pending
 
 - **`dome_control`'s `control.yaml` is parked by the user.** It lives in
   `~/.dome/config`, untracked, and `config set` rewrites it. The repo copy,
   `config/control-config.yaml`, is used by nothing.
+- **Four `[new]` items are unranked:** dome2/F17, dome_nav/F37, F50, F51.
+  Rank them or leave them.
 
 ### Caveats
 

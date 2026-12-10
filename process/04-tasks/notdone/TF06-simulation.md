@@ -12,7 +12,7 @@
 | TF06.3 | Stage 2: SLAM in sim | not done |
 | TF06.4 | Stage 3: Nav2 in sim | not done |
 | TF06.5 | Stage 4: exploration in sim | not done |
-| TF06.6 | Stage 5: dome_viz on the sim | not done |
+| TF06.6 | Stage 5: dome_viz on the sim, with driving | not done |
 | TF06.7 | Retire or fold `dome_nav`'s old sim launch files | not done |
 | TF06.8 | Write the F06 test suite | not done |
 | TF06.9 | End-to-end demo on the VM | not done |
@@ -25,10 +25,17 @@
   `simhowto.md`. Write down what each piece does and what it depends on.
 - On the VM, check what is installed: Gazebo version, the `ros_gz`
   packages, and better_launch's `gazebo` module.
-- Settle F06's three decisions with the user: the launch shape, the sim
-  URDF, and the fate of `dome_nav`'s `sim_*.launch.py`.
+- Settle F06's four decisions with the user: the launch shape, the sim
+  URDF, the fate of `dome_nav`'s `sim_*.launch.py`, and whether the sim
+  runs `twist_mux` so the map page can drive and stop the sim robot.
 
-Record the results in this file.
+Record the results in `process/04-tasks/results/TF06-results.md`.
+
+**Already measured there (2026-12-09):** `twist_mux` was tried by hand
+against a running sim. The page's drive path works through it, the sim has
+no command watchdog, `twist_mux` defaults to `use_sim_time: False`, and the
+lidar's sim config is correct. The `twist_mux` decision now has evidence;
+the choice itself is still the user's.
 
 **No code before this step is approved.**
 
@@ -93,16 +100,34 @@ tunings.
 - **Manual on the VM:** an `exploration_start` intent on `/intent` makes
   the robot move and the map grow, and `/explore/status` reports progress.
 
-## TF06.6 — Stage 5: dome_viz on the sim
+## TF06.6 — Stage 5: dome_viz on the sim, with driving
 
-**Description**: Show the sim in dome_viz with sim time. This needs the
-`--sim_time` pass-through that `remote.launch.py` lacks today; fix it here
-if F05 hasn't.
+**Description**: Show the sim in dome_viz with sim time, and make the page's
+drive arrows and Stop reach the sim robot.
+
+- `--sim_time` must reach dome_viz. `station.launch.py` passes it and
+  `remote.launch.py` declares it, so check it rather than assuming F05 left
+  it undone.
+- Apply TF06.0's `twist_mux` decision. If the sim runs `twist_mux`, start it
+  with dome2's `config/twist_mux.yaml` and move the sim collision monitor's
+  output to `cmd_vel_nav2`, so `/cmd_vel` has exactly one publisher in sim
+  as on the robot. If not, say in the README that the sim page is view-only.
+- `twist_mux` is installed on the VM as of 2026-12-09 (apt, 4.5.0), but by
+  hand, not by any launch file.
+- Start it with `use_sim_time: True`: plainly started it reads the wall clock
+  while its input timeouts are 0.5 s (TF06-results.md).
+- **Give the sim a command watchdog.** Gazebo's diff drive latches the last
+  command, so a publisher that stops leaves the sim robot driving forever —
+  measured on 2026-12-09. The robot's base firmware expires commands; the sim
+  must too, or every dropped publisher is a runaway.
 
 **Test**:
 
 - **Static:** a test that `sim_time` reaches dome_viz `remote.launch.py`'s arguments.
-- **Manual:** the page shows the sim map and robot.
+- **Manual:** the page shows the sim map and robot; the arrows drive it;
+  Stop halts it and Release lets it drive again.
+- **Manual:** `make check-cmd-vel` against the sim, if the sim runs
+  `twist_mux` — it checks that `twist_mux` alone publishes `/cmd_vel`.
 
 ## TF06.7 — Retire or fold `dome_nav`'s old sim launch files
 

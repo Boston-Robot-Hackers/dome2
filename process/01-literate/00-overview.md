@@ -1,6 +1,6 @@
 ---
-version: "3.1"
-generated: "2026-12-05"
+version: "3.2"
+generated: "2026-12-10"
 ---
 
 # dome2: Theory of Operation
@@ -45,6 +45,7 @@ Since F13 (2026-12-05), dome2 combines packages the conventional ROS 2 way: **a 
 | `pad.launch.py` | robot | control, voice (for the pad's buttons) |
 | `dev.launch.py` | robot | control, vision |
 | `station.launch.py` | remote | map view, LLM node, pad buttons |
+| `vm_sim.launch.py` | remote | the robot in Gazebo, slam, Nav2, explorer, and station |
 
 There is **no selection language**. Earlier designs had subsystem prefixes (`--options "d sl n e"`), then presets with a robot half and a remote half. Both needed a resolver, a validator and a table to keep in step. Now the operator picks a file.
 
@@ -54,7 +55,11 @@ graph LR
     base -.must be up.-> act["one activity:<br/>explore | semantic | dev"]
     base -.must be up.-> pad["pad.launch.py<br/>(may run beside<br/>explore or semantic)"]
     vm["remote computer"] --> station["station.launch.py"]
+    vm -.or, on ROS domain 42.-> sim["vm_sim.launch.py<br/>Gazebo + nav + station"]
+    sim --> station
 ```
+
+**The simulation is the one file that stands for a whole robot.** `vm_sim.launch.py` replaces base and an activity with a Gazebo robot, then includes station. It runs on its own ROS domain, because the real robot on domain 0 obeys anything published there.
 
 ## How to Read This Document
 
@@ -64,7 +69,8 @@ The chapters go from foundations to the top:
 2. **Base** — `drivers.launch.py`, `base.launch.py` and the boot service everything else depends on
 3. **Package launch files** — what each include starts
 4. **Activity files** — `explore`, `semantic`, `pad`, `dev`, `station`, and how a file refuses
-5. **Stack tools** — one git operation across every DOME repo
+5. **Stack tools** — one git operation across every DOME repo, and the Makefile behind `dm`
+6. **The simulation** — `vm_sim.launch.py`, its watchdog, and `make sim`
 
 ## Quickstart
 
@@ -75,6 +81,13 @@ cd ~/ros2_ws && source install/setup.bash
 bl dome2 base.launch.py                              # robot, left running
 bl dome2 explore.launch.py --map_name kitchen        # robot, second terminal
 bl dome2 station.launch.py                           # remote computer
+```
+
+Or the whole thing in simulation, on the remote computer:
+
+```bash
+dm sim WORLD=house MAP=house1     # terminal 1
+dm sim-explore                    # terminal 2
 ```
 
 `bl dome2 <file> --help` lists a file's arguments. Booleans take a value: `--explorer False`.

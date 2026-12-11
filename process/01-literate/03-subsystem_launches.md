@@ -1,6 +1,6 @@
 ---
-version: "3.2"
-generated: "2026-12-08"
+version: "3.3"
+generated: "2026-12-10"
 ---
 
 # Package Launch Files: What Each Include Starts
@@ -52,10 +52,10 @@ The topic names are set inside each package (a remap in dome_pad's launch file, 
 
 | Include | Starts | Config | Used by |
 |---|---|---|---|
-| `dome_viz remote`, `teleop=True` | `bridge_node`: the map page on port 8080, with its drive arrows turned on | `bridge.yaml` in dome_viz | `station` |
+| `dome_viz remote`, `teleop=True`, `sim_time` | `bridge_node`: the map page on port 8080, with its drive arrows turned on. Off only with `--replay True` (a bag), not on sim time | `bridge.yaml` in dome_viz | `station` |
 | `dome_voice remote` | `llm_node`: Whisper and Claude. Needs `ANTHROPIC_API_KEY` | `llm_persona.md` in dome_voice | `station` |
 | `dome_pad remote` | `pad_buttons`, which turns the pad's key presses into questions and commands | none | `station` |
-| `dome_nav remote`, `unit="explorer"` | the same explorer as on the robot | as on the robot | `station --explorer True` |
+| `dome_nav remote`, `unit="explorer"`, `map_name`, `sim_time` | the same explorer as on the robot | as on the robot | `station --explorer True` |
 
 ## One File, Several Pieces
 
@@ -91,7 +91,7 @@ Nothing enforces this. It is written in the README.
 ## Pieces Worth a Note
 
 - **The pad keeps driving on the robot.** The pad reaches rosbridge over Wi-Fi, and everything from there through twist_mux to `/cmd_vel` runs on the Pi. If the pad goes quiet with a button held, `joy_watchdog` publishes a release, so a lost link stops the robot.
-- **The map view can move the robot, and stop it.** `station.launch.py` passes `teleop=True`, and the page has no login. Its Stop sets the `/stop` lock, which halts every source, the pad included. For a view-only page, run `bl dome_viz remote.launch.py`.
+- **The map view can move the robot, and stop it.** `station.launch.py` passes `teleop=True`, and the page has no login. Its Stop sets the `/stop` lock, which halts every source, the pad included. For a view-only page, run `bl dome_viz remote.launch.py`. The arrows also work against the Gazebo sim (chapter 6): dome_viz turns them off only for a bag replay, which says `--replay True`.
 - **The explorer does nothing until asked.** It waits for a goal on the `/explore_area` action.
 - **`semantic` has no way to move.** It starts slam, vision and the semantic map, but no Nav2 and no teleop. Drive with the map view's arrows or the pad, which drives in every activity.
 - **Control includes `spin_survey`.** It sits idle until something calls `/survey/start`, and publishes `/cmd_vel_control` once started, so it too is behind the stop.

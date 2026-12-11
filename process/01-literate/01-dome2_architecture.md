@@ -1,6 +1,6 @@
 ---
-version: "3.0"
-generated: "2026-12-05"
+version: "3.1"
+generated: "2026-12-10"
 ---
 
 # dome2: A Meta-Package and the better_launch Abstraction
@@ -58,6 +58,7 @@ graph TD
     padf["pad.launch.py"]
     dev["dev.launch.py"]
     station["station.launch.py<br/>(remote computer)"]
+    vmsim["vm_sim.launch.py<br/>(remote computer, domain 42)"]
 
     drivers["dome2 drivers.launch.py"]
     lino["linorobot2_bringup"]
@@ -75,28 +76,30 @@ graph TD
 
     base --> drivers --> lino
     base --> tel
+    base --> pad
     explore --> nav
     semantic --> nav
     semantic --> dvr
     semantic --> sem
     padf --> dc
     padf --> dv
-    padf --> pad
     dev --> dc
     dev --> dvr
     station --> viz
     station --> llm
     station --> padr
     station -.->|"--explorer True"| navr
+    vmsim -->|"sim=True"| nav
+    vmsim --> station
 ```
 
 Each arrow is one `bl.include` line. The optional includes (`--voice`, `--foxglove`) are left out of the picture.
 
-**Only one target is a dome2 file**: the driver bringup, because dome2 owns that configuration. Every other arrow points straight at a package's own `robot.launch.py` or `remote.launch.py`, with no wrapper in between.
+**Only two targets are dome2 files**: the driver bringup, because dome2 owns that configuration, and station, which the simulation includes whole (chapter 6). Gazebo itself is not an include: `vm_sim` starts it inline. Every other arrow points straight at a package's own `robot.launch.py` or `remote.launch.py`, with no wrapper in between.
 
 ## Arguments Travel by Name
 
-`bl.include` passes **all** of the including file's arguments to the included file. A better_launch target keeps the names its entry function declares and drops the rest.
+`bl.include` passes the **top-level** file's arguments to the included file: the arguments of the file you named on the `bl` command line, with every default filled in. A better_launch target keeps the names its entry function declares and drops the rest.
 
 So `explore.launch.py` never mentions `map_name` in an include:
 
@@ -106,10 +109,42 @@ bl.include("dome_nav", "robot.launch.py", unit="slam")
 
 `--map_name kitchen` reaches dome_nav anyway, because both files declare `map_name`. The keyword argument, `unit="slam"`, is a *fixed* argument: it is set by the file, not the operator, and wins over a forwarded one.
 
-Two rules keep this safe, and a test enforces each:
+### Top-level, not the parent
+
+The pass-through comes from one class attribute, set once when the top-level file starts (`better_launch/wrapper.py:325`) and read by every include at any depth (`launcher.py:2220`):
+
+```python
+# better_launch, simplified
+BetterLaunch._launch_func_args = dict(kwargs)   # the top file's args, defaults included
+...
+include_args = {}
+if pass_launch_func_args:
+    include_args.update(self.launch_args)       # always the top file's
+include_args.update(**kwargs)                   # then the fixed ones
+```
+
+This matters only when a file that includes others is **itself included**. `station.launch.py` is that file since `vm_sim.launch.py` includes it:
+
+```mermaid
+graph TD
+    top["vm_sim.launch.py<br/>world_name, map_name, slam,<br/>nav2, explorer=True, gui, station"]
+    st["station.launch.py<br/>viz, llm, pad, explorer, map_name, sim_time"]
+    viz["dome_viz remote<br/>sim_time, teleop, replay"]
+    top -->|"pass_launch_func_args=False<br/>sim_time=True"| st
+    st -->|"sim_time=sim_time<br/>(explicit)"| viz
+```
+
+Without the two fixes, the pass-through would have done two wrong things:
+
+- **A second explorer.** `vm_sim`'s `explorer=True` would reach station's own `explorer` argument, and station would start one.
+- **Wall time on the page.** Station's includes would get `sim_time` from the top file, and `vm_sim` has none. The page, voice and pad would ignore `/clock`.
+
+So `vm_sim` includes station with `pass_launch_func_args=False`, and **station passes `sim_time` and `map_name` to its own includes explicitly**. Station then behaves the same whether it is the top file or not.
+
+### The rules the tests enforce
 
 - **A fixed argument must be declared by its target, with a matching Python type.** Include values are passed as they are, not converted by click, so `teleop="true"` would arrive as a string.
-- **A forwarded name must have the same type in both files.**
+- **A forwarded name must have the same type in both files.** An include with `pass_launch_func_args=False` forwards nothing, so only its fixed arguments are checked; the test treats that keyword as an option of `include`, not an argument of the target.
 
 ## Robot versus Remote
 

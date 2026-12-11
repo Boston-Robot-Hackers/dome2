@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # vm_sim.launch.py — the DOME robot simulated in Gazebo on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-10
-# Updated: 2026-12-10
+# Updated: 2026-12-11
 # Open Source Under MIT license
 #
-# Usage (on the VM, in a terminal with ROS_DOMAIN_ID=42):
-#   bl dome2 vm_sim.launch.py --map_name sim1                  # every stage
+# Usage (on the VM): `make sim WORLD=house MAP=house1`, which sets the domain.
+# By hand, in a terminal with ROS_DOMAIN_ID=42:
+#   bl dome2 vm_sim.launch.py --map_name sim1                  # every stage, station
 #   bl dome2 vm_sim.launch.py --slam False --nav2 False --explorer False  # robot only
-#   bl dome2 vm_sim.launch.py --map_name sim1 --world_name simple_room
-# Then, in a second terminal on the same domain: bl dome2 station.launch.py --sim_time True
+#   bl dome2 vm_sim.launch.py --map_name sim1 --station False  # station run separately
 """Start Gazebo with the robot in it, and dome_nav's units on top.
 
 Gazebo, the robot's spawn, the bridge, robot_state_publisher, the laser

@@ -4,15 +4,14 @@
 
 ### Status when we left off (2026-12-10)
 
-**F06 is built and run; only TF06.10 is left.** The VM runs the whole
-stack in Gazebo with one command. Details in `TF06-results.md`; facts in
+**F06 is closed.** The VM runs the whole stack in Gazebo with one command. Details in `TF06-results.md`; facts in
 `notes.md` (*The sim on the VM*).
 
 - **Run it:** `dm sim WORLD=house MAP=house1`, then `dm sim-explore`. Both
   set `ROS_DOMAIN_ID=42`. Station is included; the page's arrows drive the
   sim (dome_viz's new `--replay`, so sim time alone no longer turns them off).
-- **TF06.10 is the user's:** open the page during `dm sim` and drive with
-  the arrows. Then F06 can close.
+- **TF06.10 done by the user** (drove the sim from the page); F06 closed
+  2026-12-10.
 - **dome_nav's `sim_*` launches are deleted**, so `dome_mission`'s
   `mission_explore` sim mode is broken (accepted by the user).
 - **Explorer findings from the `house` world** went to dome_nav: I35 (goal
@@ -25,21 +24,21 @@ stack in Gazebo with one command. Details in `TF06-results.md`; facts in
   restarted on the robot to pick it up.
 - **A wider tidy of launch files and make targets** is sketched in F18's
   notes. The user isn't happy with it yet; nothing to do until they decide.
-- **Committed this checkpoint:** dome2, dome_nav, dome_viz.
+- **Literate docs regenerated** (`/literate`): 00, 01, 03, 04, 05 updated;
+  new `06-simulation.md`. Chapter 01's argument-passing section corrected
+  (includes get the *top-level* file's arguments).
+- **Committed this checkpoint:** dome2 only (F06 close, docs, a usage comment).
 
 ### Next
 
-**Approved to start: F06's remaining steps and F17** (2026-12-10); F17
-waits on F06. The rest
+**Approved to start: F17** (2026-12-10). The rest
 is not in order; the order is `stack/backlog-rank.md`, which `make backlog`
 prints with every package's open work (F15).
 
 **Approved**
 
 - **F17**, a camera in the sim (`F17-camera-in-sim.md`), approved
-  2026-12-10. Waits on F06's stages working on the VM; then TF17.0.
-- **F06**: all built; left is TF06.10, the user driving the sim from the
-  page. Then close F06.
+  2026-12-10. F06 is closed, so it can start: TF17.0.
 
 **Ready, not approved**
 

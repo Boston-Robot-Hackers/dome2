@@ -16,7 +16,7 @@
 | TF06.7 | Stage 6: station beside the sim | done (2026-12-10) |
 | TF06.8 | Retire or fold `dome_nav`'s old sim launch files | done (2026-12-10) |
 | TF06.9 | Write the F06 test suite | done (2026-12-10) |
-| TF06.10 | End-to-end demo on the VM | not done: the page not yet seen in a browser |
+| TF06.10 | End-to-end demo on the VM | done (2026-12-10, by the user: drove the sim from the page) |
 | TF06.11 | A harder world: `house` | done (2026-12-10) |
 | TF06.12 | One command for the sim, one to start exploring | done (2026-12-10) |
 

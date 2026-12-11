@@ -8,13 +8,13 @@ Feature file name must be `FNN-<slug>.md` where `NN` matches the feature number.
 
 **Date Created:** 2026-11-17
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: Get a simulation of the DOME stack running on the remote
 computer (the VM), started from one dome2 launch.

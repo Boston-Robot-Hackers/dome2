@@ -1,9 +1,9 @@
 ---
-version: "1.4"
-generated: "2026-12-08"
+version: "1.5"
+generated: "2026-12-10"
 ---
 
-# The Stack Tools: stack_registry, stack_ops and cmd_vel_check
+# The Stack Tools: stack_registry, stack_ops, cmd_vel_check and the Makefile
 
 ## What These Modules Do
 
@@ -223,13 +223,18 @@ def publisher_nodes(topic_info: str) -> list[str]:
 
 This is a tiny *state machine* with one variable of state. `partition(":")` splits on the first colon only, so values that contain colons are left whole.
 
-The verdict is one comparison:
+The verdict is one comparison, after dropping the publishers known to be idle:
 
 ```python
-is_gated = publishers == [GATE_NODE]
+IDLE_PUBLISHERS = ("docking_server",)
+
+def gated(publishers: list[str]) -> bool:
+    return [name for name in publishers if name not in IDLE_PUBLISHERS] == [GATE_NODE]
 ```
 
-Comparing against a one-element list rejects all three bad cases at once: **no publisher** (base is down, or twist_mux died), **a different publisher**, and **twist_mux plus another**. The command prints `OK` or `FAIL` with the names, and exits 0 or 1.
+Comparing against a one-element list rejects all three bad cases at once: **no publisher** (base is down, or twist_mux died), **a different publisher**, and **twist_mux plus another**.
+
+**`docking_server` is the one exception.** Nav2's upstream `navigation_launch.py` loads it with no `cmd_vel` remap and no switch to leave it out, so it holds a `/cmd_vel` publisher it never uses unless asked to dock. The choice was to allow it here rather than copy and maintain our own Nav2 launch: an upstream file that changes would leave the copy silently out of date. The exception is a named list, so a new publisher still fails. The command prints `OK` or `FAIL` with the names, and exits 0 or 1.
 
 - **It only reads.** Nothing is published, so it is safe to run with the robot on the floor.
 - **It needs base up.** With no ROS graph it reports `none` and fails, which is the right answer to the question it asks.
@@ -237,7 +242,24 @@ Comparing against a one-element list rejects all three bad cases at once: **no p
 
 ## The Makefile as the Front Door
 
-Besides the stack and base targets, dome2's Makefile forwards a few targets to other packages, so that one place (and `dm`, in `~/rosutils`, from any directory) reaches them:
+`dm`, a shell function in `~/rosutils`, is `make -C ~/ros2_ws/src/dome2 "$@"`: dome2's Makefile, run from any directory. So the Makefile is the stack's one list of commands, and `dm help` is how an operator finds them.
+
+### Sections that `help` prints
+
+The targets are grouped by where they run: the repos (any computer), the robot's boot service, the simulation (the VM), and the map page alone. A `##@` line opens a section, and `help` prints it as a heading:
+
+```make
+help: ## List targets
+	@awk 'BEGIN {FS = ":.*## "} \
+		/^##@ / {printf "\n%s\n", substr($$0, 5)} \
+		/^[a-zA-Z_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+```
+
+The `awk` program reads the Makefile itself. It has two patterns: a `##@` line becomes a heading, and a `target: ## text` line becomes a row. So **the description lives on the rule line**, and nothing else has to be kept in step with it.
+
+Each section carries its own `.PHONY`, variables and a short comment. Settings shared across sections sit at the top: `WS_DIR`, `REGISTRY` and `SIM_DOMAIN`.
+
+### Forwarding to dome_viz
 
 ```make
 VIZ_TARGETS := viz-view viz-drive viz-stop viz-replay
@@ -245,7 +267,17 @@ $(VIZ_TARGETS):
 	@$(MAKE) --no-print-directory -C ../dome_viz $(@:viz-%=%)
 ```
 
-`$(@:viz-%=%)` strips the prefix: `make viz-replay BAG=...` runs `make replay BAG=...` in dome_viz. Command-line variables pass through to the sub-make without being named. `make test PKG=dome_nav` runs one package's tests the same way, after checking that `PKG` is set and has a `test/` folder.
+`$(@:viz-%=%)` strips the prefix: `dm viz-replay BAG=...` runs `make replay BAG=...` in dome_viz. Command-line variables pass through to the sub-make without being named. `dm test PKG=dome_nav` runs one package's tests in a similar way, after checking that `PKG` is set and has a `test/` folder.
+
+### The sim targets
+
+`sim` and `sim-explore` are the one exception to "launches stay with `bl`", because the ROS domain must be set before anything starts. Both set `ROS_DOMAIN_ID=$(SIM_DOMAIN)` for their own commands only, and both run under bash, since they `source` ROS's `setup.bash`:
+
+```make
+sim sim-explore: SHELL := /bin/bash
+```
+
+A *target-specific variable* like this changes the shell for those two recipes only; every other target keeps make's default `sh`. Chapter 6 covers what they start.
 
 ## Observations
 

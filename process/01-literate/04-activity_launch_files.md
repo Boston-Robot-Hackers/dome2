@@ -1,6 +1,6 @@
 ---
-version: "1.1"
-generated: "2026-12-05"
+version: "1.2"
+generated: "2026-12-10"
 ---
 
 # The Activity Files: explore, semantic, pad, dev, station
@@ -114,18 +114,26 @@ if explorer and not map_name:
     refuse(bl, "station.launch.py --explorer True needs --map_name <name>.")
     return
 if viz:
-    bl.include("dome_viz", "remote.launch.py", teleop=True)
+    bl.include("dome_viz", "remote.launch.py", teleop=True, sim_time=sim_time)
 if llm:
     bl.include("dome_voice", "remote.launch.py")
 if pad:
     bl.include("dome_pad", "remote.launch.py")
 if explorer:
-    bl.include("dome_nav", "remote.launch.py", unit="explorer")
+    bl.include(
+        "dome_nav",
+        "remote.launch.py",
+        unit="explorer",
+        map_name=map_name,
+        sim_time=sim_time,
+    )
 ```
 
 - **One command does the usual thing.** `bl dome2 station.launch.py` is the remote half of every run in the README.
 - **The requirement is conditional.** `map_name` is needed only when the explorer is on, so the guard tests both.
 - **`teleop=True` is a fixed argument**, a real Python `bool`, because include values are not converted from strings.
+- **`sim_time` and `map_name` are passed explicitly**, unlike in the robot's activity files. better_launch forwards the *top-level* file's arguments (chapter 1), and station is not always the top: `vm_sim.launch.py` includes it, and `vm_sim` has no `sim_time`. Passing them by hand makes station behave the same either way.
+- **`--sim_time True` means the Gazebo sim**, where the page's arrows drive the simulated robot. A bag replay goes through dome_viz's own `make replay`, which adds `--replay True` and so turns the arrows off.
 
 ## Splitting the Explorer
 

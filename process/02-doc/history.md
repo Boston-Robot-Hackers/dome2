@@ -3,6 +3,10 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-10: **F06 closed; literate docs regenerated.** TF06.10 done by
+  the user. Docs 00, 01, 03, 04, 05 updated and `06-simulation.md` written;
+  chapter 01's argument section and composition diagram corrected.
+  `vm_sim.launch.py`'s usage comment points to `make sim`.
 - 2026-12-10: **F06 built: the whole stack runs in Gazebo on the VM.**
   Decisions (a)–(d) taken (sim URDF copied into dome2 with a parity test;
   Gazebo inline in `vm_sim.launch.py`, nav from dome_nav's units; the sim's

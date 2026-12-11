@@ -46,6 +46,40 @@ EKF stall.
 **This weakens the slow-subscriber theory below.** No remote client was
 attached to foxglove_bridge.
 
+## Recurrence: 2026-12-11
+
+While the user drove the robot by hand, `ekf_filter_node` logged "Failed to
+meet update rate" 15 times between 16:52:41 and 16:57:02. Eleven were 9 to
+19 s long, the longest **18.8 s**; the other four were 0.6 to 1.5 s.
+
+Log: `~/.ros/log/ekf_node_1212_1797005153150.log`.
+
+**The robot's network stalled at the same time:**
+
+- A Claude session on the Pi sent nine requests to the internet from 16:54:19
+  and got no reply. A request at 16:57:31, after the last EKF freeze, got none
+  either before the reboot at 16:59.
+- The log shows no WiFi disconnect or roam in that window. The last roams were
+  at 16:28 and 16:30.
+- `/joy` kept going quiet from 16:52:25, and a floor-image node fell from 34
+  frames in 10 s to 2 or 3 in the worst stretches.
+
+**Context at the time:**
+
+- **RViz was connected over WiFi.** At 16:49 it was subscribed to a reliable
+  topic on the robot; that it stayed connected is not confirmed. The same
+  test node also offered two reliable camera image streams.
+- The floor-image node's CPU time per frame barely changed (about 50 ms), so
+  it was waiting, not short of CPU. The Pi was 81% idle in the ten minutes to
+  16:50; there is no CPU sample from the freeze itself.
+- The kernel log shows no undervoltage, memory or USB error.
+
+**What it adds:** this fits a publish blocking on a stalled WiFi link. It does
+not show why the link stalled: coverage, or the traffic to RViz. A logger has
+written signal and ping to `~/wifi.log` each second since, with one lost ping
+in its first 40 minutes. **Next:** repeat the drive with RViz closed, then
+open, and compare.
+
 ## Theory
 
 Unexplained. One suspect is a DDS publish blocking on a slow subscriber,

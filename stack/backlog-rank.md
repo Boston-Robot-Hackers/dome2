@@ -21,6 +21,20 @@ An item not listed here is unranked. Delete a block when its item closes.
 
 ## Ranked
 
+### dome_nav/F37
+
+- Kind: new
+- What: The local costmap marks obstacles below the lidar plane (a can, a shoe) from the OAK-D's depth, so the robot plans around them.
+- Why: Put first by the user (2026-12-10): the lidar sees nothing below its plane, so the robot drives into low things.
+- Now: Stray-mark filter built, not yet checked in the costmap. TF37.3 to TF37.5 left
+
+### dome_nav/F54
+
+- Kind: new
+- What: The local costmap marks flat floor clutter (a sock, a cable) from the colour image, so the robot steers around it.
+- Why: Depth and lidar can't see flat things. Approved by the user ahead of finishing F37 (2026-12-11).
+- Now: Built, checked with made-up images; the first drive with the real camera is next
+
 ### dome_nav/I33
 
 - Kind: fix
@@ -28,33 +42,12 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: An exploration run can still end early on a stale map. Every mapping feature after it (the hierarchical map) needs a run that ends on a current map.
 - Now: Config checked on the robot (2026-12-07); Pi CPU about 30% busy (2026-12-08). The ending rule is filed as dome_nav/F50, deferred at low priority (2026-12-08)
 
-### dome_voice/F14
-
-- Kind: new
-- What: A second wake word ("hey robbie") sends speech to Whisper and Claude on the VM. Claude emits an `/intent` or answers in speech, including general questions.
-- Why: The robot can be spoken to in ordinary sentences, not only the fixed grammar. The biggest visible change on the list.
-- Now: 
-
-### dome_voice/F09
-
-- Kind: new
-- What: "Go to <place>" by voice, with the place names taken from the map and added to Vosk's grammar at runtime.
-- Why: Joins the semantic map to voice: the robot can be sent to things it has found, by name.
-- Now: 
-
 ### dome_mission/F04
 
 - Kind: new
 - What: On request the robot visits a set of known targets, looks at each, and reports which are still there and which are missing.
 - Why: The first real multi-step behaviour: a patrol with a result at the end.
 - Now: Live demo blocked by dome_mission/I02 (no `amcl` in the explore stack)
-
-### dome_voice/F07
-
-- Kind: new
-- What: A stop phrase the robot always listens for, with no wake word first.
-- Why: Safety: a spoken stop that works at any time. The other stops need the map page or the pad in hand.
-- Now: 
 
 ### dome_mission/F07
 
@@ -82,7 +75,7 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Kind: fix
 - What: Fix the power supply the Pi and the OAK-D share: converter, cable, or a separate rail.
 - Why: The Pi's 5 V rail browns out at about 12 W and resets the robot. The current settings are margin, not a fix.
-- Now: 
+- Now:
 
 ### dome2/I02
 
@@ -98,13 +91,6 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: Shows where the explorer means to go next, which is how a stuck or odd exploration run gets understood. Nearly done.
 - Now: Dots seen on the map page in the robot runs of 2026-12-08; its tests are left
 
-### dome_voice/F15
-
-- Kind: finish
-- What: Piper stays loaded and speaks a sentence at a time, with recent sentences cached, so speech starts sooner.
-- Why: The robot took about 2 s to start speaking. The code is finished and unmeasured; an hour on the robot closes it.
-- Now: Coded; only TF15.2 is left, timing on the robot
-
 ### dome_pad/F02
 
 - Kind: finish
@@ -112,10 +98,37 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: One of the steps left is the safety check: the robot must stop when the pad is switched off mid-drive.
 - Now: Two demo steps left, then close
 
-
 ### dome_nav/F52
 
 - Kind: new
 - What: While exploring, drive faster toward far goals and stay gentle on near ones: the explorer sets Nav2's speed limit per goal from its distance.
-- Why: Asked for after the `house` sim run, where 7 of 28 goals were 8 to 14 m away at the tight-space speed. Ranked last by the user.
+- Why: Asked for after the `house` sim run, where 7 of 28 goals were 8 to 14 m away at the tight-space speed. Ranked low by the user.
 - Now: Written 2026-12-10; three decisions open (TF52.0), not approved
+
+### dome_voice/F14
+
+- Kind: new
+- What: A second wake word ("hey robbie") sends speech to Whisper and Claude on the VM. Claude emits an `/intent` or answers in speech, including general questions.
+- Why: The robot can be spoken to in ordinary sentences, not only the fixed grammar. The biggest visible change on the list. Moved to the bottom by the user (2026-12-10).
+- Now:
+
+### dome_voice/F09
+
+- Kind: new
+- What: "Go to <place>" by voice, with the place names taken from the map and added to Vosk's grammar at runtime.
+- Why: Joins the semantic map to voice: the robot can be sent to things it has found, by name. Moved to the bottom by the user (2026-12-10).
+- Now:
+
+### dome_voice/F07
+
+- Kind: new
+- What: A stop phrase the robot always listens for, with no wake word first.
+- Why: Safety: a spoken stop that works at any time. The other stops need the map page or the pad in hand. Moved to the bottom by the user (2026-12-10).
+- Now:
+
+### dome_voice/F15
+
+- Kind: finish
+- What: Piper stays loaded and speaks a sentence at a time, with recent sentences cached, so speech starts sooner.
+- Why: The robot took about 2 s to start speaking. The code is finished and unmeasured; an hour on the robot closes it. Moved to the bottom by the user (2026-12-10).
+- Now: Coded; only TF15.2 is left, timing on the robot

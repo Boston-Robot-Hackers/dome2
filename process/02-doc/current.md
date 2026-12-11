@@ -17,7 +17,7 @@
 - **Explorer findings from the `house` world** went to dome_nav: I35 (goal
   at the map's edge floods NavFn errors) and I24 (blacklist cleared, same
   goal re-sent). dome_nav **F52** (faster on long goals) is written, ranked
-  last, three decisions open.
+  low (above only the voice items), three decisions open.
 - **Camera pitch is now 4.0 degrees down, was 5.0** (2026-12-10, from the
   robot): `config/dome3.urdf` and `config/dome3_sim.urdf`. The old value was
   fitted with a wrong focal length (dome_vision I08, fixed). Base must be

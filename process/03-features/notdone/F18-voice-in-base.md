@@ -66,58 +66,15 @@ base without taking it out of `pad`, `explore` and `semantic` would start
 - Voice in the VM sim (F06, F17): still out of scope.
 - dome_voice's own nodes and config.
 
-### Notes: a wider tidy of launches and make targets (proposal, not decided)
+### Notes: the wider tidy
 
-The user's aim (2026-12-10): **make targets and launch files that are all
-useful, not redundant, few enough to keep track of, and easy to remember.**
-Recorded here because F18 changes base, where the first decision lands.
-**Nothing here is approved; the user is not happy with it yet.**
-
-**The rule proposed:** `bl` starts nodes; `make` does everything else (the
-repos, the boot service, checks).
-
-**Launch files**
-
-- **Move `dome_control` into base with voice.** The pad's Status and Joke
-  buttons then always work, and `pad.launch.py` has nothing left: delete
-  it, with the README's "pad beside explore, but then no `--voice`" rule.
-- **Drop `--voice` from explore and semantic**: voice is always up. The
-  announcer always runs with explore.
-- **`dev.launch.py`** would be vision plus Foxglove. Keep it for
-  developers, or make vision an argument. Undecided.
-- **`drivers.launch.py`** stays as the file base includes, out of the
-  README's user-facing table.
-- **`vm_sim` gains `station: bool = True`**, including
-  `station.launch.py` on sim time: the whole VM-side simulation in one
-  command. Would be F06's TF06.12.
-- **Station gains `teleop: bool = True`**, for a page with no arrows.
-
-**Make targets (17 today → 10)**
-
-- `clone` folds into `pull` (pull clones what is missing).
-- `base-start` folds into `base-restart`; `base-status` into `base-log`
-  (print status, then follow).
-- `viz-view`, `viz-drive`: drop; station's arguments do the same.
-  `viz-stop`: drop; Ctrl-C stops station.
-- `viz-replay` → `replay`. Or a launch file with a `bag` argument, which
-  keeps the rule clean and leaves dome_viz no Makefile. Undecided.
-- Kept: `pull`, `status-repos`, `backlog`, `test`, `check-cmd-vel`,
-  `base-install`, `base-restart`, `base-stop`, `base-log`, `replay`.
-
-- **Agreed exception (2026-12-10, F06 TF06.12):** `make sim` and
-  `make sim-explore` start the VM sim and its exploration, because the
-  domain must be set first and one command is easier to remember.
-
-**Result**
-
-- Robot, with `bl`: `base` (at boot: drivers, telemetry, pad, voice,
-  control), `explore`, `semantic`, perhaps `dev`.
-- VM, with `bl`: `station`, `vm_sim`.
-- `make`: about 10 targets, none starting nodes.
-
-**Open questions:** control into base; `dev` kept or an argument;
-`replay` as make or launch. The launch and make changes beyond voice would
-be their own feature, written once decided.
+- **Moved to F19** (2026-12-12): launch file names, `--unit` and the make
+  targets. F19 comes first, so this feature will use its names (`listen`,
+  `speak`).
+- **Still open here: move `dome_control` into base with voice?** The pad's
+  Status and Joke buttons would then need nothing more on the Pi, and
+  `pad.launch.py` could be deleted. They still need `station.launch.py` on
+  the VM.
 
 ## How to Demo
 

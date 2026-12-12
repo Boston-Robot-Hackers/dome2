@@ -21,11 +21,18 @@ An item not listed here is unranked. Delete a block when its item closes.
 
 ## Ranked
 
+### dome2/I02
+
+- Kind: fix
+- What: The EKF stops publishing for seconds at a time, up to 27 s, on four days in December.
+- Why: Put first by the user (2026-12-12). The robot loses its position during a stall, and Nav2 aborted a goal in one. It undermines every navigation and mapping result.
+- Now: Long stalls are probably WiFi, short ones possibly load; neither proven. Next is the WiFi test with the robot still
+
 ### dome_nav/F37
 
 - Kind: new
 - What: The local costmap marks obstacles below the lidar plane (a can, a shoe) from the OAK-D's depth, so the robot plans around them.
-- Why: Put first by the user (2026-12-10): the lidar sees nothing below its plane, so the robot drives into low things.
+- Why: Put first by the user (2026-12-10), now behind dome2/I02: the lidar sees nothing below its plane, so the robot drives into low things.
 - Now: Stray-mark filter built, not yet checked in the costmap. TF37.3 to TF37.5 left
 
 ### dome_nav/F54
@@ -34,13 +41,6 @@ An item not listed here is unranked. Delete a block when its item closes.
 - What: The local costmap marks flat floor clutter (a sock, a cable) from the colour image, so the robot steers around it.
 - Why: Depth and lidar can't see flat things. Approved by the user ahead of finishing F37 (2026-12-11).
 - Now: Built, checked with made-up images; the first drive with the real camera is next
-
-### dome_nav/I33
-
-- Kind: fix
-- What: Slam added a scan only about every 0.9 m of travel. It is now set to 0.3 m, and the map kept up in the runs since. Left to do: a run must not end "no goals left" on a map that has not changed since the last move.
-- Why: An exploration run can still end early on a stale map. Every mapping feature after it (the hierarchical map) needs a run that ends on a current map.
-- Now: Config checked on the robot (2026-12-07); Pi CPU about 30% busy (2026-12-08). The ending rule is filed as dome_nav/F50, deferred at low priority (2026-12-08)
 
 ### dome_mission/F04
 
@@ -76,13 +76,6 @@ An item not listed here is unranked. Delete a block when its item closes.
 - What: Fix the power supply the Pi and the OAK-D share: converter, cable, or a separate rail.
 - Why: The Pi's 5 V rail browns out at about 12 W and resets the robot. The current settings are margin, not a fix.
 - Now:
-
-### dome2/I02
-
-- Kind: fix
-- What: The EKF stopped publishing for 10.65 s on one run and 1.5 to 3.4 s on another.
-- Why: Localisation stalls for seconds at a time, cause unknown. It undermines every navigation and mapping result.
-- Now: With the EKF "Failed to meet update rate" errors
 
 ### dome_viz/F08
 

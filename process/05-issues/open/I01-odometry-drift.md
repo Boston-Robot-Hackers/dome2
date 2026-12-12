@@ -31,3 +31,16 @@ Not yet investigated. Candidates are wheel radius or track width
 calibration, wheel slip, and IMU yaw drift or weighting in the EKF config.
 A calibration drive is a good first check: straight 2 m, then an in-place
 360°, comparing `/odom` with tape and the lidar.
+
+## Triage (2026-12-12): leave open, medium, after I02
+
+**Decided (user).** Probably still real, but there is no measurement since
+2026-11-13.
+
+- **Seriousness:** medium. Slam corrects for the drift, but the correction
+  reached 1.1 m in about 4 minutes of driving, and 25° in another session.
+- **Link to I02:** the 2026-11-12 drift was on the same day as a 10.65 s EKF
+  stall. No stall was seen on 2026-11-13, which drifted too, so stalls
+  probably don't explain all of it.
+
+**Next step, once I02 is fixed:** the calibration drive above.

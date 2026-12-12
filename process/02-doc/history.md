@@ -3,6 +3,11 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-12: **Issue triage; F19 written.** The robot's 51 EKF logs were
+  searched: stalls over 1 s on four days in December, up to 27.4 s, probably
+  WiFi. I02 moved to rank 1; I01 left open. The closed dome_nav I33 left the
+  ranking and `current.md`. F19 (launch names and the make tidy) written from
+  F18's notes, not approved.
 - 2026-12-10: **F06 closed; literate docs regenerated.** TF06.10 done by
   the user. Docs 00, 01, 03, 04, 05 updated and `06-simulation.md` written;
   chapter 01's argument section and composition diagram corrected.

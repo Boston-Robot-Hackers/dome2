@@ -1,4 +1,4 @@
-# I02 EKF stalled for 10.65 s
+# I02 The EKF stalls, for up to 27 s
 
 Raised from `dome_semantic`'s TF33.0 robot run, 2026-11-12.
 
@@ -12,8 +12,7 @@ map's TF lookups.
 ## What has been checked
 
 - Load, temperature, memory and throttling were all normal at the time.
-- It happened once and hasn't been reproduced. Runs on 2026-11-13 didn't
-  show it.
+- Runs on 2026-11-13 didn't show it. It has come back since; see below.
 
 ## Recurrence: 2026-11-17
 
@@ -80,9 +79,67 @@ written signal and ping to `~/wifi.log` each second since, with one lost ping
 in its first 40 minutes. **Next:** repeat the drive with RViz closed, then
 open, and compare.
 
+## Log survey: 2026-12-12
+
+All 51 EKF logs on the robot were searched for "Failed to meet update rate".
+26 have it. In 21 of those, every delay is under 1 s. The other five hold the
+long stalls:
+
+| Run | Stalls over 1 s | Longest | Pi idle, 10-min average | Power, before and during |
+|---|---|---|---|---|
+| 12-05, 13:23 to 13:24 | 7 | 9.4 s | 91% | no use: near zero, probably charging |
+| 12-06, 20:27 to 20:32 | 12 | 3.0 s | 70 to 72% | not compared |
+| 12-06, 20:35 to 20:40 | 21 | 23.4 s | 70% | 8.6 W, 10.0 W |
+| 12-09, 16:04 to 16:06 | 10 | 27.4 s | 82% | 8.5 W, 7.5 W |
+| 12-11, 16:52 to 16:57 | 14 | 18.8 s | 81% (the 10 min *before*) | 10.5 W, 10.6 W |
+
+Logs, in `~/.ros/log/`: `ekf_node_19034_1796488569324`,
+`ekf_node_4227_1796606786067`, `ekf_node_8235_1796607321336`,
+`ekf_node_1101_1796848141475`, `ekf_node_1212_1797005153150`.
+
+**Effect on navigation:** during the 12-09 stalls Nav2 logged *"Robot pose is
+not available"* and aborted its goal.
+
+**WiFi:** the last 12-09 stall ended at 16:06:19. In that same second the
+robot associated with an access point and got its address back. The system
+journal shows no WiFi event in the other episodes.
+
+**Is it high load on the Pi?** Probably not, for the long stalls:
+
+- On 12-05 and 12-09 the Pi can't have been maxed out for the whole episode.
+  That alone would use more CPU than the 10-minute average shows.
+- Power draw did not rise during the 12-09 and 12-11 stalls.
+
+Load is not ruled out for the rest:
+
+- The short delays fit brief CPU contention. They have not been matched to
+  load.
+  Suspects, from a run with voice on 2026-11-22 (updates of 40 to 300 ms):
+  `voice_input`'s wake word and speech-to-text, and Piper.
+- 12-06 was the busiest episode: 5-minute load average about 3.7 on 4 cores,
+  and over 100 delays of 0.2 to 1 s in the 20:35 run.
+- There is no second-by-second CPU record, so one maxed-out core can't be
+  excluded.
+
 ## Theory
 
-Unexplained. One suspect is a DDS publish blocking on a slow subscriber,
-for example the laptop's RViz over Wi-Fi. If it recurs, note whether RViz
-was connected, and check `ros2 topic hz /odom` and the EKF's input topics
-at the time.
+**Probably two problems. Neither is proven.**
+
+- **Long stalls (over 1 s):** a DDS publish blocking on a stalled WiFi link,
+  for example to RViz on another computer.
+- **Short delays (under 1 s):** possibly CPU load.
+
+## Triage (2026-12-12): do as soon as possible
+
+**Decided (user).** It takes away the robot's position for seconds at a time,
+and it keeps coming back.
+
+**Next step, a test with the robot still:**
+
+1. Each second, log CPU use per core and the state of the EKF's threads.
+2. Interrupt WiFi with RViz closed, then with RViz open.
+3. Read the thread state during a stall. *Sleeping* means the EKF is waiting
+   on something, such as a publish. *Ready to run* but not running means load.
+
+**If WiFi is the cause:** try a DDS setting that keeps a slow link from
+blocking the publisher. Not chosen or tried yet.

@@ -2,32 +2,20 @@
 
 ## Open
 
-### Status when we left off (2026-12-10)
+### Status when we left off (2026-12-12)
 
-**F06 is closed.** The VM runs the whole stack in Gazebo with one command. Details in `TF06-results.md`; facts in
-`notes.md` (*The sim on the VM*).
+**Triage and planning only; no code changed.**
 
-- **Run it:** `dm sim WORLD=house MAP=house1`, then `dm sim-explore`. Both
-  set `ROS_DOMAIN_ID=42`. Station is included; the page's arrows drive the
-  sim (dome_viz's new `--replay`, so sim time alone no longer turns them off).
-- **TF06.10 done by the user** (drove the sim from the page); F06 closed
-  2026-12-10.
-- **dome_nav's `sim_*` launches are deleted**, so `dome_mission`'s
-  `mission_explore` sim mode is broken (accepted by the user).
-- **Explorer findings from the `house` world** went to dome_nav: I35 (goal
-  at the map's edge floods NavFn errors) and I24 (blacklist cleared, same
-  goal re-sent). dome_nav **F52** (faster on long goals) is written, ranked
-  low (above only the voice items), three decisions open.
-- **Camera pitch is now 4.0 degrees down, was 5.0** (2026-12-10, from the
-  robot): `config/dome3.urdf` and `config/dome3_sim.urdf`. The old value was
-  fitted with a wrong focal length (dome_vision I08, fixed). Base must be
-  restarted on the robot to pick it up.
-- **A wider tidy of launch files and make targets** is sketched in F18's
-  notes. The user isn't happy with it yet; nothing to do until they decide.
-- **Literate docs regenerated** (`/literate`): 00, 01, 03, 04, 05 updated;
-  new `06-simulation.md`. Chapter 01's argument-passing section corrected
-  (includes get the *top-level* file's arguments).
-- **Committed this checkpoint:** dome2 only (F06 close, docs, a usage comment).
+- **Both dome2 issues triaged with the user.** I02 (the EKF stalls, up to
+  27 s) is *do as soon as possible* and now rank 1. I01 (odometry drift)
+  stays open, after I02.
+- **I02's next step:** the WiFi test with the robot still, described in the
+  issue. The user said *not yet* to planning its script. Cutting WiFi also
+  cuts ssh, so the script must run by itself and restore WiFi.
+- **F19 written, not approved:** launch files named for what they start, no
+  `--unit`, 12 make targets in place of 18, changed over in three stages so
+  base never fails to start. It waits for the user's six answers (TF19.0).
+- **F18 comes after F19.** The tidy notes moved from F18 to F19.
 
 ### Next
 
@@ -42,13 +30,9 @@ prints with every package's open work (F15).
 
 **Ready, not approved**
 
-- **F18**, voice in base (not to start yet). Its notes hold the proposed
-  launch/make tidy; the user is still deciding.
-- **Try dome_nav's slam fix on the robot** (its I33: slam added a scan only
-  about every 0.9 m, so the map froze after short moves). Run split
-  exploration with a new map name: `explore.launch.py --map_name f11c
-  --explorer False` on the Pi, `station.launch.py --explorer True --map_name
-  f11c` on the VM. Watch for EKF "Failed to meet update rate" errors.
+- **F18**, voice in base (not to start yet; after F19).
+- **F19**, launch files named for what they start, no `--unit`, fewer make
+  targets. Written 2026-12-12; six decisions for the user in TF19.0.
 - **F16's demo, TF16.6**, on the VM — all that is left of `dm`.
 - **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
   dome_voice's `current.md`.
@@ -56,10 +40,6 @@ prints with every package's open work (F15).
   stop), then re-test a UI stop for the abort and I06's flood.
 - **I02: a full-stack run with drive** on 2 NN threads, watching
   `journalctl -kf | grep -i voltage`.
-- **EKF "Failed to meet update rate"** (30 Hz; updates took 40-300 ms), seen
-  with drivers, control, voice and pad on 2026-11-22. Undiagnosed: compare
-  `top` idle vs. while the robot speaks. Candidates: `voice_input`'s wake
-  word and STT, Piper.
 - **dome_viz chore:** "Robot not connected" while the camera streams.
 - **Measure the Pi's CPU cost of `station.launch.py` on the Pi.** No figures
   exist anywhere; method is in dome_viz's TF01 (`top -b -d 60 -n 2`).
@@ -83,8 +63,8 @@ prints with every package's open work (F15).
 - **`dome_control`'s `control.yaml` is parked by the user.** It lives in
   `~/.dome/config`, untracked, and `config set` rewrites it. The repo copy,
   `config/control-config.yaml`, is used by nothing.
-- **The launch/make tidy** (F18's notes): control into base, `dev`, and
-  `replay` as make or launch.
+- **The launch/make tidy:** F19's decisions, and in F18 whether control
+  goes into base.
 
 ### Caveats
 
@@ -115,8 +95,10 @@ prints with every package's open work (F15).
 ### Open issues
 
 - I01: wheel/EKF odometry drifts a lot (`map → odom` reached about 1 m).
-- I02: the EKF stalled for 10.65 s (2026-11-12); again on 2026-11-17, 1.5 to
-  3.4 s three times with no Foxglove client. Cause unknown.
+  Medium; a calibration drive once I02 is fixed.
+- **I02, do as soon as possible** (user, 2026-12-12): the EKF stalls for up to
+  27 s; seen on four days in December. Long stalls are probably WiFi, short
+  ones possibly load. Next: the WiFi test with the robot still, in the issue.
 - Unexplained, no issue file: on 2026-12-03 `/explore_manager_node` was
   listed 9 times with no explorer on the VM. Not seen on 2026-12-04. If it
   returns, run `pgrep -af explore` on the Pi.

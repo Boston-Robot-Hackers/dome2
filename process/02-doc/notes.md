@@ -4,7 +4,8 @@
 
 - Platform: Raspberry Pi, Linux 6.8.0-1057-raspi
 - ROS 2 distro: **Kilted** on the robot (`/opt/ros/kilted`). Some package docs still say Jazzy.
-- **`dm <target>` runs dome2's Makefile from any directory** (F16). It is a function in `~/rosutils/ros2_dome_bashrc.bash`, so only interactive shells have it. Anything else (a script, a service, an agent's shell) uses `make -C ~/ros2_ws/src/dome2 <target>`.
+- **`dm <target>` runs dome2's Makefile from any directory** (F16). It is a function in `~/rosutils/ros2_dome_bashrc.bash`, so only interactive shells have it. Anything else (a script, a service, an agent's shell) uses `make -C ~/ros2_ws/src/dome2 <target>`, with `DOME_MODE=robot` or `remote` set: a run target refuses without it (F20).
+- **A misspelt name inside `ARGS="..."` is not caught.** better_launch accepts unknown arguments, so the launch starts without it (read from its settings, F20). make checks only its own options.
 - **Shell env comes from `~/rosutils/`**, not `.bashrc` itself. `.bashrc` sources `ros2_robot_bashrc.bash`, which sources `ros2_dome_bashrc.bash`, where the `DOME_*` variables are exported. That repo is shared with the remote computers. **None of it sources the workspace**: the `cw` alias does (`cd ~/ros2_ws; source install/setup.bash`). Anything run without a terminal, such as the base service, must source `install/setup.bash` itself or `bl` is not found.
 - **tmux keeps removed variables alive.** New panes inherit the tmux server's copy of the environment, so a deleted export survives until `tmux set-environment -g -u NAME` or `tmux kill-server` (found 2026-11-19, retiring `DOME_VISION_CONFIG`).
 
@@ -51,7 +52,7 @@ without `-r` the whole install aborts on them.
 
 Runs and measurements are in `process/04-tasks/results/TF06-results.md`.
 
-- **Run it with `dm sim WORLD=house MAP=house1`, then `dm sim-explore`.**
+- **Run it with `dm sim WORLD=house MAP=house1`, then `dm sim-go`.**
   Both set `ROS_DOMAIN_ID=42`; the robot is on 0 and anything there can
   drive it. `vm_sim.launch.py` refuses domain 0. gz transport ignores the
   ROS domain, so two sims on one VM still collide ("Another world of the

@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-# test_makefile_forwarding.py — dome2's Makefile reaches other packages' targets
+# test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-06
-# Updated: 2026-12-10
+# Updated: 2026-12-12
 # Open Source Under MIT license
-"""The forwarded targets run against a stub dome_viz, never the real one.
+"""Every run target is checked by dry run only: for real, the robot may move.
 
-dome_viz's real `drive` lets a web page move the robot, so these tests copy
-dome2's Makefile into a temporary workspace beside a stub Makefile that only
-echoes. `make test` is checked by dry run.
+The tests copy dome2's Makefile into a temporary workspace beside a stub
+dome_viz whose targets only echo. `DOME_MODE` says which computer it is; the
+`make` fixture sets it per call.
 """
 
+import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,10 +21,11 @@ from pathlib import Path
 import pytest
 
 MAKEFILE = Path(__file__).parent.parent / "Makefile"
-VIZ_TARGETS = ("view", "drive", "stop", "replay")
-STUB_MAKEFILE = "".join(
-    f"{target}:\n\t@echo stub {target} BAG=$(BAG)\n" for target in VIZ_TARGETS
-)
+STUB_MAKEFILE = "replay:\n\t@echo stub replay BAG=$(BAG)\n"
+ROBOT_RUNS = (("explore", "MAP=k"), ("semantic", "MAP=k"), ("go",))
+VM_RUNS = (("station",), ("sim",), ("sim-go",), ("replay",))
+BASE_TARGETS = ("base-restart", "base-stop", "base-log", "base-install")
+ANYWHERE = (("maps",), ("pull",), ("status-repos",), ("backlog",))
 
 
 @pytest.fixture
@@ -34,10 +37,11 @@ def make(tmp_path):
     (tmp_path / "dome_viz" / "Makefile").write_text(STUB_MAKEFILE)
     (tmp_path / "dome_a" / "test").mkdir(parents=True)
 
-    def run_make(*make_args):
+    def run_make(*make_args, mode="robot"):
         return subprocess.run(
             ["make", *make_args],
             cwd=tmp_path / "dome2",
+            env={**os.environ, "DOME_MODE": mode, "DOME_HOME": str(tmp_path)},
             capture_output=True,
             text=True,
             check=False,
@@ -46,63 +50,168 @@ def make(tmp_path):
     return run_make
 
 
-@pytest.mark.parametrize("target", VIZ_TARGETS)
-def test_viz_target_runs_dome_viz_target(make, target):
-    completed = make(f"viz-{target}")
-    assert completed.returncode == 0
-    assert completed.stdout.strip() == f"stub {target} BAG="
+def bl_line(completed) -> str:
+    """The `bl` command a dry run would run, from `bl` on."""
+    assert completed.returncode == 0, completed.stderr
+    return completed.stdout.splitlines()[-1].split("&& ")[-1]
 
 
-def test_variable_reaches_the_forwarded_target(make):
-    assert (
-        make("viz-replay", "BAG=/bags/one").stdout.strip()
-        == "stub replay BAG=/bags/one"
-    )
+# --- the checks ---
 
 
-def test_help_lists_every_forwarded_target(make):
-    help_text = make("help").stdout
-    for name in (*(f"viz-{target}" for target in VIZ_TARGETS), "test"):
-        assert f"  {name} " in help_text
+@pytest.mark.parametrize("run", [*ROBOT_RUNS, ("check-cmd-vel",)])
+def test_robot_target_runs_only_on_the_robot(make, run):
+    assert make("-n", *run, mode="robot").returncode == 0
+    for mode in ("remote", ""):
+        refused = make("-n", *run, mode=mode)
+        assert refused.returncode != 0
+        assert refused.stdout == ""
+
+
+@pytest.mark.parametrize("target", BASE_TARGETS)
+def test_base_target_runs_only_on_the_robot(make, target):
+    assert make("-n", target, mode="robot").returncode == 0
+    assert make("-n", target, mode="remote").returncode != 0
+
+
+@pytest.mark.parametrize("run", VM_RUNS)
+def test_vm_target_runs_only_on_the_vm(make, run):
+    assert make("-n", *run, mode="remote").returncode == 0
+    for mode in ("robot", ""):
+        refused = make("-n", *run, mode=mode)
+        assert refused.returncode != 0
+        assert refused.stdout == ""
+
+
+@pytest.mark.parametrize("run", [*ANYWHERE, ("test", "PKG=dome_a")])
+@pytest.mark.parametrize("mode", ["robot", "remote", ""])
+def test_other_targets_run_on_any_computer(make, run, mode):
+    assert make("-n", *run, mode=mode).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "run",
+    [
+        ("explore", "MAP=k", "MPA=k"),
+        ("explore", "MAP=k", "WORLD=house"),  # another target's option
+        ("go", "MAP=k"),
+        ("backlog", "FOO=1"),
+    ],
+)
+def test_option_the_target_does_not_take_is_refused(make, run):
+    refused = make("-n", *run)
+    assert refused.returncode != 0
+    assert refused.stdout == ""
+    assert run[-1].split("=")[0] in refused.stderr
+
+
+@pytest.mark.parametrize("target", ["explore", "semantic"])
+def test_missing_map_is_refused(make, target):
+    refused = make("-n", target)
+    assert refused.returncode != 0
+    assert "MAP" in refused.stderr
 
 
 def test_test_target_needs_a_package(make):
-    completed = make("test")
-    assert completed.returncode != 0
-    assert "Say which package" in completed.stdout
+    refused = make("-n", "test")
+    assert refused.returncode != 0
+    assert "PKG" in refused.stderr
+
+
+def test_on_off_option_takes_only_0_or_1(make):
+    assert make("-n", "explore", "MAP=k", "VOICE=yes").returncode != 0
+
+
+# --- what the run targets run ---
+
+
+@pytest.mark.parametrize("target", ["explore", "semantic"])
+def test_activity_gets_the_map_and_options(make, target):
+    start = f"bl dome2 {target}.launch.py --map_name k"
+    assert bl_line(make("-n", target, "MAP=k")) == start
+    assert bl_line(make("-n", target, "MAP=k", "VOICE=0")) == start
+    assert bl_line(make("-n", target, "MAP=k", "VOICE=1")) == f"{start} --voice True"
+    passed_on = make("-n", target, "MAP=k", "ARGS=--foxglove True")
+    assert bl_line(passed_on) == f"{start} --foxglove True"
+
+
+def test_run_target_shows_the_command_it_runs(make):
+    completed = make("-n", "explore", "MAP=k")
+    assert f"echo '{bl_line(completed)}'" in completed.stdout
+
+
+def test_station_passes_args(make):
+    completed = make("-n", "station", "ARGS=--llm False", mode="remote")
+    assert bl_line(completed) == "bl dome2 station.launch.py --llm False"
+
+
+@pytest.mark.parametrize(
+    ("target", "mode", "is_sim"), [("go", "robot", False), ("sim-go", "remote", True)]
+)
+def test_go_checks_the_server_then_sends_the_goal(make, target, mode, is_sim):
+    stdout = make("-n", target, mode=mode).stdout
+    assert ("ROS_DOMAIN_ID=42" in stdout) is is_sim
+    check = stdout.index("python3 -m dome2.explore_server_up || exit 1")
+    assert check < stdout.index("ros2 action send_goal --feedback /explore_area")
+
+
+def test_sim_runs_vm_sim_on_the_sim_domain(make):
+    stdout = make("-n", "sim", mode="remote").stdout
+    assert "ROS_DOMAIN_ID=42 bl dome2 vm_sim.launch.py" in stdout
+    assert "--world_name house --map_name house" in stdout
+    assert "--gui" not in stdout
+
+
+def test_sim_passes_world_map_and_gui(make):
+    run = ("-n", "sim", "WORLD=multi_room", "MAP=m1", "GUI=1")
+    assert "--world_name multi_room --map_name m1 --gui True" in (
+        make(*run, mode="remote").stdout
+    )
+
+
+def test_sim_map_defaults_to_the_world(make):
+    stdout = make("-n", "sim", "WORLD=narrow_door", mode="remote").stdout
+    assert "--map_name narrow_door" in stdout
+
+
+def test_maps_lists_each_map_once(make, tmp_path):
+    maps = tmp_path / "slam_maps"
+    maps.mkdir()
+    for name in ("k.yaml", "k.pgm", "k.posegraph", "k.rooms.yaml", "den.yaml"):
+        (maps / name).write_text("")
+    assert make("maps").stdout.split() == ["den", "k"]
+
+
+def test_replay_reaches_dome_viz_with_its_bag(make):
+    completed = make("replay", "BAG=/bags/one", mode="remote")
+    assert completed.stdout.strip() == "stub replay BAG=/bags/one"
 
 
 def test_test_target_refuses_a_package_with_no_tests(make):
     completed = make("test", "PKG=dome_viz")
     assert completed.returncode != 0
-    assert "No test folder at ../dome_viz/test" in completed.stdout
+    assert "../dome_viz/test" in completed.stdout
 
 
 def test_test_target_runs_pytest_in_the_package(make):
     completed = make("-n", "test", "PKG=dome_a")
-    assert completed.returncode == 0
     assert "cd ../dome_a && /usr/bin/python3 -m pytest test" in completed.stdout
 
 
-def test_sim_runs_vm_sim_on_the_sim_domain(make):
-    completed = make("-n", "sim")
-    assert completed.returncode == 0
-    assert "ROS_DOMAIN_ID=42 bl dome2 vm_sim.launch.py" in completed.stdout
-    assert "--world_name house --map_name house" in completed.stdout
-    assert "--gui" not in completed.stdout
+# --- help ---
 
 
-def test_sim_passes_world_map_and_gui(make):
-    stdout = make("-n", "sim", "WORLD=multi_room", "MAP=m1", "GUI=1").stdout
-    assert "--world_name multi_room --map_name m1 --gui True" in stdout
+def test_help_names_every_target_and_option(make):
+    makefile = MAKEFILE.read_text()
+    declared = " ".join(re.findall(r"^\.PHONY: (.*)$", makefile, re.MULTILINE)).split()
+    taken = " ".join(re.findall(r"^OPTIONS_\S+ := (.*)$", makefile, re.MULTILINE))
+    help_text = make("help").stdout
+    for target in set(declared) - {"help"}:
+        assert re.search(rf"^  {target} ", help_text, re.MULTILINE), target
+    for option in set(taken.split()):
+        assert f"{option}=" in help_text, option
 
 
-def test_map_defaults_to_the_world(make):
-    assert "--map_name narrow_door" in make("-n", "sim", "WORLD=narrow_door").stdout
-
-
-def test_sim_explore_sends_the_goal_on_the_sim_domain(make):
-    stdout = make("-n", "sim-explore").stdout
-    assert "export ROS_DOMAIN_ID=42" in stdout
-    assert "python3 -m dome2.explore_server_up || exit 1" in stdout
-    assert "ros2 action send_goal --feedback /explore_area" in stdout
+@pytest.mark.parametrize("mode", ["robot", "remote"])
+def test_help_says_which_computer_this_is(make, mode):
+    assert mode in make("help", mode=mode).stdout.splitlines()[0]

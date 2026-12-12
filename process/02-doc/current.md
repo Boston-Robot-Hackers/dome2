@@ -30,9 +30,11 @@ prints with every package's open work (F15).
 
 **Ready, not approved**
 
+- **F20's demo, TF20.8**, on the robot and the VM: all that is left of `dm`
+  as the front door (built 2026-12-12). The robot moves in it.
 - **F18**, voice in base (not to start yet; after F19).
-- **F19**, launch files named for what they start, no `--unit`, fewer make
-  targets. Written 2026-12-12; six decisions for the user in TF19.0.
+- **F19**, launch files named for what they start, no `--unit`. Its make
+  targets were done in F20; its other decisions wait in TF19.0.
 - **F16's demo, TF16.6**, on the VM — all that is left of `dm`.
 - **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
   dome_voice's `current.md`.

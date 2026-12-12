@@ -10,7 +10,8 @@ The hub of the DOME robot's software: it launches the whole system, on the robot
 
 - ROS 2 Kilted
 - `better_launch` package in workspace
-- The DOME packages: `make clone` (below)
+- The DOME packages: `make pull` in this folder clones them
+- `~/rosutils`, the shared shell setup, for the `dm` command
 - On the robot: `linorobot2` and `micro_ros_agent` in workspace; `robot_localization`, `slam_toolbox`, `nav2_bringup`, `rosbridge_server`, `teleop_twist_joy`, `twist_mux` and `foxglove_bridge` installed, each only for the launch files that use it
 - Hardware: ESP32 base at `/dev/esp32`, a lidar (for slam and Nav2), OAK-D camera (for vision)
 
@@ -42,45 +43,43 @@ Config files are not chosen by environment variable ([`stack/config_conventions.
 ### Quick start
 
 ```bash
-bl dome2 base.launch.py                            # robot: first, left running (or the boot service)
-bl dome2 explore.launch.py --map_name kitchen      # robot: one activity, in a second terminal
-bl dome2 station.launch.py                         # remote: map view, LLM node, pad buttons
+dm base-log                  # robot: is base running? (Ctrl-C leaves it running)
+dm explore MAP=kitchen       # robot: one activity, in a second terminal
+dm station                   # remote: map view, LLM node, pad buttons
+dm go                        # robot: start exploring. THE ROBOT MOVES
 ```
 
-- **Base first.** Every other robot file assumes `base.launch.py` is up: it starts the drivers, battery telemetry and the Yellow Pad's driving.
-- **Then one activity** on the robot, and `station.launch.py` on the remote computer.
-- `bl dome2 <file> --help` lists a file's arguments. Booleans take a value: `--explorer False`.
+- **`dm help` lists every command**, by computer, with its options. `dm` works from any directory.
+- **Base first.** Every activity assumes base is up: it starts the drivers, battery telemetry and the Yellow Pad's driving.
+- **Then one activity** on the robot, and `dm station` on the remote computer.
+- **`dm` refuses, and starts nothing,** for an option it doesn't know, a missing `MAP`, or the wrong computer.
+- **Each run command prints the `bl` line it runs.** `bl dome2 <file>` still works by hand, and `bl dome2 <file> --help` lists a file's arguments. Reach any of them through `dm` with `ARGS`: `dm explore MAP=kitchen ARGS="--foxglove True"`. Booleans take a value. Check the spelling: `bl` ignores an argument it doesn't know.
 
 ### Common runs
 
 | Run | On the robot | On the remote computer |
 |---|---|---|
-| Yellow Pad buttons, with voice | `pad.launch.py` | `station.launch.py` |
-| Explore, all on the robot | `explore.launch.py --map_name kitchen` | `station.launch.py` (to watch) |
-| Explore, explorer on the remote | `explore.launch.py --map_name kitchen --explorer False` | `station.launch.py --explorer True --map_name kitchen` |
-| Semantic mapping | `semantic.launch.py --map_name kitchen` | `station.launch.py` (to drive) |
-| Control and vision | `dev.launch.py` | none |
+| Explore, all on the robot | `dm explore MAP=kitchen` | `dm station` (to watch) |
+| Explore, saying what is going on | `dm explore MAP=kitchen VOICE=1` (the microphone is on too) | `dm station` |
+| Explore, explorer on the remote | `dm explore MAP=kitchen ARGS="--explorer False"` | `dm station ARGS="--explorer True --map_name kitchen"` |
+| Semantic mapping | `dm semantic MAP=kitchen` | `dm station` (to drive) |
+| Yellow Pad buttons, with voice | `bl dome2 pad.launch.py` | `dm station` |
+| Control and vision | `bl dome2 dev.launch.py` | none |
 
-**The explore files don't start exploring by themselves.** The explorer waits for a goal:
-
-```bash
-ros2 action send_goal --feedback /explore_area dome_nav_msgs/action/ExploreArea "{map_name: ''}"
-```
+**`dm explore` doesn't start exploring by itself.** The explorer waits for a goal, which `dm go` sends. `dm go` then shows the progress; Ctrl-C there cancels the goal.
 
 ### Starting base
 
 **As a boot service (the usual way).** Install it once on the robot; it then starts at every boot:
 
 ```bash
-make base-install     # once; asks for the sudo password
-make base-restart     # after a pull and rebuild
-make base-stop        # stop it until base-start or the next boot
-make base-start       # start it again
-make base-status      # is it running?
-make base-log         # follow its output
+dm base-install     # once; asks for the sudo password
+dm base-restart     # after a pull and rebuild, or to start it again
+dm base-stop        # stop it until base-restart or the next boot
+dm base-log         # is it running? then follow its output
 ```
 
-- Stop base with `make base-stop`, not by killing its processes: a killed
+- Stop base with `dm base-stop`, not by killing its processes: a killed
   service is left `failed`.
 - `sudo systemctl disable --now dome-base` stops it and takes it out of the boot.
 - The service reads `~/.bashrc`, so it has the environment a terminal has.
@@ -117,7 +116,7 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 
 - **Stop on the map page halts everything.** While `/stop` is true, nothing below it gets through: not the pad, not the arrows, not Nav2. Release lets them drive again.
 - **A new velocity source gets its own `/cmd_vel_<source>` topic** and a line in `config/twist_mux.yaml`; it never publishes `/cmd_vel`.
-- **`make check-cmd-vel`**, with base up, checks that `twist_mux` is the only publisher of `/cmd_vel`.
+- **`dm check-cmd-vel`**, with base up, checks that `twist_mux` is the only publisher of `/cmd_vel`.
 - The page has no login, so anyone who can open it can move or stop the robot. For a view-only page, run `bl dome_viz remote.launch.py`.
 
 ### Arguments
@@ -142,7 +141,7 @@ The VM runs the robot in Gazebo (F06). **The sim must not reach the robot**: bot
 dm sim WORLD=house MAP=house1    # WORLD: house (default), multi_room, simple_room, narrow_door; MAP defaults to WORLD
 
 # terminal 2: start exploring (mission isn't in the sim, so no intent; the action directly)
-dm sim-explore
+dm sim-go
 ```
 
 - **Both targets set `ROS_DOMAIN_ID=42` themselves.** Any other terminal needs `export ROS_DOMAIN_ID=42` to see the sim.
@@ -190,7 +189,7 @@ DOME's packages and where each one runs are in the [package table](stack/README.
 
 ### Stack commands
 
-From any directory, `dm <target>` runs a dome2 make target (`dm help` lists them, including dome_viz's as `viz-view`, `viz-drive`, `viz-stop` and `viz-replay`). `make clone`, `make pull`, `make status-repos` and `make backlog` act on every DOME package; see [`stack/README.md`](stack/README.md#cross-package-operations).
+`dm pull`, `dm status-repos` and `dm backlog` act on every DOME package; see [`stack/README.md`](stack/README.md#cross-package-operations).
 
 ## License
 

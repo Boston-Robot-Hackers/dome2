@@ -27,19 +27,25 @@ on both the robot and the remote computer.
   DOME stack. dome2 also owns `drivers.launch.py`, because it owns the
   driver bringup. The rules are in `stack/launch_conventions.md`.
 - **Where a file is run is the operator's choice.** Each activity file is
-  written for one computer, and the README says which. dome2 does not check
-  it.
+  written for one computer, and the README says which. With `bl` by hand,
+  dome2 does not check it; a `dm` run target does (below).
 - **Stack registry.** `stack/packages.yaml` lists every DOME package, its
   repo, and where it runs (`robot`, `remote` or `both`).
 - **Cross-package operations.** Tools that act on every package in the
-  registry, on either computer: `make clone`, `make pull`,
-  `make status-repos` and `make backlog`. `pull` and `status-repos` also
+  registry, on either computer: `dm pull`, `dm status-repos` and
+  `dm backlog`. `pull` also clones a package that is missing. `pull` and `status-repos` also
   cover `~/rosutils`, the shared shell setup, which is not a DOME package.
-- **One entry point** (F16). dome2's Makefile forwards to other packages'
-  user-facing targets (`viz-view`, `viz-drive`, `viz-stop`, `viz-replay`)
-  and runs any package's tests (`make test PKG=<package>`). `dm`, a shell
-  function in `~/rosutils/ros2_dome_bashrc.bash`, runs dome2's Makefile
-  from any directory: `dm viz-view`.
+- **One entry point** (F16, F20). Every normal run starts with
+  `dm <target>`, and `dm help` lists them. `dm`, a shell function in
+  `~/rosutils/ros2_dome_bashrc.bash`, runs dome2's Makefile from any
+  directory.
+  - **Run targets:** `explore`, `semantic` and `go` on the robot; `station`,
+    `sim`, `sim-go` and `replay` on the VM. Each launch target is one `bl`
+    line, echoed before it runs. The launch files still work with `bl`.
+  - **A target refuses, with one line, and starts nothing** when an option is
+    unknown to it, a required option is missing, or it is on the wrong
+    computer. The computer is `DOME_MODE` (`robot` or `remote`), set by
+    `~/rosutils`.
 - **Stack backlog** (F15). `stack/backlog-rank.md` is the one ranking of
   open work across the DOME packages, kept by hand. `make backlog` prints
   it, then every other open feature and issue in every registered package.

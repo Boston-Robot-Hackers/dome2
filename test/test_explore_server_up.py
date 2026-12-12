@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# test_explore_server_up.py — the check make sim-explore runs first
+# test_explore_server_up.py — the check dm go and dm sim-go run first
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-10
-# Updated: 2026-12-10
+# Updated: 2026-12-12
 # Open Source Under MIT license
 """Run on a private ROS domain, so nothing on the network can answer."""
 
@@ -36,7 +36,8 @@ def test_main_says_what_to_do_without_a_server(monkeypatch, capsys):
     message = capsys.readouterr().out
     assert explore_server_up.ACTION_NAME in message
     assert TEST_DOMAIN in message
-    assert "make sim" in message
+    assert "dm explore" in message
+    assert "dm sim" in message
 
 
 def test_a_running_server_is_up():

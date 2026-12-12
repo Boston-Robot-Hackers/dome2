@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # vm_sim.launch.py — the DOME robot simulated in Gazebo on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-10
-# Updated: 2026-12-11
+# Updated: 2026-12-12
 # Open Source Under MIT license
 #
-# Usage (on the VM): `make sim WORLD=house MAP=house1`, which sets the domain.
+# Usage (on the VM): `dm sim WORLD=house MAP=house1`, which sets the domain.
 # By hand, in a terminal with ROS_DOMAIN_ID=42:
 #   bl dome2 vm_sim.launch.py --map_name sim1                  # every stage, station
 #   bl dome2 vm_sim.launch.py --slam False --nav2 False --explorer False  # robot only
@@ -139,7 +139,7 @@ def vm_sim_launch(
         dome_nav's Nav2 unit, with the sim's params. Needs slam's map.
     explorer : bool
         dome_nav's explorer, idle until a goal on /explore_area
-        (`make sim-explore`, or the page).
+        (`dm sim-go`, or the page).
     explore_params : str
         A params file in dome_nav's config/ to tune the explorer with, in
         place of explorer_sim.yaml.

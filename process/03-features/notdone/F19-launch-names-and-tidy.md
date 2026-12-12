@@ -63,6 +63,11 @@ useful, not redundant, few enough to keep track of, and easy to remember.
 - `station.launch.py` gains `--explore_params`, so the explorer can be tuned
   when it runs on the VM.
 
+> **Note, 2026-12-12:** F20 (`F20-dm-front-door.md`) took over
+> Part 3 below, with TF19.5 and decision 6, and reversed its rule: `dm` is
+> the front door and starts the runs. Parts 1 and 2 stay
+> here. Decision 3 (`--announce`) overlaps F20's `VOICE=1`.
+
 ### Part 3: make targets
 
 **The rule: `bl` starts nodes; `make` does everything else.** The exceptions

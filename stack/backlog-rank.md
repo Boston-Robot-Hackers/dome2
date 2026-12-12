@@ -42,6 +42,13 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: Depth and lidar can't see flat things. Approved by the user ahead of finishing F37 (2026-12-11).
 - Now: Built, checked with made-up images; the first drive with the real camera is next
 
+### dome_nav/F36
+
+- Kind: new
+- What: Drive on a saved map: a `localization` unit (`map_server`, `amcl`) and nav mode, its step TF36.3.
+- Why: Placed here by the user (2026-12-12). One of the four things the user runs the robot for, and the only one `dm` can't do. It also unblocks dome_mission/F04, next below.
+- Now: TF36.3 approved, not started. It can be built offline, then needs the robot
+
 ### dome_mission/F04
 
 - Kind: new

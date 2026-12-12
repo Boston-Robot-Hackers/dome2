@@ -66,6 +66,11 @@ base without taking it out of `pad`, `explore` and `semantic` would start
 - Voice in the VM sim (F06, F17): still out of scope.
 - dome_voice's own nodes and config.
 
+> **Note, 2026-12-12:** F20 (`F20-dm-front-door.md`)
+> adds no `PAD` option, because this feature makes the pad's keys work from
+> boot. F20's `VOICE=1` is the make name for the announcer argument that
+> TF18.0 is to settle.
+
 ### Notes: the wider tidy
 
 - **Moved to F19** (2026-12-12): launch file names, `--unit` and the make

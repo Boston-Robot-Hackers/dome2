@@ -1,12 +1,15 @@
-# Makefile — dome2's commands, and through `dm` the whole stack's
+# Makefile — `dm`, the front door for running the robot and the whole stack
 #
 # `dm <target>` (a shell function in ~/rosutils) runs this file from any
 # directory: `make -C ~/ros2_ws/src/dome2 <target>`. `dm help` lists the
-# targets by section. Each target says which computer it is for.
+# targets by computer. A run target is one `bl` line, echoed before it runs;
+# `bl dome2 <file>` still works by hand.
 #
-# Launches stay with `bl`, except the sim, whose ROS domain must be set first.
-# To add a target: put it in its section, with a `## description` after the
-# colon, and add it to that section's .PHONY.
+# `help` prints this file's special comments in order: `##@` starts a section,
+# `##` after a target's colon describes it, and `##|` is printed as it is.
+# To add a target: put it in its section with a `##` description, add it to
+# .PHONY, to ROBOT_TARGETS or VM_TARGETS if it belongs to one computer, and
+# give it an OPTIONS_<target> line if it takes options.
 
 # ---- Shared settings -------------------------------------------------------
 
@@ -14,96 +17,165 @@ WS_DIR := $(abspath $(CURDIR)/../..)
 REGISTRY := stack/packages.yaml
 # The sim's ROS domain: the robot is on 0, and anything on 0 can drive it.
 SIM_DOMAIN := 42
+BASE_UNIT := dome-base.service
+EXPLORE_GOAL := ros2 action send_goal --feedback /explore_area \
+	dome_nav_msgs/action/ExploreArea "{map_name: ''}"
 
+# bash, not make's default sh: the recipes `source` ROS's setup.bash.
+SHELL := /bin/bash
 .DEFAULT_GOAL := help
-.PHONY: help
 
-help: ## List targets
+# ---- Checks, made before any target runs -----------------------------------
+
+ROBOT_TARGETS := explore semantic go base-install base-restart base-stop \
+	base-log check-cmd-vel
+VM_TARGETS := station sim sim-go replay
+
+OPTIONS_explore := MAP VOICE ARGS
+OPTIONS_semantic := MAP VOICE ARGS
+OPTIONS_station := ARGS
+OPTIONS_sim := WORLD MAP GUI
+OPTIONS_replay := BAG
+OPTIONS_test := PKG
+ON_OFF_OPTIONS := VOICE GUI
+
+GOALS := $(or $(MAKECMDGOALS),help)
+KNOWN_OPTIONS := $(sort $(foreach goal,$(GOALS),$(OPTIONS_$(goal))))
+GIVEN_OPTIONS := $(foreach name,$(.VARIABLES),$(if \
+	$(filter command,$(firstword $(origin $(name)))),$(name)))
+# make keeps its own command-line record under a name of this shape.
+GIVEN_OPTIONS := $(filter-out -*,$(GIVEN_OPTIONS))
+
+UNKNOWN_OPTIONS := $(filter-out $(KNOWN_OPTIONS),$(GIVEN_OPTIONS))
+ifneq ($(UNKNOWN_OPTIONS),)
+$(error Unknown option $(UNKNOWN_OPTIONS). `$(GOALS)` takes: $(or $(KNOWN_OPTIONS),no options))
+endif
+
+$(foreach name,$(filter $(ON_OFF_OPTIONS),$(GIVEN_OPTIONS)),$(if \
+	$(filter 0 1,$($(name))),,$(error $(name) must be 0 or 1, not "$($(name))")))
+
+# $(call need_computer,targets,DOME_MODE value,name)
+need_computer = $(if $(filter $(1),$(GOALS)),$(if $(filter $(2),$(DOME_MODE)),,$(error \
+	`$(filter $(1),$(GOALS))` runs on the $(3); $(if $(DOME_MODE),this computer \
+	is "$(DOME_MODE)",DOME_MODE is not set, so this computer is unknown))))
+$(call need_computer,$(ROBOT_TARGETS),robot,robot)
+$(call need_computer,$(VM_TARGETS),remote,VM)
+
+# $(call need_option,targets,option,example)
+need_option = $(if $(filter $(1),$(GOALS)),$(if $($(2)),,$(error \
+	`$(filter $(1),$(GOALS))` needs $(2), e.g. dm $(firstword $(filter $(1),$(GOALS))) $(2)=$(3))))
+$(call need_option,explore semantic,MAP,kitchen)
+$(call need_option,test,PKG,dome_nav)
+
+# ---- Running a launch file -------------------------------------------------
+
+SOURCE_WS := source $(WS_DIR)/install/setup.bash
+VOICE_ARG = $(if $(filter 1,$(VOICE)), --voice True)
+EXTRA_ARGS = $(if $(ARGS), $(ARGS))
+
+# $(call launch,arguments of `bl dome2`): say what runs, then run it
+define launch
+@echo 'bl dome2 $(1)'
+@$(SOURCE_WS) && bl dome2 $(1)
+endef
+
+.PHONY: help
+help:
+	@echo "DOME   dm <target> [OPTION=value ...]        this computer: $(or $(DOME_MODE),unknown (DOME_MODE is not set))"
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@ / {printf "\n%s\n", substr($$0, 5)} \
-		/^[a-zA-Z_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+		/^##\| / {print substr($$0, 5)} \
+		/^[a-zA-Z_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-##@ The repos (any computer)
-.PHONY: clone pull status-repos backlog test
+##@ On the robot (base must be up: dm base-log)
+.PHONY: explore semantic go maps
 
-clone: ## git clone every registered DOME package that is missing
-	python3 -m dome2.stack_ops clone --registry $(REGISTRY) --src ..
+explore: ## Get ready to map a new space: slam, Nav2, the explorer
+##|                     dm explore MAP=kitchen
+	$(call launch,explore.launch.py --map_name $(MAP)$(VOICE_ARG)$(EXTRA_ARGS))
 
-pull: ## git pull every DOME package in the registry, and ~/rosutils
-	python3 -m dome2.stack_ops pull --registry $(REGISTRY) --src .. \
-		--extra $(HOME)/rosutils
+semantic: ## Map and label what the camera sees: slam, vision, semantic map
+##|                     dm semantic MAP=kitchen
+	$(call launch,semantic.launch.py --map_name $(MAP)$(VOICE_ARG)$(EXTRA_ARGS))
 
-status-repos: ## Fetch, then print CLEAN or DIRTY for each DOME repo
-	@python3 -m dome2.stack_ops status --registry $(REGISTRY) --src .. \
-		--extra $(HOME)/rosutils
+go: ## Start exploring. THE ROBOT MOVES.
+	@$(SOURCE_WS) && python3 -m dome2.explore_server_up || exit 1; \
+	$(EXPLORE_GOAL)
 
-backlog: ## Print the stack's open work, ranked items first (stack/backlog-rank.md)
-	@python3 -m dome2.backlog --registry $(REGISTRY) --src .. \
-		--rank stack/backlog-rank.md
+maps: ## List the saved maps
+	@ls "$${DOME_HOME:-$$HOME/.dome}/slam_maps" | sed -n 's/\.yaml$$//p' \
+		| grep -v '\.rooms$$'
 
-test: ## Run one package's tests: dm test PKG=dome_nav
-	@test -n "$(PKG)" || { echo "Say which package: dm test PKG=dome_nav"; exit 1; }
-	@test -d "../$(PKG)/test" || { echo "No test folder at ../$(PKG)/test"; exit 1; }
-	cd ../$(PKG) && /usr/bin/python3 -m pytest test
+##@ On the VM
+# The sim targets set the domain themselves; vm_sim.launch.py refuses domain 0
+# too. Other terminals need `export ROS_DOMAIN_ID=42` to see the sim.
+.PHONY: station sim sim-go replay
 
-##@ The robot's boot service, base (robot only)
+station: ## The map page with drive arrows, the LLM, the pad's keys
+	$(call launch,station.launch.py$(EXTRA_ARGS))
+
+sim: WORLD ?= house
+sim: ## The whole stack in Gazebo, on ROS domain 42
+##|                     dm sim WORLD=house MAP=house1 [GUI=1]
+	@$(SOURCE_WS); \
+	LIBGL_ALWAYS_SOFTWARE=1 ROS_DOMAIN_ID=$(SIM_DOMAIN) bl dome2 vm_sim.launch.py \
+		--world_name $(WORLD) --map_name $(or $(MAP),$(WORLD))$(if $(filter 1,$(GUI)), --gui True)
+
+sim-go: ## Start exploring in the sim
+	@$(SOURCE_WS); export ROS_DOMAIN_ID=$(SIM_DOMAIN); \
+	python3 -m dome2.explore_server_up || exit 1; \
+	$(EXPLORE_GOAL)
+
+replay: ## Replay a bag on the map page
+##|                     dm replay BAG=~/.dome/bags/viz01
+	@$(MAKE) --no-print-directory -C ../dome_viz replay
+
+##@ Options on explore and semantic
+##|   VOICE=1       Say what is going on: "Goal 3, 1.2 meters", "Goal 3 reached"
+##|                 (the microphone is on too, for now)
+##|   ARGS="..."    Anything else, passed to bl: ARGS="--foxglove True"
+
+##@ The robot's boot service (robot only, sudo)
 # base.launch.py runs as systemd's dome-base.service, from systemd/; it starts
 # at boot with nobody logged in.
-.PHONY: base-install base-restart base-stop base-start base-status base-log check-cmd-vel
-BASE_UNIT := dome-base.service
+.PHONY: base-restart base-stop base-log base-install check-cmd-vel
 
-base-install: ## Once per robot: install and start the boot service (sudo)
+base-restart: ## Restart base, e.g. after a pull and rebuild
+	sudo systemctl restart $(BASE_UNIT)
+
+base-stop: ## Stop base until base-restart or the next boot
+	sudo systemctl stop $(BASE_UNIT)
+
+base-log: ## Say whether base is running, then follow its log
+	@systemctl status $(BASE_UNIT) --no-pager --lines 0 || true
+	journalctl -u $(BASE_UNIT) -f
+
+base-install: ## Once per robot: install and start the service
 	sed -e "s|@USER@|$(USER)|" -e "s|@WS@|$(WS_DIR)|" systemd/$(BASE_UNIT) \
 		| sudo tee /etc/systemd/system/$(BASE_UNIT) > /dev/null
 	sudo systemctl daemon-reload
 	sudo systemctl enable --now $(BASE_UNIT)
 
-base-restart: ## Restart base, e.g. after a pull and rebuild (sudo)
-	sudo systemctl restart $(BASE_UNIT)
-
-base-stop: ## Stop base until base-start or the next boot (sudo)
-	sudo systemctl stop $(BASE_UNIT)
-
-base-start: ## Start base again after base-stop (sudo)
-	sudo systemctl start $(BASE_UNIT)
-
-base-status: ## Say whether base is running
-	@systemctl status $(BASE_UNIT) --no-pager || true
-
-base-log: ## Follow base's log
-	journalctl -u $(BASE_UNIT) -f
-
 check-cmd-vel: ## With base up: check that twist_mux alone publishes /cmd_vel
 	@python3 -m dome2.cmd_vel_check
 
-##@ The simulation (VM only, on ROS domain 42)
-# Both targets set the domain themselves; vm_sim.launch.py refuses domain 0
-# too. Other terminals need `export ROS_DOMAIN_ID=42` to see the sim.
-.PHONY: sim sim-explore
-WORLD ?= house
-MAP ?= $(WORLD)
-# bash, not make's default sh: the recipes `source` ROS's setup.bash.
-sim sim-explore: SHELL := /bin/bash
+##@ The repos (either computer)
+.PHONY: pull status-repos backlog test
 
-sim: ## The whole sim and station: dm sim WORLD=house MAP=house1 [GUI=1]
-	@source $(WS_DIR)/install/setup.bash; \
-	LIBGL_ALWAYS_SOFTWARE=1 ROS_DOMAIN_ID=$(SIM_DOMAIN) bl dome2 vm_sim.launch.py \
-		--world_name $(WORLD) --map_name $(MAP)$(if $(GUI), --gui True)
+pull: ## git pull every DOME package and ~/rosutils; clone what is missing
+	python3 -m dome2.stack_ops pull --registry $(REGISTRY) --src .. \
+		--extra $(HOME)/rosutils
 
-sim-explore: ## Start exploring in the running sim, and wait for the result
-	@source $(WS_DIR)/install/setup.bash; export ROS_DOMAIN_ID=$(SIM_DOMAIN); \
-	python3 -m dome2.explore_server_up || exit 1; \
-	ros2 action send_goal --feedback /explore_area dome_nav_msgs/action/ExploreArea "{map_name: ''}"
+status-repos: ## Fetch, then print CLEAN or DIRTY for each repo
+	@python3 -m dome2.stack_ops status --registry $(REGISTRY) --src .. \
+		--extra $(HOME)/rosutils
 
-##@ The map page alone (dome_viz's own targets)
-# Each runs the dome_viz target of the same name less `viz-`, in
-# ../dome_viz/Makefile. Variables such as BAG= pass through.
-VIZ_TARGETS := viz-view viz-drive viz-stop viz-replay
-.PHONY: $(VIZ_TARGETS)
+backlog: ## Print the stack's open work, ranked items first
+	@python3 -m dome2.backlog --registry $(REGISTRY) --src .. \
+		--rank stack/backlog-rank.md
 
-viz-view: ## Live robot only: the map page, no arrows
-viz-drive: ## Live robot only: the map page with arrows; anyone with the page can drive
-viz-stop: ## Stop the map page and any bag replay, and free the port
-viz-replay: ## Replay a bag on sim time: dm viz-replay BAG=~/.dome/bags/viz01
-$(VIZ_TARGETS):
-	@$(MAKE) --no-print-directory -C ../dome_viz $(@:viz-%=%)
+test: ## Run one package's tests: dm test PKG=dome_nav
+	@test -d "../$(PKG)/test" || { echo "No test folder at ../$(PKG)/test"; exit 1; }
+	cd ../$(PKG) && /usr/bin/python3 -m pytest test
+
+##@ Not yet: nav (drive on a saved map). It waits on dome_nav F36's TF36.3.

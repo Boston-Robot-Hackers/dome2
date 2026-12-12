@@ -58,6 +58,10 @@ running a package's tests means going into that package.
 **Some forwarded targets move the robot** (dome_viz's `drive`). Tests only
 ever dry-run them (`make -n`); they are never run by the test suite.
 
+> **Note, 2026-12-12:** F20 (`F20-dm-front-door.md`)
+> reversed the line below, "Replacing `bl`, or wrapping launch
+> commands": `dm` targets now wrap the launch commands. `bl` itself stays.
+
 ## Out of scope
 
 - Removing the other packages' Makefiles.

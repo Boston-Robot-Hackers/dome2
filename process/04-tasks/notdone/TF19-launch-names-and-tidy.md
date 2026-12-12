@@ -74,6 +74,9 @@ for dome_voice, `listen` and `speak` together equal the old `robot`.
 - `--depth` and `--clutter` each start their own node, and vision starts
   once with either or both.
 
+> **Note, 2026-12-12:** TF19.5 below was done as F20's TF20.4, and
+> decision 6 was settled in TF20.0.
+
 ## TF19.5 — Make targets
 
 **Description**: Change dome2's Makefile to the list settled in TF19.0.

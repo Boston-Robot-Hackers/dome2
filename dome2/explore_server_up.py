@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # explore_server_up — says whether the explorer's action server is answering
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-10
-# Updated: 2026-12-10
+# Updated: 2026-12-12
 # Open Source Under MIT license
-"""The check `make sim-explore` runs before it sends an exploration goal.
+"""The check `dm go` and `dm sim-go` run before they send an exploration goal.
 
 Exits 0 if `/explore_area` answers within `TIMEOUT_S`, else prints what to do
 and exits 1. It asks the action server itself, because `ros2 action list`
@@ -13,8 +13,8 @@ can't tell (F06, TF06-results.md): through the daemon it still lists a
 stopped sim's action for a while, and `send_goal` then waits forever; with
 `--no-daemon` it returns before discovery and misses a running sim.
 
-Run it on the sim's domain: `ROS_DOMAIN_ID=42 python3 -m
-dome2.explore_server_up`.
+It asks on the domain it is run on: for the sim, `ROS_DOMAIN_ID=42 python3
+-m dome2.explore_server_up`.
 """
 
 import os
@@ -43,7 +43,10 @@ def main() -> int:
     if is_server_up():
         return 0
     domain = os.environ.get("ROS_DOMAIN_ID", "0")
-    print(f"No {ACTION_NAME} on domain {domain}. Start the sim first: make sim")
+    print(
+        f"No {ACTION_NAME} on domain {domain}. Start the explorer first: "
+        "dm explore MAP=<name> on the robot, dm sim on the VM"
+    )
     return 1
 
 

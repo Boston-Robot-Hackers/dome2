@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # test_base_service — static checks of the boot service for base
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-05
-# Updated: 2026-12-07
+# Updated: 2026-12-12
 # Open Source Under MIT license
 """Check `systemd/dome-base.service` and its `make` targets without systemd.
 
 The unit is never installed or started here: that needs the robot and `sudo`.
 """
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -39,6 +40,7 @@ def test_install_fills_in_every_placeholder():
     rendered = subprocess.run(
         ["make", "-n", "base-install"],
         cwd=REPO_DIR,
+        env={**os.environ, "DOME_MODE": "robot"},
         capture_output=True,
         text=True,
         check=True,
@@ -58,8 +60,6 @@ def test_unit_turns_the_launch_ui_off():
         "base-install",
         "base-restart",
         "base-stop",
-        "base-start",
-        "base-status",
         "base-log",
     ],
 )

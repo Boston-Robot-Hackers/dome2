@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-06
 # Updated: 2026-12-13
 # Open Source Under MIT license
@@ -25,7 +25,13 @@ STUB_MAKEFILE = "replay:\n\t@echo stub replay BAG=$(BAG)\n"
 ROBOT_RUNS = (("explore", "MAP=k"), ("semantic", "MAP=k"), ("explore-start",))
 VM_RUNS = (("station",), ("sim",), ("sim-go",), ("replay",))
 BASE_TARGETS = ("base-restart", "base-stop", "base-log", "base-install")
-ANYWHERE = (("maps",), ("pull",), ("status-repos",), ("backlog",))
+ANYWHERE = (
+    ("maps",),
+    ("clear-costmap",),
+    ("pull",),
+    ("status-repos",),
+    ("backlog",),
+)
 
 
 @pytest.fixture

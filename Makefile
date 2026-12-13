@@ -21,6 +21,9 @@ BASE_UNIT := dome-base.service
 EXPLORE_GOAL := ros2 action send_goal --feedback /explore_area \
 	dome_nav_msgs/action/ExploreArea "{map_name: ''}"
 
+CLEAR_COSTMAP := ros2 service call /local_costmap/clear_entirely_local_costmap \
+	nav2_msgs/srv/ClearEntireCostmap
+
 # bash, not make's default sh: the recipes `source` ROS's setup.bash.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
@@ -131,6 +134,14 @@ sim-go: ## Start exploring in the sim
 replay: ## Replay a bag on the map page
 ##|                     dm replay BAG=~/.dome/bags/viz01
 	@$(MAKE) --no-print-directory -C ../dome_viz replay
+
+##@ While Nav2 is running (either computer)
+.PHONY: clear-costmap
+
+# `ros2 service call` waits for ever when nobody offers the service.
+clear-costmap: ## Wipe Nav2's local obstacle marks; it marks again what it sees
+	@$(SOURCE_WS) && timeout 10 $(CLEAR_COSTMAP) \
+		|| { echo "No answer from Nav2's local costmap. Is dm explore running?"; exit 1; }
 
 ##@ Options on explore (the lidar misses what is below it, about 17 cm)
 ##|   LOW=1         Steer around things 4 to 30 cm high, seen by the camera

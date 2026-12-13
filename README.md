@@ -69,6 +69,8 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 
 **`dm explore` doesn't start exploring by itself.** The explorer waits for a goal, which `dm explore-start` sends. `dm explore-start` then shows the progress; Ctrl-C there cancels the goal.
 
+**Marks left on the local costmap?** `dm clear-costmap` wipes them, from either computer. Nav2 marks again whatever the sensors still see. The saved map is not touched.
+
 ### Starting base
 
 **As a boot service (the usual way).** Install it once on the robot; it then starts at every boot:

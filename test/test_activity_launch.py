@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-05
-# Updated: 2026-12-10
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """Run each dome2 launch file's entry function against a recording stand-in.
 
@@ -34,6 +34,8 @@ REMOTE_EXPLORER = (
 CONTROL = ("dome_control", "robot.launch.py", {})
 VISION = ("dome_vision_ros", "robot.launch.py", {})
 SEMANTIC = ("dome_semantic", "robot.launch.py", {})
+DEPTH_CLOUD = ("dome_nav", "robot.launch.py", {"unit": "depth_cloud"})
+FLOOR_CLUTTER = ("dome_nav", "robot.launch.py", {"unit": "floor_clutter"})
 SPEECH = ("dome_voice", "robot.launch.py", {})
 LLM = ("dome_voice", "remote.launch.py", {})
 PAD_BUTTONS = ("dome_pad", "remote.launch.py", {})
@@ -78,6 +80,21 @@ def test_base_includes_drivers_battery_and_pad(monkeypatch):
         ("explore", {"explorer": False}, [SLAM, NAV2]),
         ("explore", {"voice": True}, [SLAM, NAV2, EXPLORER, ANNOUNCER, SPEECH]),
         ("explore", {"foxglove": True}, [SLAM, NAV2, EXPLORER, FOXGLOVE]),
+        (
+            "explore",
+            {"low_obstacles": True},
+            [SLAM, NAV2, EXPLORER, VISION, DEPTH_CLOUD],
+        ),
+        (
+            "explore",
+            {"floor_clutter": True},
+            [SLAM, NAV2, EXPLORER, VISION, FLOOR_CLUTTER],
+        ),
+        (
+            "explore",
+            {"low_obstacles": True, "floor_clutter": True},
+            [SLAM, NAV2, EXPLORER, VISION, DEPTH_CLOUD, FLOOR_CLUTTER],
+        ),
         ("semantic", {}, [SLAM, VISION, SEMANTIC]),
         ("semantic", {"voice": True}, [SLAM, VISION, SEMANTIC, ANNOUNCER, SPEECH]),
         ("semantic", {"foxglove": True}, [SLAM, VISION, SEMANTIC, FOXGLOVE]),

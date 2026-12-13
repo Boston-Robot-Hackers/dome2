@@ -326,7 +326,7 @@ bl dome_vision_ros robot.launch.py --depth true
 4. The recording. Check the names with `ros2 topic list` first.
 
 ```
-ros2 bag record -o ~/bags/<name> --max-bag-duration 10 --storage-preset-profile zstd_fast --topics /oak/image_compressed /oak/depth /oak/camera_info /oak/detections_3d /scan /odom /tf /tf_static /map /telemetry/battery
+ros2 bag record -o ~/bags/<name> --max-bag-duration 10 --storage-preset-profile zstd_fast --topics /oak/image/compressed /oak/depth /oak/camera_info /oak/detections_3d /scan /odom /tf /tf_static /map /telemetry/battery
 ```
 
 5. A power log beside it: the 5 V level, `vcgencmd get_throttled`, and
@@ -340,7 +340,7 @@ the map and check it has a `.pgm` (`dome_nav` I16), and keep the posegraph.
 
 | | Value |
 |---|---|
-| RGB | `/oak/image_compressed`, JPEG, 512 x 512, 10 Hz |
+| RGB | `/oak/image/compressed`, JPEG, 512 x 512, 10 Hz |
 | Depth | `/oak/depth`, 16-bit, 1920 x 1080, 7 to 8 Hz, 31 MB/s raw |
 | Recording, raw | 1.0 GB per 30 s; does not fit a session |
 | Recording, `zstd_fast` | 47 MB per 30 s, about 2 GB per 20 minutes |

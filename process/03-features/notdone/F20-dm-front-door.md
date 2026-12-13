@@ -165,7 +165,7 @@ On the VM the first line says `remote`.
    F19 lands, `VOICE=1` runs `--voice True`, microphone included, and the
    help line says so; no extra launch change here. The accepted screen does
    not mention the microphone, so this would add a few words to it.
-4. *Settled by the accepted screen.* **`go` and `sim-go`**, renaming `sim-explore`. The explore launch only
+4. *Settled by the accepted screen; `go` became `explore-start` on 2026-12-13 (user).* **`go` and `sim-go`**, renaming `sim-explore`. The explore launch only
    gets ready; the robot waits for a goal. *Recommended:* these names.
    The alternative is `explore-go` beside `sim-explore`.
 5. *Settled by the accepted screen.* **`semantic` in the short list.** The user's four needs did not name it.
@@ -191,7 +191,7 @@ terminal opened; base running on the Pi. The robot in free space for step 4.
 1. Pi and VM, from `~`: `dm help`.
 2. Pi: `dm station`. VM: `dm explore MAP=f20`.
 3. Pi: `dm explore MPA=f20`, then `dm explore`.
-4. Pi: `dm explore MAP=f20 VOICE=1`; in a second terminal, `dm go`.
+4. Pi: `dm explore MAP=f20 VOICE=1`; in a second terminal, `dm explore-start`.
 5. VM: `dm station`.
 6. VM: `dm sim WORLD=house MAP=f20sim`, then `dm sim-go`.
 

@@ -66,7 +66,7 @@ workspace, echoes its `bl` line and runs it:
 | `explore` | `bl dome2 explore.launch.py --map_name $(MAP)`, plus `--explorer False` with `EXPLORER=0` |
 | `semantic` | `bl dome2 semantic.launch.py --map_name $(MAP)` |
 | `station` | `bl dome2 station.launch.py`, plus `--explorer True --map_name $(MAP)` with `EXPLORER=1` |
-| `go` | the `/explore_area` goal, on the robot's domain |
+| `explore-start` (was `go` until 2026-12-13) | the `/explore_area` goal, on the robot's domain |
 | `maps` | the names of the `.yaml` files in `~/.dome/slam_maps` |
 
 `ARGS` is appended to the `bl` line. `sim` does not change.

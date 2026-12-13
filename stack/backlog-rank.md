@@ -84,13 +84,6 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: The Pi's 5 V rail browns out at about 12 W and resets the robot. The current settings are margin, not a fix.
 - Now:
 
-### dome_viz/F08
-
-- Kind: finish
-- What: The map page draws the explorer's frontiers as yellow dots.
-- Why: Shows where the explorer means to go next, which is how a stuck or odd exploration run gets understood. Nearly done.
-- Now: Dots seen on the map page in the robot runs of 2026-12-08; its tests are left
-
 ### dome_pad/F02
 
 - Kind: finish

@@ -39,7 +39,7 @@ on both the robot and the remote computer.
   `dm <target>`, and `dm help` lists them. `dm`, a shell function in
   `~/rosutils/ros2_dome_bashrc.bash`, runs dome2's Makefile from any
   directory.
-  - **Run targets:** `explore`, `semantic` and `go` on the robot; `station`,
+  - **Run targets:** `explore`, `explore-start` and `semantic` on the robot; `station`,
     `sim`, `sim-go` and `replay` on the VM. Each launch target is one `bl`
     line, echoed before it runs. The launch files still work with `bl`.
   - **A target refuses, with one line, and starts nothing** when an option is

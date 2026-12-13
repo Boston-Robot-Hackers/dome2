@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-06
-# Updated: 2026-12-12
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """Every run target is checked by dry run only: for real, the robot may move.
 
@@ -22,7 +22,7 @@ import pytest
 
 MAKEFILE = Path(__file__).parent.parent / "Makefile"
 STUB_MAKEFILE = "replay:\n\t@echo stub replay BAG=$(BAG)\n"
-ROBOT_RUNS = (("explore", "MAP=k"), ("semantic", "MAP=k"), ("go",))
+ROBOT_RUNS = (("explore", "MAP=k"), ("semantic", "MAP=k"), ("explore-start",))
 VM_RUNS = (("station",), ("sim",), ("sim-go",), ("replay",))
 BASE_TARGETS = ("base-restart", "base-stop", "base-log", "base-install")
 ANYWHERE = (("maps",), ("pull",), ("status-repos",), ("backlog",))
@@ -94,7 +94,8 @@ def test_other_targets_run_on_any_computer(make, run, mode):
     [
         ("explore", "MAP=k", "MPA=k"),
         ("explore", "MAP=k", "WORLD=house"),  # another target's option
-        ("go", "MAP=k"),
+        ("semantic", "MAP=k", "LOW=1"),  # nothing there drives by Nav2
+        ("explore-start", "MAP=k"),
         ("backlog", "FOO=1"),
     ],
 )
@@ -135,6 +136,16 @@ def test_activity_gets_the_map_and_options(make, target):
     assert bl_line(passed_on) == f"{start} --foxglove True"
 
 
+def test_explore_passes_on_what_the_camera_should_mark(make):
+    start = "bl dome2 explore.launch.py --map_name k"
+    low, clutter = "--low_obstacles True", "--floor_clutter True"
+    assert bl_line(make("-n", "explore", "MAP=k", "LOW=0", "CLUTTER=0")) == start
+    assert bl_line(make("-n", "explore", "MAP=k", "LOW=1")) == f"{start} {low}"
+    assert bl_line(make("-n", "explore", "MAP=k", "CLUTTER=1")) == f"{start} {clutter}"
+    both = make("-n", "explore", "MAP=k", "LOW=1", "CLUTTER=1")
+    assert bl_line(both) == f"{start} {low} {clutter}"
+
+
 def test_run_target_shows_the_command_it_runs(make):
     completed = make("-n", "explore", "MAP=k")
     assert f"echo '{bl_line(completed)}'" in completed.stdout
@@ -146,7 +157,8 @@ def test_station_passes_args(make):
 
 
 @pytest.mark.parametrize(
-    ("target", "mode", "is_sim"), [("go", "robot", False), ("sim-go", "remote", True)]
+    ("target", "mode", "is_sim"),
+    [("explore-start", "robot", False), ("sim-go", "remote", True)],
 )
 def test_go_checks_the_server_then_sends_the_goal(make, target, mode, is_sim):
     stdout = make("-n", target, mode=mode).stdout

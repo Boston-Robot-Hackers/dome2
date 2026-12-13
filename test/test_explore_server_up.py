@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# test_explore_server_up.py — the check dm go and dm sim-go run first
+# test_explore_server_up.py — the check dm explore-start and sim-go run first
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-10
-# Updated: 2026-12-12
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """Run on a private ROS domain, so nothing on the network can answer."""
 

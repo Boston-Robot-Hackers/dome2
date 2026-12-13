@@ -46,7 +46,7 @@ Config files are not chosen by environment variable ([`stack/config_conventions.
 dm base-log                  # robot: is base running? (Ctrl-C leaves it running)
 dm explore MAP=kitchen       # robot: one activity, in a second terminal
 dm station                   # remote: map view, LLM node, pad buttons
-dm go                        # robot: start exploring. THE ROBOT MOVES
+dm explore-start             # robot: start exploring. THE ROBOT MOVES
 ```
 
 - **`dm help` lists every command**, by computer, with its options. `dm` works from any directory.
@@ -60,13 +60,14 @@ dm go                        # robot: start exploring. THE ROBOT MOVES
 | Run | On the robot | On the remote computer |
 |---|---|---|
 | Explore, all on the robot | `dm explore MAP=kitchen` | `dm station` (to watch) |
+| Explore, steering around low and flat things too | `dm explore MAP=kitchen LOW=1 CLUTTER=1` (starts the camera) | `dm station` |
 | Explore, saying what is going on | `dm explore MAP=kitchen VOICE=1` (the microphone is on too) | `dm station` |
 | Explore, explorer on the remote | `dm explore MAP=kitchen ARGS="--explorer False"` | `dm station ARGS="--explorer True --map_name kitchen"` |
 | Semantic mapping | `dm semantic MAP=kitchen` | `dm station` (to drive) |
 | Yellow Pad buttons, with voice | `bl dome2 pad.launch.py` | `dm station` |
 | Control and vision | `bl dome2 dev.launch.py` | none |
 
-**`dm explore` doesn't start exploring by itself.** The explorer waits for a goal, which `dm go` sends. `dm go` then shows the progress; Ctrl-C there cancels the goal.
+**`dm explore` doesn't start exploring by itself.** The explorer waits for a goal, which `dm explore-start` sends. `dm explore-start` then shows the progress; Ctrl-C there cancels the goal.
 
 ### Starting base
 
@@ -126,6 +127,8 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 | `--map_name <name>` | `explore`, `semantic`, `station` | none | The map slam saves and the explorer and semantic map record. Without it, a file that needs it starts nothing |
 | `--explorer` | `explore` | `True` | `False` leaves the explorer out, to run it on the remote computer |
 | `--explorer` | `station` | `False` | `True` starts the explorer on the remote computer |
+| `--low_obstacles` | `explore` | `False` | `True` (`LOW=1`) starts the camera and marks things 4 to 30 cm high in Nav2's local costmap. The lidar sees nothing below about 17 cm |
+| `--floor_clutter` | `explore` | `False` | `True` (`CLUTTER=1`) starts the camera and marks flat things on the floor there |
 | `--voice` | `explore`, `semantic` | `False` | Adds voice input, speech output and spoken navigation announcements |
 | `--foxglove` | `explore`, `semantic`, `pad`, `dev` | `False` | Adds the Foxglove bridge on port 8765 |
 | `--bluetooth` | `base` | `False` | Also starts `joy_node`, for a pad flashed with the BLE build |

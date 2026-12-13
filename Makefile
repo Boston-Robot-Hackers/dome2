@@ -27,17 +27,17 @@ SHELL := /bin/bash
 
 # ---- Checks, made before any target runs -----------------------------------
 
-ROBOT_TARGETS := explore semantic go base-install base-restart base-stop \
-	base-log check-cmd-vel
+ROBOT_TARGETS := explore explore-start semantic base-install base-restart \
+	base-stop base-log check-cmd-vel
 VM_TARGETS := station sim sim-go replay
 
-OPTIONS_explore := MAP VOICE ARGS
+OPTIONS_explore := MAP LOW CLUTTER VOICE ARGS
 OPTIONS_semantic := MAP VOICE ARGS
 OPTIONS_station := ARGS
 OPTIONS_sim := WORLD MAP GUI
 OPTIONS_replay := BAG
 OPTIONS_test := PKG
-ON_OFF_OPTIONS := VOICE GUI
+ON_OFF_OPTIONS := LOW CLUTTER VOICE GUI
 
 GOALS := $(or $(MAKECMDGOALS),help)
 KNOWN_OPTIONS := $(sort $(foreach goal,$(GOALS),$(OPTIONS_$(goal))))
@@ -71,6 +71,8 @@ $(call need_option,test,PKG,dome_nav)
 
 SOURCE_WS := source $(WS_DIR)/install/setup.bash
 VOICE_ARG = $(if $(filter 1,$(VOICE)), --voice True)
+LOW_ARG = $(if $(filter 1,$(LOW)), --low_obstacles True)
+CLUTTER_ARG = $(if $(filter 1,$(CLUTTER)), --floor_clutter True)
 EXTRA_ARGS = $(if $(ARGS), $(ARGS))
 
 # $(call launch,arguments of `bl dome2`): say what runs, then run it
@@ -88,19 +90,19 @@ help:
 		/^[a-zA-Z_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ On the robot (base must be up: dm base-log)
-.PHONY: explore semantic go maps
+.PHONY: explore explore-start semantic maps
 
 explore: ## Get ready to map a new space: slam, Nav2, the explorer
-##|                     dm explore MAP=kitchen
-	$(call launch,explore.launch.py --map_name $(MAP)$(VOICE_ARG)$(EXTRA_ARGS))
+##|                     dm explore MAP=kitchen [LOW=1] [CLUTTER=1]
+	$(call launch,explore.launch.py --map_name $(MAP)$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
+
+explore-start: ## Start exploring. THE ROBOT MOVES.
+	@$(SOURCE_WS) && python3 -m dome2.explore_server_up || exit 1; \
+	$(EXPLORE_GOAL)
 
 semantic: ## Map and label what the camera sees: slam, vision, semantic map
 ##|                     dm semantic MAP=kitchen
 	$(call launch,semantic.launch.py --map_name $(MAP)$(VOICE_ARG)$(EXTRA_ARGS))
-
-go: ## Start exploring. THE ROBOT MOVES.
-	@$(SOURCE_WS) && python3 -m dome2.explore_server_up || exit 1; \
-	$(EXPLORE_GOAL)
 
 maps: ## List the saved maps
 	@ls "$${DOME_HOME:-$$HOME/.dome}/slam_maps" | sed -n 's/\.yaml$$//p' \
@@ -129,6 +131,10 @@ sim-go: ## Start exploring in the sim
 replay: ## Replay a bag on the map page
 ##|                     dm replay BAG=~/.dome/bags/viz01
 	@$(MAKE) --no-print-directory -C ../dome_viz replay
+
+##@ Options on explore (the lidar misses what is below it, about 17 cm)
+##|   LOW=1         Steer around things 4 to 30 cm high, seen by the camera
+##|   CLUTTER=1     Steer around flat things on the floor, seen by the camera
 
 ##@ Options on explore and semantic
 ##|   VOICE=1       Say what is going on: "Goal 3, 1.2 meters", "Goal 3 reached"

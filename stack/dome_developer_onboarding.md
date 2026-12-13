@@ -121,8 +121,8 @@ PerceptionBehavior
 /oak/detections_3d              vision_msgs/Detection3DArray
 /oak/image_raw                  sensor_msgs/Image
 /oak/image_annotated            sensor_msgs/Image
-/oak/image_compressed           sensor_msgs/CompressedImage
-/oak/image_annotated_compressed sensor_msgs/CompressedImage
+/oak/image/compressed           sensor_msgs/CompressedImage
+/oak/image_annotated/compressed sensor_msgs/CompressedImage
 /oak/perf                       std_msgs/String JSON diagnostics, optional
 /targets/confirmed              std_msgs/String
 /targets/markers                visualization_msgs/MarkerArray

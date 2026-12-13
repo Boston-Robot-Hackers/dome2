@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # explore_server_up — says whether the explorer's action server is answering
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-10
-# Updated: 2026-12-12
+# Updated: 2026-12-13
 # Open Source Under MIT license
-"""The check `dm go` and `dm sim-go` run before they send an exploration goal.
+"""The check `dm explore-start` and `dm sim-go` run before sending a goal.
 
 Exits 0 if `/explore_area` answers within `TIMEOUT_S`, else prints what to do
 and exits 1. It asks the action server itself, because `ros2 action list`

@@ -2,16 +2,19 @@
 
 ## Open
 
-### Status when we left off (2026-12-12)
+### Status when we left off (2026-12-13)
 
-**Triage and planning only; no code changed.**
-
-- **Both dome2 issues triaged with the user.** I02 (the EKF stalls, up to
-  27 s) is *do as soon as possible* and now rank 1. I01 (odometry drift)
-  stays open, after I02.
-- **I02's next step:** the WiFi test with the robot still, described in the
-  issue. The user said *not yet* to planning its script. Cutting WiFi also
-  cuts ssh, so the script must run by itself and restore WiFi.
+- **FIRST THING NEXT (user): dome_nav F37's false obstacle marks,** ahead of
+  the ranking. Start at dome_nav's `current.md`, first bullet. No robot needed.
+- **All six "do now" issues are closed** (dome_nav I16, I24, I31, I36;
+  dome_vision I06, I09). Details: `history.md`.
+- **New in `dm`:** `explore LOW=1 CLUTTER=1`, `explore-start` (was `go`),
+  `clear-costmap`. The VM needs `dm pull`.
+- **Waiting for the user's rank:** dome_nav I37 and dome_viz F10 (camera
+  dropdown; mockup settled, parked).
+- **I02 (EKF stalls), rank 1, next step:** the WiFi test with the robot still,
+  described in the issue. The user said *not yet* to planning its script.
+  Cutting WiFi also cuts ssh, so it must run by itself and restore WiFi.
 - **F19 written, not approved:** launch files named for what they start, no
   `--unit`, 12 make targets in place of 18, changed over in three stages so
   base never fails to start. It waits for the user's six answers (TF19.0).
@@ -38,8 +41,6 @@ prints with every package's open work (F15).
 - **F16's demo, TF16.6**, on the VM — all that is left of `dm`.
 - **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
   dome_voice's `current.md`.
-- **dome_vision's shutdown-abort chore** (the vision node aborts on a UI
-  stop), then re-test a UI stop for the abort and I06's flood.
 - **I02: a full-stack run with drive** on 2 NN threads, watching
   `journalctl -kf | grep -i voltage`.
 - **dome_viz chore:** "Robot not connected" while the camera streams.
@@ -89,10 +90,7 @@ prints with every package's open work (F15).
 
 - **F02 is parked pending `dome_control`'s F19.** `behavior_manager` and
   `mission_node` both subscribe to `/intent` with no coordination.
-- **Nav2 modes (B, E) and `mission_explore` are blocked on `dome_nav` I13**,
-  which also holds the slam_toolbox activation stall (4 of 31 before the
-  Kilted upgrade, 0 of 4 after; no chosen fix). F10's TF10.6 and F11's
-  split runs did run slam and Nav2 on the robot, so check I13's current state.
+- **Driving on a saved map waits on dome_nav F36's TF36.3** (was I13).
 
 ### Open issues
 

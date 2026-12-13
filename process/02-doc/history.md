@@ -3,6 +3,12 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-13: **Six "do now" issues closed; `dm` gained options.** Slam and Nav2
+  now start reliably (30 of 30 on the robot), the camera stops cleanly and shows
+  in RViz, and the explorer stays away from failed goals. `dm explore` takes
+  `LOW=1` and `CLUTTER=1`; `dm go` became `dm explore-start`; `dm clear-costmap`
+  is new. `tools/startup_soak.py` counts start-up failures. The first full run
+  with `LOW=1` found false depth marks (dome_nav F37).
 - 2026-12-12: **Issue triage; F19 written.** The robot's 51 EKF logs were
   searched: stalls over 1 s on four days in December, up to 27.4 s, probably
   WiFi. I02 moved to rank 1; I01 left open. The closed dome_nav I33 left the

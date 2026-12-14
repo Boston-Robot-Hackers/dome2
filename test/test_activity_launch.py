@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-05
 # Updated: 2026-12-14
 # Open Source Under MIT license
@@ -47,7 +47,7 @@ PAD_BUTTONS = ("dome_pad", "remote.launch.py", {})
 VIZ = ("dome_viz", "remote.launch.py", {"teleop": True, "sim_time": False})
 FOXGLOVE = ("foxglove_bridge", "foxglove_bridge_launch.xml", {})
 
-ACTIVITY_FILES = ["explore", "semantic", "pad", "dev", "station"]
+ACTIVITY_FILES = ["explore", "navigate", "semantic", "pad", "dev", "station"]
 
 
 class RecordingLaunch:
@@ -217,3 +217,57 @@ def test_explore_refuses_a_goals_value_it_does_not_know(monkeypatch):
     assert recording.includes == []
     assert recording.shutdown_reasons == ["nothing launched"]
     assert "--goals" in recording.errors[0]
+
+
+SLAM_LOCALIZE = ("dome_nav", "robot.launch.py", {"unit": "slam_localize"})
+
+
+@pytest.mark.parametrize(
+    "launch_args, expected",
+    [
+        ({}, [SLAM_LOCALIZE, NAV2_FOR_A_PERSON, VISION]),
+        (
+            {"low_obstacles": True},
+            [SLAM_LOCALIZE, NAV2_FOR_A_PERSON, VISION, DEPTH_CLOUD],
+        ),
+        (
+            {"floor_clutter": True},
+            [SLAM_LOCALIZE, NAV2_FOR_A_PERSON, VISION, FLOOR_CLUTTER],
+        ),
+        (
+            {"low_obstacles": True, "floor_clutter": True},
+            [SLAM_LOCALIZE, NAV2_FOR_A_PERSON, VISION, DEPTH_CLOUD, FLOOR_CLUTTER],
+        ),
+        (
+            {"voice": True, "foxglove": True},
+            [SLAM_LOCALIZE, NAV2_FOR_A_PERSON, VISION, ANNOUNCER, SPEECH, FOXGLOVE],
+        ),
+    ],
+)
+def test_navigate_includes(monkeypatch, launch_args, expected):
+    recording = run_launch(monkeypatch, "navigate", map_name="kitchen", **launch_args)
+    assert recording.includes == expected
+    assert recording.shutdown_reasons == []
+
+
+def test_navigate_never_includes_slam_the_mapper_or_the_explorer(monkeypatch):
+    recording = run_launch(
+        monkeypatch, "navigate", map_name="k", low_obstacles=True, voice=True
+    )
+    units = {args.get("unit") for _, _, args in recording.includes}
+    assert not units & {"slam", "explorer"}
+
+
+def test_navigate_always_starts_the_camera_once(monkeypatch):
+    for launch_args in ({}, {"low_obstacles": True, "floor_clutter": True}):
+        includes = run_launch(
+            monkeypatch, "navigate", map_name="k", **launch_args
+        ).includes
+        assert includes.count(VISION) == 1
+
+
+def test_navigate_without_a_map_name_includes_nothing(monkeypatch):
+    recording = run_launch(monkeypatch, "navigate")
+    assert recording.includes == []
+    assert recording.shutdown_reasons == ["nothing launched"]
+    assert "--map_name" in recording.errors[0]

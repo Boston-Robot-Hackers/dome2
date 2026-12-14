@@ -15,6 +15,8 @@
 
 WS_DIR := $(abspath $(CURDIR)/../..)
 REGISTRY := stack/packages.yaml
+# Where dome_nav saves maps (`DOME_HOME`, default ~/.dome)
+MAPS_DIR := $(or $(DOME_HOME),$(HOME)/.dome)/slam_maps
 # The sim's ROS domain: the robot is on 0, and anything on 0 can drive it.
 SIM_DOMAIN := 42
 BASE_UNIT := dome-base.service
@@ -30,13 +32,15 @@ SHELL := /bin/bash
 
 # ---- Checks, made before any target runs -----------------------------------
 
-ROBOT_TARGETS := explore explore-start semantic slam base-install base-restart \
+ROBOT_TARGETS := explore explore-start semantic slam nav2 base-install base-restart \
 	base-stop base-log check-cmd-vel
-VM_TARGETS := station sim sim-go replay
+VM_TARGETS := station sim sim-go replay rviz
 
 OPTIONS_explore := MAP LOW CLUTTER VOICE ARGS
 OPTIONS_semantic := MAP VOICE ARGS
 OPTIONS_slam := MAP LOW CLUTTER VOICE ARGS
+OPTIONS_nav2 := MAP LOW CLUTTER VOICE ARGS
+OPTIONS_rviz := ARGS
 OPTIONS_station := ARGS
 OPTIONS_sim := WORLD MAP GUI
 OPTIONS_replay := BAG
@@ -68,8 +72,15 @@ $(call need_computer,$(VM_TARGETS),remote,VM)
 # $(call need_option,targets,option,example)
 need_option = $(if $(filter $(1),$(GOALS)),$(if $($(2)),,$(error \
 	`$(filter $(1),$(GOALS))` needs $(2), e.g. dm $(firstword $(filter $(1),$(GOALS))) $(2)=$(3))))
-$(call need_option,explore semantic slam,MAP,kitchen)
+$(call need_option,explore semantic slam nav2,MAP,kitchen)
 $(call need_option,test,PKG,dome_nav)
+
+# $(call need_saved_map,targets): the map's pose graph and data must be saved
+need_saved_map = $(if $(filter $(1),$(GOALS)),$(if $(MAP),$(if $(and \
+	$(wildcard $(MAPS_DIR)/$(MAP).posegraph),$(wildcard $(MAPS_DIR)/$(MAP).data)),,$(error \
+	No saved map "$(MAP)" in $(MAPS_DIR) (needs $(MAP).posegraph and $(MAP).data). \
+	`dm maps` lists the saved maps))))
+$(call need_saved_map,nav2)
 
 # ---- Running a launch file -------------------------------------------------
 
@@ -78,7 +89,6 @@ VOICE_ARG = $(if $(filter 1,$(VOICE)), --voice True)
 LOW_ARG = $(if $(filter 1,$(LOW)), --low_obstacles True)
 # slam has LOW on unless it is 0: a person's goal can lead over low things.
 LOW_DEFAULT_ON_ARG = $(if $(filter 0,$(LOW)),, --low_obstacles True)
-MAPS_DIR := $(or $(DOME_HOME),$(HOME)/.dome)/slam_maps
 CLUTTER_ARG = $(if $(filter 1,$(CLUTTER)), --floor_clutter True)
 EXTRA_ARGS = $(if $(ARGS), $(ARGS))
 
@@ -94,10 +104,10 @@ help:
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@ / {printf "\n%s\n", substr($$0, 5)} \
 		/^##\| / {print substr($$0, 5)} \
-		/^[a-zA-Z_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+		/^[a-zA-Z0-9_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ On the robot (base must be up: dm base-log)
-.PHONY: explore explore-start semantic slam maps
+.PHONY: explore explore-start semantic slam nav2 maps
 
 explore: ## Get ready to map a new space: slam, Nav2, the explorer
 ##|                     dm explore MAP=kitchen [LOW=1] [CLUTTER=1]
@@ -117,6 +127,14 @@ slam: ## Map by hand: slam, Nav2, the camera, no explorer; goals from rviz
 	@echo "Save with dm save-map, in a second terminal, before Ctrl-C."
 	$(call launch,explore.launch.py --map_name $(MAP) --explorer False --camera True --goals person$(LOW_DEFAULT_ON_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
+nav2: ## Drive to goals set in rviz2, on a saved map; the camera is on
+##|                     dm nav2 MAP=kitchen [LOW=0] [CLUTTER=1]
+##|                 Set the robot's pose in rviz2 before the first goal.
+	@echo "Map $(MAP) is read, never changed. Goals come from rviz2: dm rviz on the VM."
+	@echo "BEFORE THE FIRST GOAL set or check the robot's pose in rviz2 (2D Pose Estimate)."
+	@echo "It starts where mapping began; a wrong pose stays wrong, with no warning."
+	$(call launch,navigate.launch.py --map_name $(MAP)$(LOW_DEFAULT_ON_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
+
 maps: ## List the saved maps
 	@ls "$${DOME_HOME:-$$HOME/.dome}/slam_maps" | sed -n 's/\.yaml$$//p' \
 		| grep -v '\.rooms$$'
@@ -124,7 +142,7 @@ maps: ## List the saved maps
 ##@ On the VM
 # The sim targets set the domain themselves; vm_sim.launch.py refuses domain 0
 # too. Other terminals need `export ROS_DOMAIN_ID=42` to see the sim.
-.PHONY: station sim sim-go replay
+.PHONY: station sim sim-go replay rviz
 
 station: ## The map page with drive arrows, the LLM, the pad's keys
 	$(call launch,station.launch.py$(EXTRA_ARGS))
@@ -145,6 +163,10 @@ replay: ## Replay a bag on the map page
 ##|                     dm replay BAG=~/.dome/bags/viz01
 	@$(MAKE) --no-print-directory -C ../dome_viz replay
 
+rviz: ## rviz2 for nav2 and slam: set the pose, send goals. In the sim: ROS_DOMAIN_ID=42
+	@echo 'rviz2 -d $(CURDIR)/config/dome_nav.rviz$(EXTRA_ARGS)'
+	@$(SOURCE_WS) && rviz2 -d $(CURDIR)/config/dome_nav.rviz$(EXTRA_ARGS)
+
 ##@ While Nav2 is running (either computer)
 .PHONY: clear-costmap
 
@@ -159,12 +181,12 @@ clear-costmap: ## Wipe Nav2's local obstacle marks; it marks again what it sees
 save-map: ## Save the map now, and say whether it worked
 	@$(SOURCE_WS) && python3 -m dome2.save_map
 
-##@ Options on explore and slam (the lidar misses what is below it, about 17 cm)
+##@ Options on explore, slam and nav2 (the lidar misses what is below it, about 17 cm)
 ##|   LOW=1         Steer around things 4 to 30 cm high, seen by the camera
-##|                 (slam has it on already; LOW=0 turns it off)
+##|                 (slam and nav2 have it on already; LOW=0 turns it off)
 ##|   CLUTTER=1     Steer around flat things on the floor, seen by the camera
 
-##@ Options on explore, semantic and slam
+##@ Options on explore, semantic, slam and nav2
 ##|   VOICE=1       Say what is going on: "Goal 3, 1.2 meters", "Goal 3 reached"
 ##|                 (the microphone is on too, for now)
 ##|   ARGS="..."    Anything else, passed to bl: ARGS="--foxglove True"
@@ -211,5 +233,3 @@ backlog: ## Print the stack's open work, ranked items first
 test: ## Run one package's tests: dm test PKG=dome_nav
 	@test -d "../$(PKG)/test" || { echo "No test folder at ../$(PKG)/test"; exit 1; }
 	cd ../$(PKG) && /usr/bin/python3 -m pytest test
-
-##@ Not yet: nav2 (drive to goals from rviz on a saved map). F21's TF21.4.

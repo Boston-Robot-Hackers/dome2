@@ -76,6 +76,7 @@ Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
 |---|---|---|
 | `base.launch.py` | robot | `drivers.launch.py`, battery telemetry, pad driving |
 | `explore.launch.py` | robot | slam, Nav2, explorer; vision with `--camera` (F21: `dm slam` runs it with the explorer off) |
+| `navigate.launch.py` | robot | slam_toolbox localization on a saved map, Nav2, vision (F21: `dm nav2`) |
 | `semantic.launch.py` | robot | slam, vision, semantic map |
 | `pad.launch.py` | robot | control, voice |
 | `dev.launch.py` | robot | control, vision |

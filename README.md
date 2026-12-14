@@ -64,6 +64,7 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 | Explore, saying what is going on | `dm explore MAP=kitchen VOICE=1` (the microphone is on too) | `dm station` |
 | Explore, explorer on the remote | `dm explore MAP=kitchen ARGS="--explorer False"` | `dm station ARGS="--explorer True --map_name kitchen"` |
 | Map by hand, goals from rviz2 | `dm slam MAP=kitchen` (no explorer; the camera is on, and `LOW=0` turns the low marks off) | rviz2, "2D Goal Pose" |
+| Drive on a saved map, goals from rviz2 | `dm nav2 MAP=kitchen` (set the pose first; the camera is on; `LOW=0` turns the low marks off) | `dm rviz`: 2D Pose Estimate, then 2D Goal Pose |
 | Semantic mapping | `dm semantic MAP=kitchen` | `dm station` (to drive) |
 | Yellow Pad buttons, with voice | `bl dome2 pad.launch.py` | `dm station` |
 | Control and vision | `bl dome2 dev.launch.py` | none |
@@ -71,6 +72,8 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 **`dm explore` doesn't start exploring by itself.** The explorer waits for a goal, which `dm explore-start` sends. `dm explore-start` then shows the progress; Ctrl-C there cancels the goal.
 
 **`dm slam` and the map.** It resumes `MAP` if it is saved, from the dock where that map began, else starts a new one, and says which. Save with `dm save-map` in a second terminal before Ctrl-C: the save at shutdown fails under a launch (dome_nav I30). `dm save-map` says whether the pose graph was saved, or that it heard nothing. The `.pgm` and `.yaml` are written just after and are not reported.
+
+**`dm nav2` reads the map and never changes it.** It needs `MAP.posegraph` and `MAP.data` in `~/.dome/slam_maps`, else it stops with one line. The robot is taken to be where mapping began until you set its pose in rviz2 ("2D Pose Estimate"); **a wrong or missing pose stays wrong with no warning**, so `dm nav2` reminds you every time. `dm rviz` (on the VM, `ROS_DOMAIN_ID=42 dm rviz` for the sim) opens `config/dome_nav.rviz`: the map, both costmaps, the global plan and the scan; no camera image.
 
 **Marks left on the local costmap?** `dm clear-costmap` wipes them, from either computer. Nav2 marks again whatever the sensors still see. The saved map is not touched.
 
@@ -132,6 +135,7 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 | `--map_name <name>` | `explore`, `semantic`, `station` | none | The map slam saves and the explorer and semantic map record. Without it, a file that needs it starts nothing |
 | `--explorer` | `explore` | `True` | `False` leaves the explorer out, to run it on the remote computer |
 | `--explorer` | `station` | `False` | `True` starts the explorer on the remote computer |
+| `--map_name` and the rest | `navigate` | | `--map_name` (required, a saved map), `--low_obstacles`, `--floor_clutter`, `--voice`, `--foxglove`, `--sim_time`: as for `explore`. The camera always starts |
 | `--camera` | `explore` | `False` | `True` starts the camera alone (`dm slam` sets it) |
 | `--goals` | `explore` | `explorer` | `person` gives Nav2 the tolerances for a goal set in rviz2 (0.25 m, 0.25 rad), in place of the explorer's (0.5 m, any heading). `dm slam` sets it |
 | `--low_obstacles` | `explore` | `False` | `True` (`LOW=1`; `dm slam` sets it unless `LOW=0`) starts the camera and marks things 4 to 30 cm high in Nav2's local costmap. The lidar sees nothing below about 17 cm |
@@ -178,6 +182,7 @@ dome2 holds **one launch file per activity**, plus base and the driver bringup. 
 |---|---|---|---|
 | `base.launch.py` | robot | drivers, battery telemetry, Yellow Pad driving | no |
 | `explore.launch.py` | robot | slam, Nav2, explorer; the camera with `--camera`; `dm slam` runs it with no explorer | yes |
+| `navigate.launch.py` | robot | slam_toolbox localization on a saved map, Nav2, vision | yes |
 | `semantic.launch.py` | robot | slam, vision, semantic map | yes |
 | `pad.launch.py` | robot | control and voice, for the pad's Status and Joke buttons | no |
 | `dev.launch.py` | robot | control, vision | no |

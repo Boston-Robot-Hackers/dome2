@@ -17,8 +17,8 @@ then the saving, then `dm nav2`. TF36.3 is no longer a prerequisite.
 | TF21.1 | dome_nav: a `slam_localize` unit and the person-goal setting (in dome_nav, not here) | not done |
 | TF21.2 | `dm slam` and `--camera` | built 2026-12-14, tested; robot run pending |
 | TF21.3 | `dm save-map` | built 2026-12-14, tested on a private ROS domain; robot run pending |
-| TF21.4 | `navigate.launch.py` and `dm nav2` | not done; waits on TF21.1 |
-| TF21.5 | `dm rviz` and its config (VM) | not done |
+| TF21.4 | `navigate.launch.py` and `dm nav2` | built 2026-12-14, tested by dry run; robot drive pending |
+| TF21.5 | `dm rviz` and its config (VM) | built 2026-12-14; not yet opened against the robot |
 | TF21.6 | Demo on the robot and the VM | not done |
 | TF21.7 | Measure the camera's load with Nav2 | not done |
 | TF21.8 | Test-writing pass, spec, README, F20's "Not yet" line | not done |

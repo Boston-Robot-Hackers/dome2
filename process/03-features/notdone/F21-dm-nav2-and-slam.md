@@ -1,6 +1,6 @@
 # F21 — `dm nav2` and `dm slam`: drive to rviz goals, with the camera on
 
-**PROPOSED, 2026-12-14; revised the same day (slam_toolbox localization instead of amcl, user's steer). Approved by the user on 2026-12-14: `dm slam` and `dm save-map` (TF21.2, TF21.3), and the dome_nav part (TF21.1). The rest waits.**
+**PROPOSED, 2026-12-14; revised the same day (slam_toolbox localization instead of amcl, user's steer). Approved by the user on 2026-12-14: `dm slam` and `dm save-map` (TF21.2, TF21.3), and the dome_nav part (TF21.1). `dm nav2` (TF21.4) and `dm rviz` (TF21.5) approved 2026-12-14 and built the same day: dry runs and tests only, the drive on the robot is pending.**
 
 **Decided by the user, 2026-12-14:** `LOW` is **on by default** in both commands (`LOW=0` turns it off); `CLUTTER` stays off. This replaces the recommendation under *LOW and CLUTTER* below.
 

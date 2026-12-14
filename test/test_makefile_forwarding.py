@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-06
 # Updated: 2026-12-14
 # Open Source Under MIT license
@@ -19,6 +19,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 MAKEFILE = Path(__file__).parent.parent / "Makefile"
 STUB_MAKEFILE = "replay:\n\t@echo stub replay BAG=$(BAG)\n"
@@ -28,7 +29,7 @@ ROBOT_RUNS = (
     ("slam", "MAP=k"),
     ("explore-start",),
 )
-VM_RUNS = (("station",), ("sim",), ("sim-go",), ("replay",))
+VM_RUNS = (("station",), ("sim",), ("sim-go",), ("replay",), ("rviz",))
 BASE_TARGETS = ("base-restart", "base-stop", "base-log", "base-install")
 ANYWHERE = (
     ("maps",),
@@ -224,11 +225,145 @@ def test_save_map_runs_the_saver(make):
     assert "python3 -m dome2.save_map" in stdout
 
 
-def test_help_lists_slam_and_save_map_and_not_nav2_as_a_command(make):
+def test_help_lists_slam_and_save_map(make):
     lines = make("help").stdout.splitlines()
     assert any(line.startswith("  slam ") for line in lines)
     assert any(line.startswith("  save-map ") for line in lines)
-    assert not any(line.startswith(("  nav2 ", "  rviz ")) for line in lines)
+
+
+# --- dm nav2 ---
+
+NAV2_START = "bl dome2 navigate.launch.py --map_name k"
+
+
+@pytest.fixture
+def saved_map(tmp_path):
+    """Map `k` as dome_nav saves it, in the DOME_HOME the `make` fixture sets."""
+    maps = tmp_path / "slam_maps"
+    maps.mkdir()
+    for name in ("k.posegraph", "k.data"):
+        (maps / name).write_text("")
+    return maps
+
+
+def test_nav2_starts_the_navigate_file_with_low_marks_on(make, saved_map):
+    assert bl_line(make("-n", "nav2", "MAP=k")) == f"{NAV2_START} {LOW_ON}"
+
+
+def test_nav2_low_0_really_turns_the_marks_off(make, saved_map):
+    line = bl_line(make("-n", "nav2", "MAP=k", "LOW=0"))
+    assert line == NAV2_START
+    assert "low_obstacles" not in line
+
+
+def test_nav2_passes_on_clutter_voice_and_args(make, saved_map):
+    run = (
+        "-n",
+        "nav2",
+        "MAP=k",
+        "LOW=0",
+        "CLUTTER=1",
+        "VOICE=1",
+        "ARGS=--sim_time True",
+    )
+    expected = f"{NAV2_START} --floor_clutter True --voice True --sim_time True"
+    assert bl_line(make(*run)) == expected
+
+
+def test_nav2_has_no_explorer_and_no_slam_options(make, saved_map):
+    line = bl_line(make("-n", "nav2", "MAP=k"))
+    assert "explorer" not in line
+    assert "--goals" not in line  # navigate.launch.py always sets it
+
+
+def test_nav2_always_reminds_to_set_the_pose(make, saved_map):
+    for run in (("MAP=k",), ("MAP=k", "LOW=0"), ("MAP=k", "VOICE=1")):
+        stdout = make("-n", "nav2", *run).stdout
+        assert "BEFORE THE FIRST GOAL" in stdout
+        assert "2D Pose Estimate" in stdout
+        assert "wrong pose stays wrong" in stdout
+
+
+def test_nav2_says_the_map_is_not_changed(make, saved_map):
+    assert "never changed" in make("-n", "nav2", "MAP=k").stdout
+
+
+def test_nav2_needs_a_map_name(make):
+    refused = make("-n", "nav2")
+    assert refused.returncode != 0
+    assert refused.stdout == ""
+    assert "MAP" in refused.stderr
+
+
+@pytest.mark.parametrize("missing", ["k.posegraph", "k.data", "both"])
+def test_nav2_refuses_a_map_that_is_not_fully_saved(make, saved_map, missing):
+    for name in ("k.posegraph", "k.data") if missing == "both" else (missing,):
+        (saved_map / name).unlink()
+    refused = make("-n", "nav2", "MAP=k")
+    assert refused.returncode != 0
+    assert refused.stdout == ""
+    assert 'No saved map "k"' in refused.stderr
+    assert "k.posegraph" in refused.stderr
+    assert "k.data" in refused.stderr
+    assert "dm maps" in refused.stderr
+
+
+def test_nav2_refuses_an_unknown_map_name(make, saved_map):
+    refused = make("-n", "nav2", "MAP=kittchen")
+    assert refused.returncode != 0
+    assert 'No saved map "kittchen"' in refused.stderr
+
+
+def test_nav2_runs_only_on_the_robot(make, saved_map):
+    assert make("-n", "nav2", "MAP=k", mode="robot").returncode == 0
+    for mode in ("remote", ""):
+        refused = make("-n", "nav2", "MAP=k", mode=mode)
+        assert refused.returncode != 0
+        assert refused.stdout == ""
+
+
+def test_nav2_refuses_an_option_it_does_not_take(make, saved_map):
+    refused = make("-n", "nav2", "MAP=k", "WORLD=house")
+    assert refused.returncode != 0
+    assert "WORLD" in refused.stderr
+
+
+def test_the_saved_map_is_found_where_dome_nav_saves_it(make, saved_map, tmp_path):
+    assert saved_map == tmp_path / "slam_maps"
+    assert make("-n", "nav2", "MAP=k").returncode == 0
+
+
+def test_nav2_and_slam_leave_explore_alone(make, saved_map):
+    assert (
+        bl_line(make("-n", "explore", "MAP=k"))
+        == "bl dome2 explore.launch.py --map_name k"
+    )
+    assert bl_line(make("-n", "slam", "MAP=k")) == f"{SLAM_START} {LOW_ON}"
+
+
+# --- dm rviz ---
+
+
+def test_rviz_runs_rviz2_with_the_dome_config(make):
+    stdout = make("-n", "rviz", mode="remote").stdout
+    assert "rviz2 -d" in stdout
+    assert "config/dome_nav.rviz" in stdout
+
+
+def test_rviz_passes_args(make):
+    stdout = make("-n", "rviz", "ARGS=--ros-args -p use_sim_time:=true", mode="remote")
+    assert stdout.stdout.splitlines()[-1].endswith("--ros-args -p use_sim_time:=true")
+
+
+def test_rviz_takes_only_args(make):
+    assert make("-n", "rviz", "MAP=k", mode="remote").returncode != 0
+
+
+def test_help_lists_nav2_and_rviz_and_no_longer_says_not_yet(make):
+    lines = make("help").stdout.splitlines()
+    assert any(line.startswith("  nav2 ") for line in lines)
+    assert any(line.startswith("  rviz ") for line in lines)
+    assert not any("Not yet" in line for line in lines)
 
 
 def test_run_target_shows_the_command_it_runs(make):
@@ -312,3 +447,68 @@ def test_help_names_every_target_and_option(make):
 @pytest.mark.parametrize("mode", ["robot", "remote"])
 def test_help_says_which_computer_this_is(make, mode):
     assert mode in make("help", mode=mode).stdout.splitlines()[0]
+
+
+# --- the rviz config ---
+
+RVIZ_CONFIG = Path(__file__).parent.parent / "config" / "dome_nav.rviz"
+
+
+def rviz_displays(displays):
+    for display in displays:
+        yield display
+        yield from rviz_displays(display.get("Displays", []))
+
+
+@pytest.fixture
+def rviz_config():
+    return yaml.safe_load(RVIZ_CONFIG.read_text())
+
+
+def test_rviz_config_shows_what_nav2_and_slam_need(rviz_config):
+    manager = rviz_config["Visualization Manager"]
+    shown = {
+        display.get("Topic", {}).get("Value")
+        for display in rviz_displays(manager["Displays"])
+    }
+    assert {"map", "scan", "plan"} <= shown
+    assert {"global_costmap/costmap", "local_costmap/costmap"} <= shown
+    assert manager["Global Options"]["Fixed Frame"] == "map"
+
+
+def test_rviz_config_sets_the_pose_and_goal_topics(rviz_config):
+    tools = {
+        tool["Class"]: tool.get("Topic", {}).get("Value")
+        for tool in rviz_config["Visualization Manager"]["Tools"]
+    }
+    assert tools["rviz_default_plugins/SetInitialPose"] == "initialpose"
+    assert tools["rviz_default_plugins/SetGoal"] == "goal_pose"
+
+
+def test_rviz_config_asks_for_the_map_the_way_it_is_published(rviz_config):
+    maps = [
+        d
+        for d in rviz_displays(rviz_config["Visualization Manager"]["Displays"])
+        if d["Class"] == "rviz_default_plugins/Map"
+    ]
+    assert maps
+    assert all(m["Topic"]["Durability Policy"] == "Transient Local" for m in maps)
+
+
+def test_rviz_config_has_no_camera_image_and_no_nav2_plugin(rviz_config):
+    manager = rviz_config["Visualization Manager"]
+    classes = {d["Class"] for d in rviz_displays(manager["Displays"])}
+    classes |= {t["Class"] for t in manager["Tools"]}
+    classes |= {p["Class"] for p in rviz_config["Panels"]}
+    assert "rviz_default_plugins/Image" not in classes
+    assert not {c for c in classes if c.startswith("nav2_rviz_plugins")}
+
+
+def test_rviz_config_shows_no_topic_nothing_publishes(rviz_config):
+    """`local_plan` is a DWB topic; the controller here is MPPI (TF21.5)."""
+    manager = rviz_config["Visualization Manager"]
+    shown = {
+        d.get("Topic", {}).get("Value") for d in rviz_displays(manager["Displays"])
+    }
+    assert "local_plan" not in shown
+    assert "local_plan" not in RVIZ_CONFIG.read_text().replace("No local plan", "")

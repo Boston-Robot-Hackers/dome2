@@ -1,6 +1,6 @@
 ---
-version: "3.3"
-generated: "2026-12-10"
+version: "3.4"
+generated: "2026-12-13"
 ---
 
 # Package Launch Files: What Each Include Starts
@@ -25,8 +25,10 @@ dome2's files contain only `bl.include` lines, with one exception: `drivers.laun
 | `dome_nav robot`, `unit="nav2"` | upstream Nav2 `navigation_launch.py`, whole, its servers composed into one process. Robot only: it includes the safety stop. Its velocity goes out on `/cmd_vel_nav2` | `nav2_params_explore_real.yaml` in dome_nav | `explore` |
 | `dome_nav robot`, `unit="explorer"` | `explorer_manager_node`, idle until an `ExploreArea` goal | params in `dome_nav/launch_units.py` | `explore` |
 | `dome_nav robot`, `unit="announcer"` | `event_announcer`, which speaks navigation events through `speech_output` | none | `--voice True` |
+| `dome_nav robot`, `unit="depth_cloud"` | `depth_cloud_node`: points from the camera's small depth image, so Nav2 can mark low obstacles the lidar misses (needs the camera, `dome_vision_ros`) | none passed | `explore --low_obstacles True` |
+| `dome_nav robot`, `unit="floor_clutter"` | `floor_clutter_node`: points for flat clutter on the floor just ahead, from the colour image (needs the camera) | none passed | `explore --floor_clutter True` |
 | `dome_control robot` | `behavior_manager`, `telemetry`, `spin_survey` | `spin_survey.yaml` in dome_control | `pad`, `dev` |
-| `dome_vision_ros robot` | `dome_vision`, a lifecycle node driven to `active` | `roboflow_oak.yaml` in dome_vision_ros | `semantic`, `dev` |
+| `dome_vision_ros robot` | `dome_vision`, a lifecycle node driven to `active` | `roboflow_oak.yaml` in dome_vision_ros | `semantic`, `dev`, `explore` with `--low_obstacles` or `--floor_clutter` |
 | `dome_semantic robot` | `semantic_map_node` | `semantic_map.yaml`, `class_profiles.yaml` in dome_semantic | `semantic` |
 | `dome_voice robot` | `voice_input`, `speech_output` | `voice.yaml` in dome_voice | `pad`, `--voice True` |
 | `dome_pad robot` | Yellow Pad driving: rosbridge (port 9090), `teleop_twist_joy`, `joy_watchdog` | `pad.yaml` in dome_pad | `base` |
@@ -84,6 +86,7 @@ graph LR
 ```
 
 - **Solid lines are conflicts.** `explore` and `semantic` both start slam; `semantic` and `dev` both start vision; `dev` and `pad` both start control.
+- **`explore` with `--low_obstacles` or `--floor_clutter` also starts vision**, so with either flag it overlaps `semantic` and `dev` as well. The diagram shows the plain `explore`.
 - **`pad` may run beside `explore` or `semantic`.** That is how the pad's Status and Joke buttons work while the robot maps. The one catch is `--voice True`: `pad` already starts `dome_voice`, so leave it off the other file.
 
 Nothing enforces this. It is written in the README.

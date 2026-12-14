@@ -2,15 +2,19 @@
 
 ## Open
 
-### Status when we left off (2026-12-13)
+### Status when we left off (2026-12-13, evening)
 
-- **FIRST THING NEXT (user): dome_nav F37's false obstacle marks,** ahead of
-  the ranking. Start at dome_nav's `current.md`, first bullet. No robot needed.
-- **All six "do now" issues are closed** (dome_nav I16, I24, I31, I36;
-  dome_vision I06, I09). Details: `history.md`.
-- **New in `dm`:** `explore LOW=1 CLUTTER=1`, `explore-start` (was `go`),
-  `clear-costmap`. The VM needs `dm pull`.
-- **Waiting for the user's rank:** dome_nav I37 and dome_viz F10 (camera
+- **FIRST NEXT: dome_nav F37's robot run `low6`.** The depth filter was rebuilt;
+  start at dome_nav's `current.md`, first bullet. Needs the robot.
+- **Literate docs were refreshed** here and in dome_nav (a teammate's work, only
+  one of them read through). Committed, not pushed.
+- **Offered, not answered:** an issue for `dm explore` starting a second stack
+  while one runs (it spoiled run `low4`); two chores, the duplicate `dome_home()`
+  in dome_telemetry and `write_config` briefly emptying its file; and whether the
+  undocumented modules (14 in dome_nav, 2 tools here) get docs.
+- **The VM needs `dm pull`** for the newer `dm` targets (`explore-start`,
+  `clear-costmap`).
+- **Waiting for the user's rank:** dome_nav I38 (High) and I37, and dome_viz F10 (camera
   dropdown; mockup settled, parked).
 - **I02 (EKF stalls), rank 1, next step:** the WiFi test with the robot still,
   described in the issue. The user said *not yet* to planning its script.

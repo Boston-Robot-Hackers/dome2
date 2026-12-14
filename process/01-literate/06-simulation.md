@@ -1,9 +1,9 @@
 ---
-version: "1.0"
-generated: "2026-12-10"
+version: "1.1"
+generated: "2026-12-13"
 ---
 
-# The Simulation: vm_sim.launch.py, the Command Watchdog and `make sim`
+# The Simulation: vm_sim.launch.py, the Command Watchdog and `dm sim`
 
 ## What This Chapter Covers
 
@@ -12,13 +12,13 @@ The remote computer can run the whole robot in **Gazebo**: a simulated DOME driv
 - **`launch/vm_sim.launch.py`** starts Gazebo, the simulated robot, the sim's velocity gate, dome_nav's units and station.
 - **`dome2/command_watchdog.py`** is a pure timing rule: when to stop a robot whose commands have stopped.
 - **`dome2/sim_cmd_watchdog.py`** is the ROS node that applies that rule between `twist_mux` and Gazebo.
-- **`dome2/explore_server_up.py`** checks that the explorer is answering, before `make sim-explore` sends it a goal.
+- **`dome2/explore_server_up.py`** checks that the explorer is answering, before `dm sim-go` (or `dm explore-start` on the robot) sends it a goal.
 
 The operator sees two commands:
 
 ```bash
 dm sim WORLD=house MAP=house1     # everything
-dm sim-explore                    # start exploring
+dm sim-go                         # start exploring
 ```
 
 ## The Shape of It
@@ -71,7 +71,7 @@ def is_isolated() -> bool:
 - **An empty string also counts as 0.** `export ROS_DOMAIN_ID=` is easy to type by mistake, and ROS treats it as the default.
 - **Any other domain is accepted.** The check is about not being the robot, not about being 42.
 
-`make sim` sets the domain to 42 itself, so the operator never sees the refusal unless they run `bl` by hand. Two other facts sit beside the refusal:
+`dm sim` sets the domain to 42 itself, so the operator never sees the refusal unless they run `bl` by hand. Two other facts sit beside the refusal:
 
 - **Gazebo's own transport ignores `ROS_DOMAIN_ID`.** Two sims on one computer would still collide, so run one at a time.
 - **Other terminals need `export ROS_DOMAIN_ID=42`** to see the sim at all.
@@ -189,7 +189,7 @@ def on_check(self) -> None:
 
 ### Why downstream of twist_mux
 
-The watchdog sits after the gate, not in front of each source. twist_mux already publishes whatever source wins, so one watchdog on its output covers them all. And `/cmd_vel` keeps exactly one publisher, `twist_mux`, as on the robot. `make check-cmd-vel` gives the same answer in sim and on the robot.
+The watchdog sits after the gate, not in front of each source. twist_mux already publishes whatever source wins, so one watchdog on its output covers them all. And `/cmd_vel` keeps exactly one publisher, `twist_mux`, as on the robot. `dm check-cmd-vel` gives the same answer in sim and on the robot.
 
 ## Station Inside the Sim
 
@@ -206,29 +206,35 @@ if station:
 
 The page's arrows work in the sim: dome_viz turns them off only when told `--replay True`, which only a bag replay says.
 
-## `make sim` and `make sim-explore`
+## `dm sim` and `dm sim-go`
 
-### `make sim`
+### `dm sim`
 
 ```make
-sim: ## The whole sim and station: dm sim WORLD=house MAP=house1 [GUI=1]
-	@source $(WS_DIR)/install/setup.bash; \
+sim: WORLD ?= house
+sim: ## The whole stack in Gazebo, on ROS domain 42
+	@$(SOURCE_WS); \
 	LIBGL_ALWAYS_SOFTWARE=1 ROS_DOMAIN_ID=$(SIM_DOMAIN) bl dome2 vm_sim.launch.py \
-		--world_name $(WORLD) --map_name $(MAP)$(if $(GUI), --gui True)
+		--world_name $(WORLD) --map_name $(or $(MAP),$(WORLD))$(if $(filter 1,$(GUI)), --gui True)
 ```
 
-- **`WORLD ?= house` and `MAP ?= $(WORLD)`.** `?=` lets the command line override them; `MAP` defaults to the world's name.
-- **The domain is set for this command only**, not exported to the operator's shell.
+- **`WORLD ?= house` and `MAP` defaults to the world's name.** `WORLD ?=` lets the command line override it; `$(or $(MAP),$(WORLD))` does the same for the map.
+- **`GUI=1`** (it must be `0` or `1`) adds `--gui True`.
+- **The domain is set for this command only**, not exported to the operator's shell. `sim` is a VM-only target: the Makefile refuses it unless `DOME_MODE` is `remote`.
 - **One `bl` process**, so Ctrl-C stops the sim, the nav stack and station together.
 
-### `make sim-explore` and the server check
+### `dm sim-go` and the server check
 
-The explorer sits idle until a goal arrives on its `/explore_area` action. `sim-explore` sends one, but first checks that something will answer:
+The explorer sits idle until a goal arrives on its `/explore_area` action. `sim-go` sends one, but first checks that something will answer:
 
 ```make
-python3 -m dome2.explore_server_up || exit 1; \
-ros2 action send_goal --feedback /explore_area dome_nav_msgs/action/ExploreArea "{map_name: ''}"
+sim-go: ## Start exploring in the sim
+	@$(SOURCE_WS); export ROS_DOMAIN_ID=$(SIM_DOMAIN); \
+	python3 -m dome2.explore_server_up || exit 1; \
+	$(EXPLORE_GOAL)
 ```
+
+`dm explore-start` on the robot runs the same check, on the domain the shell is already on, then sends the same goal (`EXPLORE_GOAL`, with an empty `map_name`). The check was first written for the sim and is shared, so its failure message names both ways to start an explorer: `dm explore MAP=<name>` on the robot, `dm sim` on the VM.
 
 Without the check, a goal sent with no sim running waits forever. The obvious check, `ros2 action list`, turned out to give the wrong answer both ways:
 
@@ -236,7 +242,7 @@ Without the check, a goal sent with no sim running waits forever. The obvious ch
 |---|---|---|
 | `ros2 action list` (through the daemon) | still lists `/explore_area` for a while | lists it |
 | `ros2 action list --no-daemon` | doesn't list it | **also doesn't list it**: returns before discovery finishes |
-| `ActionClient.wait_for_server(timeout_sec=5)` | waits 5 s, then false | true as soon as discovery finds it (about 3 s for the whole `make sim-explore` start) |
+| `ActionClient.wait_for_server(timeout_sec=5)` | waits 5 s, then false | true as soon as discovery finds it (about 3 s for the whole `dm sim-go` start) |
 
 So `explore_server_up` asks the action server itself:
 
@@ -261,7 +267,7 @@ None of these tests starts Gazebo:
 - **`test_command_watchdog.py`** drives `CommandWatchdog` with made-up times.
 - **`test_sim_urdf.py`** compares the sim URDF with the robot's, joint by joint, and checks the plugin topics.
 - **`test_explore_server_up.py`** runs on a private ROS domain: no server means false, a stand-in `ActionServer` means true.
-- **`test_makefile_forwarding.py`** dry-runs `make sim` and `make sim-explore` and checks the domain, the world, the map and `--gui`.
+- **`test_makefile_forwarding.py`** dry-runs the targets: `sim` and `sim-go` (the domain, the world, the map and `--gui`) and `explore-start`, which must check the server before it sends the goal.
 
 Running the sim itself is a manual check, recorded in F06's results file.
 
@@ -269,6 +275,6 @@ Running the sim itself is a manual check, recorded in F06's results file.
 
 - **The sim URDF is a copy.** The parity test catches drift, but generating the sim file from `dome3.urdf` plus a plugin block would remove the copy altogether.
 - **Domain 42 appears in two places**: `SIM_DOMAIN` in the Makefile and the README. `vm_sim` only checks "not 0". If a second sim domain is ever needed, the Makefile is the one place to change.
-- **`sim-explore` holds the terminal for the whole exploration.** Ctrl-C there cancels the goal. A `--detach` mode that sends the goal and returns would suit scripted runs better.
+- **`sim-go` holds the terminal for the whole exploration.** Ctrl-C there cancels the goal. A `--detach` mode that sends the goal and returns would suit scripted runs better.
 - **The watchdog's 200 ms is a copy of a firmware constant.** If the firmware's timeout changes, the sim won't follow; a comment points at the line, but nothing checks it.
 - **Two sims on one computer would still collide** in Gazebo's transport, which ignores the ROS domain. A `GZ_PARTITION` set from the domain would separate them.

@@ -1,6 +1,6 @@
 ---
-version: "1.5"
-generated: "2026-12-10"
+version: "2.0"
+generated: "2026-12-13"
 ---
 
 # The Stack Tools: stack_registry, stack_ops, cmd_vel_check and the Makefile
@@ -10,11 +10,10 @@ generated: "2026-12-10"
 dome2 is also the **hub for the whole DOME stack**: more than a dozen repos that live side by side in `~/ros2_ws/src`, on both the robot and the remote computer. Three modules turn that into something you can act on:
 
 - **`stack_registry`** loads `stack/packages.yaml`, the single list of DOME packages, and validates it.
-- **`stack_ops`** is a small command-line tool that runs one git operation across every registered package. It backs `make clone`, `make pull` and `make status-repos`.
+- **`stack_ops`** is a small command-line tool that runs one git operation across every registered package. It backs `dm pull` and `dm status-repos`.
+- **`cmd_vel_check`** asks a running robot who publishes `/cmd_vel` and fails unless the answer is twist_mux alone. It backs `dm check-cmd-vel`.
 
-- **`cmd_vel_check`** asks a running robot who publishes `/cmd_vel` and fails unless the answer is twist_mux alone. It backs `make check-cmd-vel`.
-
-A fourth module, `backlog`, backs `make backlog` (the stack's open work in ranked order). It reads the same registry but is not covered in this chapter.
+A fourth module, `backlog`, backs `dm backlog` (the stack's open work in ranked order). It reads the same registry but is not covered in this chapter.
 
 The Makefile's `base-*` targets manage the robot's boot service and are covered in chapter 2.
 
@@ -22,9 +21,9 @@ The typical use, starting on a fresh computer:
 
 ```
 git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2
-cd ~/ros2_ws/src/dome2 && make clone     # clones the others next to it
-make pull                                # later: fast-forward all of them
-make status-repos                        # CLEAN or DIRTY, per repo
+cd ~/ros2_ws/src/dome2 && make pull     # clones the others next to it
+dm pull                                 # later: fast-forward all of them
+dm status-repos                         # CLEAN or DIRTY, per repo
 ```
 
 ## The Registry as Data
@@ -69,13 +68,12 @@ The checks, each raising `RegistryError` naming the bad entry:
 
 `yaml.safe_load` is used rather than `yaml.load` because it only builds plain data (dicts, lists, strings), never arbitrary Python objects.
 
-## One Engine, Three Operations
+## One Engine, Two Operations
 
 `stack_ops` runs one *operation* across all packages. An operation is a function from a package and the `src/` directory to a result:
 
 ```python
 OPERATIONS: dict[str, Callable[[StackPackage, Path], PackageResult]] = {
-    "clone": clone_package,
     "pull": pull_package,
     "status": status_package,
 }
@@ -85,7 +83,7 @@ This *dispatch table* replaces an if-chain: argparse's `choices` come from its k
 
 ```mermaid
 flowchart TD
-    A[make clone / pull / status-repos] --> B[main: operation, --registry, --src]
+    A[dm pull / status-repos] --> B[main: operation, --registry, --src]
     B --> C[load_registry]
     C --> D[for each package]
     D --> E[OPERATIONS operation]
@@ -101,10 +99,10 @@ Each package produces exactly one `PackageResult`, so **one failure never stops 
 
 ### Repos that are not packages
 
-`~/rosutils`, the shared shell setup, is a git repo that must stay in step on both computers but is not a ROS package, so it has no place in the registry. `--extra <dir>` adds such a repo to `pull` and `status`:
+`~/rosutils`, the shared shell setup, is a git repo that must stay in step on both computers but is not a ROS package, so it has no place in the registry. `--extra <dir>` adds such a repo to `pull` and `status`; the Makefile passes `~/rosutils` to both:
 
 ```python
-for extra_dir in extra_dirs if operation != "clone" else []:
+for extra_dir in extra_dirs:
     if extra_dir.is_dir():
         extra = StackPackage(extra_dir.name, "", "both")
         results.append(package_op(extra, extra_dir.parent))
@@ -113,30 +111,24 @@ for extra_dir in extra_dirs if operation != "clone" else []:
 ```
 
 - **It reuses the package operations unchanged.** An extra is dressed up as a `StackPackage` whose "src" is its parent directory, so `pull_package` and `status_package` need no second code path.
-- **`clone` ignores extras.** The made-up package has no repo URL, and where `~/rosutils` comes from is not dome2's business.
+- **An extra is never cloned.** The made-up package has no repo URL, but `pull_package` only reaches for it when the directory is missing, and `run_operation` has already skipped missing extras. Where `~/rosutils` comes from is not dome2's business.
 - **A missing extra is `SKIP`, not `FAIL`.** A computer without `~/rosutils` is unusual but legitimate, so it does not turn the exit status to 1.
 
-## Clone and Pull
+## Pull, and Pull's Clone
 
-These two differ mainly in how they treat a missing directory:
+Until F20 (2026-12-12) there was a separate `clone` operation. It is gone: **`pull` now clones what is missing**, so one command brings a bare workspace and an old one to the same state.
 
 ```python
 def pull_package(package, src_dir):
     package_dir = src_dir / package.name
     if not package_dir.is_dir():
-        return PackageResult(package.name, False, "not checked out; run: make clone")
+        return run_git(package.name, ["clone", package.repo, str(package_dir)])
     return run_git(package.name, ["-C", str(package_dir), "pull", "--ff-only"])
-
-def clone_package(package, src_dir):
-    package_dir = src_dir / package.name
-    if package_dir.exists():
-        return PackageResult(package.name, True, "already present")
-    return run_git(package.name, ["clone", package.repo, str(package_dir)])
 ```
 
-- **`pull` never clones.** A missing package is a failure that points to `clone`, so a pull can't quietly add repos.
-- **`clone` never touches what exists.** Anything at the path counts as present, whether a checkout or a stray file, and is reported, not "fixed". That makes `clone` *idempotent*: running it twice is harmless.
+- **The test is `is_dir()`.** A stray *file* at the path, which the old `clone` called "already present", now goes to `git clone` and fails with git's own message.
 - **`--ff-only`** means a pull either fast-forwards or fails. It never creates a merge commit in a package with local work; that is left to a person.
+- **`status` still never clones.** A missing package is a failure that says `run: make pull`.
 
 ## Status: Is Each Repo in Step?
 
@@ -155,15 +147,17 @@ counts = behind_ahead(package_dir)        # git rev-list --left-right --count @{
 
 ### Output formats
 
-`clone` and `pull` print one labelled line per package plus a summary line. `result_label` picks the label:
+`pull` prints one labelled line per package plus a summary line. `result_label` picks the label from git's first line:
 
-- **`clone`** prints `ok` or `FAIL`.
-- **`pull`** prints `CLEAN` when git said `Already up to date.`, `PULLED` when commits came down, and `FAIL` otherwise, so a glance shows which repos actually changed.
+- **`CLONED`** when the line starts `Cloning into`.
+- **`CLEAN`** when git said `Already up to date.`.
+- **`PULLED`** when commits came down.
+- **`FAIL`** otherwise, so a glance shows which repos actually changed.
 
 ```
 CLEAN  dome_a: Already up to date.
 PULLED dome_b: Updating 1a2b..3c4d
-FAIL   dome_c: not checked out; run: make clone
+CLONED dome_c: Cloning into '/home/robot/ros2_ws/src/dome_c'...
 ```
 
 `status` prints only one line per repo, the format the user asked for:
@@ -193,8 +187,7 @@ The command is passed as an argument list, not a string, so repo URLs and paths 
 
 The tests replace `subprocess.run` with a fake that records each git argument list and fails on request:
 
-- clone builds `["clone", <repo>, <src>/<name>]` for exactly the missing packages;
-- pull uses `--ff-only` and skips git entirely for a missing package;
+- pull builds `["clone", <repo>, <src>/<name>]` for exactly the missing packages, and uses `--ff-only` for the rest;
 - one failing package still lets the rest run, and the exit status becomes 1.
 - status is driven by a *scripted* fake that answers each git subcommand (`status`, `rev-list`, `fetch`) per repo, so clean, dirty, ahead, behind, no upstream and fetch failure are each one line of setup.
 
@@ -202,7 +195,7 @@ A separate test reads the real `packages.yaml` and checks that **every package a
 
 ## cmd_vel_check: Asking the Running Robot
 
-twist_mux, started by base, must be the **only** publisher of `/cmd_vel`, because it holds the master stop (chapter 2). A static test can check DOME's own code for that. It can't see a node someone started by hand, or a third-party package. `make check-cmd-vel` covers that gap by asking the ROS graph itself.
+twist_mux, started by base, must be the **only** publisher of `/cmd_vel`, because it holds the master stop (chapter 2). A static test can check DOME's own code for that. It can't see a node someone started by hand, or a third-party package. `dm check-cmd-vel` covers that gap by asking the ROS graph itself.
 
 The module is split the same way as the others: **a pure parser, and a thin shell around one subprocess call.**
 
@@ -244,45 +237,54 @@ Comparing against a one-element list rejects all three bad cases at once: **no p
 
 `dm`, a shell function in `~/rosutils`, is `make -C ~/ros2_ws/src/dome2 "$@"`: dome2's Makefile, run from any directory. So the Makefile is the stack's one list of commands, and `dm help` is how an operator finds them.
 
+### What the Makefile does before any target
+
+The Makefile is also a *gate*. Four checks run at parse time, before make considers any recipe, and each stops with `$(error ...)` and a sentence saying what to do:
+
+- **Unknown options.** Each target lists the options it takes (`OPTIONS_explore := MAP LOW CLUTTER VOICE ARGS`). Any variable given on the command line that no requested target lists is refused, so a misspelt `MPA=kitchen` cannot be silently ignored. make's own `-*` record of the command line is filtered out first.
+- **On/off options** (`LOW`, `CLUTTER`, `VOICE`, `GUI`) must be `0` or `1`.
+- **Which computer.** `ROBOT_TARGETS` need `DOME_MODE=robot` and `VM_TARGETS` need `DOME_MODE=remote`. If `DOME_MODE` is unset the message says so rather than guessing. The target list is checked against `$(MAKECMDGOALS)`, so `dm help` works anywhere.
+- **Required options.** `explore` and `semantic` need `MAP`, and `test` needs `PKG`.
+
+The aim is that a mistyped command fails at the keyboard, not after a launch has started moving the robot.
+
 ### Sections that `help` prints
 
-The targets are grouped by where they run: the repos (any computer), the robot's boot service, the simulation (the VM), and the map page alone. A `##@` line opens a section, and `help` prints it as a heading:
+Targets are grouped by where they run: on the robot, on the VM, while Nav2 runs (either computer), the boot service, and the repos. A `##@` line opens a section, `##` after a target's colon describes it, and `##|` is printed as it is, which is how option lists and examples appear:
 
 ```make
-help: ## List targets
+help:
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@ / {printf "\n%s\n", substr($$0, 5)} \
-		/^[a-zA-Z_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+		/^##\| / {print substr($$0, 5)} \
+		/^[a-zA-Z_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 ```
 
-The `awk` program reads the Makefile itself. It has two patterns: a `##@` line becomes a heading, and a `target: ## text` line becomes a row. So **the description lives on the rule line**, and nothing else has to be kept in step with it.
+The `awk` program reads the Makefile itself, so **the description lives on the rule line** and nothing else has to be kept in step with it. The first line `help` prints names this computer's `DOME_MODE`.
 
-Each section carries its own `.PHONY`, variables and a short comment. Settings shared across sections sit at the top: `WS_DIR`, `REGISTRY` and `SIM_DOMAIN`.
+### Run targets are one `bl` line
 
-### Forwarding to dome_viz
+A run target is built with the `launch` macro, which echoes the `bl dome2 ...` line and then runs it after sourcing the workspace. `dm explore MAP=kitchen LOW=1` becomes `bl dome2 explore.launch.py --map_name kitchen --low_obstacles True`: the `LOW`, `CLUTTER` and `VOICE` options turn into flags only when set to `1`, and `ARGS="..."` passes anything else through. Printing the line first means an operator can always copy it and run `bl` by hand.
 
-```make
-VIZ_TARGETS := viz-view viz-drive viz-stop viz-replay
-$(VIZ_TARGETS):
-	@$(MAKE) --no-print-directory -C ../dome_viz $(@:viz-%=%)
-```
+### Two-step exploring
 
-`$(@:viz-%=%)` strips the prefix: `dm viz-replay BAG=...` runs `make replay BAG=...` in dome_viz. Command-line variables pass through to the sub-make without being named. `dm test PKG=dome_nav` runs one package's tests in a similar way, after checking that `PKG` is set and has a `test/` folder.
+Starting the explorer and sending it a goal are separate targets, because the second one moves the robot:
+
+- **`explore`** launches slam, Nav2 and the explorer, which idles.
+- **`explore-start`** runs `dome2.explore_server_up` and, only if the explorer answers, sends the `/explore_area` goal. `sim-go` does the same on the sim's domain. Chapter 6 covers the check.
 
 ### The sim targets
 
-`sim` and `sim-explore` are the one exception to "launches stay with `bl`", because the ROS domain must be set before anything starts. Both set `ROS_DOMAIN_ID=$(SIM_DOMAIN)` for their own commands only, and both run under bash, since they `source` ROS's `setup.bash`:
+`sim` and `sim-go` are the places where the ROS domain must be set before anything starts. Both set `ROS_DOMAIN_ID=$(SIM_DOMAIN)` for their own commands only. The whole Makefile now runs under `SHELL := /bin/bash`, since every recipe that launches something first `source`s ROS's `setup.bash`. Chapter 6 covers what they start.
 
-```make
-sim sim-explore: SHELL := /bin/bash
-```
+### Forwarding, and the rest
 
-A *target-specific variable* like this changes the shell for those two recipes only; every other target keeps make's default `sh`. Chapter 6 covers what they start.
+`replay` runs `make replay` in `../dome_viz` and passes `BAG` through. The old `viz-*` forwarding family is gone; `station` is a plain launch of `station.launch.py`. `dm test PKG=dome_nav` runs one package's tests after checking that `PKG` is set and has a `test/` folder. `clear-costmap` calls Nav2's `clear_entirely_local_costmap` service under `timeout 10`, because `ros2 service call` waits forever when nothing offers the service. `maps` lists the saved maps in `$DOME_HOME/slam_maps`, or `~/.dome/slam_maps`.
 
 ## Observations
 
 - **Git runs one package at a time.** Each pull waits on the network, and the waits add up over the whole stack. A thread pool would cut that a lot, since each git call is I/O-bound and independent.
-- **A failed `clone` can leave a partial directory**, which the next `clone` would then call "already present". Removing the target after a failed clone, or treating a directory without `.git` as a failure, would close that gap.
+- **A failed clone can leave a partial directory**, which the next `pull` would then try to `git pull` in and fail with git's own message. Removing the target after a failed clone would close that gap.
 - **DIRTY doesn't say why.** The counts are computed and then dropped; `git status` in that repo, or printing the detail after the name, tells uncommitted from unpushed.
 - **Two git runners.** `run_git` (one-line result) and `git` (raw process) both wrap `subprocess.run`; folding them together would be small but worthwhile.
 - **`--src ..` assumes dome2 lives in the workspace `src/`.** That is true by convention; the Makefile states it explicitly rather than guessing, but it is still an assumption about layout.

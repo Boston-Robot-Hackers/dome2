@@ -1,6 +1,6 @@
 ---
-version: "3.1"
-generated: "2026-12-10"
+version: "3.2"
+generated: "2026-12-13"
 ---
 
 # dome2: A Meta-Package and the better_launch Abstraction
@@ -63,7 +63,7 @@ graph TD
     drivers["dome2 drivers.launch.py"]
     lino["linorobot2_bringup"]
     tel["dome_telemetry robot"]
-    nav["dome_nav robot<br/>unit = slam | nav2 | explorer | announcer"]
+    nav["dome_nav robot<br/>unit = slam | nav2 | explorer | announcer<br/>| depth_cloud | floor_clutter"]
     sem["dome_semantic robot"]
     dc["dome_control robot"]
     dvr["dome_vision_ros robot"]
@@ -93,7 +93,7 @@ graph TD
     vmsim --> station
 ```
 
-Each arrow is one `bl.include` line. The optional includes (`--voice`, `--foxglove`) are left out of the picture.
+Each arrow is one `bl.include` line. The optional includes (`--voice`, `--foxglove`, and `explore`'s `--low_obstacles` and `--floor_clutter`, which add the camera and two more dome_nav units) are left out of the picture.
 
 **Only two targets are dome2 files**: the driver bringup, because dome2 owns that configuration, and station, which the simulation includes whole (chapter 6). Gazebo itself is not an include: `vm_sim` starts it inline. Every other arrow points straight at a package's own `robot.launch.py` or `remote.launch.py`, with no wrapper in between.
 

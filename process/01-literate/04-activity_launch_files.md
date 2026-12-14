@@ -1,6 +1,6 @@
 ---
-version: "1.2"
-generated: "2026-12-10"
+version: "1.3"
+generated: "2026-12-13"
 ---
 
 # The Activity Files: explore, semantic, pad, dev, station
@@ -11,7 +11,7 @@ An **activity** is what the robot is being used for right now. Each activity has
 
 | File | Computer | Includes | Optional parts |
 |---|---|---|---|
-| `explore.launch.py` | robot | slam, Nav2, explorer | `--explorer False`, `--voice`, `--foxglove` |
+| `explore.launch.py` | robot | slam, Nav2, explorer | `--explorer False`, `--low_obstacles`, `--floor_clutter`, `--voice`, `--foxglove` |
 | `semantic.launch.py` | robot | slam, vision, semantic map | `--voice`, `--foxglove` |
 | `pad.launch.py` | robot | control, voice | `--foxglove` |
 | `dev.launch.py` | robot | control, vision | `--foxglove` |
@@ -43,6 +43,8 @@ graph LR
 def explore_launch(
     map_name: str = "",
     explorer: bool = True,
+    low_obstacles: bool = False,
+    floor_clutter: bool = False,
     voice: bool = False,
     foxglove: bool = False,
     sim_time: bool = False,
@@ -55,6 +57,12 @@ def explore_launch(
     bl.include("dome_nav", "robot.launch.py", unit="nav2")
     if explorer:
         bl.include("dome_nav", "robot.launch.py", unit="explorer")
+    if low_obstacles or floor_clutter:
+        bl.include("dome_vision_ros", "robot.launch.py")
+    if low_obstacles:
+        bl.include("dome_nav", "robot.launch.py", unit="depth_cloud")
+    if floor_clutter:
+        bl.include("dome_nav", "robot.launch.py", unit="floor_clutter")
     if voice:
         bl.include("dome_nav", "robot.launch.py", unit="announcer")
         bl.include("dome_voice", "robot.launch.py")
@@ -74,7 +82,17 @@ Each parameter is a command-line flag, and the docstring's *Parameters* section 
 
 ### The body is the composition
 
-The unconditional includes are the activity. Each `if` is an optional part, defaulting to whatever the common case is: the explorer is on unless turned off, voice and Foxglove are off unless turned on.
+The unconditional includes are the activity. Each `if` is an optional part, defaulting to whatever the common case is: the explorer is on unless turned off, the rest are off unless turned on.
+
+### Two optional parts share the camera
+
+The lidar misses whatever is below it, so `explore.launch.py` can add what the camera sees to Nav2's local costmap:
+
+- **`--low_obstacles`** starts the `depth_cloud` unit, which marks things from the camera's depth. The docstring says 4 to 30 cm high.
+- **`--floor_clutter`** starts the `floor_clutter` unit, which marks flat things on the floor from the colour image.
+- **Either one starts the camera first**, once: `dome_vision_ros`'s launch file is included when `low_obstacles or floor_clutter`, so asking for both does not start it twice.
+
+Nav2's local costmap *always* listens for both sources; these flags only decide whether anything is publishing to them. From the Makefile they are `dm explore MAP=kitchen LOW=1 CLUTTER=1` (chapter 5).
 
 ### Two arguments are never mentioned again
 
@@ -133,7 +151,7 @@ if explorer:
 - **The requirement is conditional.** `map_name` is needed only when the explorer is on, so the guard tests both.
 - **`teleop=True` is a fixed argument**, a real Python `bool`, because include values are not converted from strings.
 - **`sim_time` and `map_name` are passed explicitly**, unlike in the robot's activity files. better_launch forwards the *top-level* file's arguments (chapter 1), and station is not always the top: `vm_sim.launch.py` includes it, and `vm_sim` has no `sim_time`. Passing them by hand makes station behave the same either way.
-- **`--sim_time True` means the Gazebo sim**, where the page's arrows drive the simulated robot. A bag replay goes through dome_viz's own `make replay`, which adds `--replay True` and so turns the arrows off.
+- **`--sim_time True` means the Gazebo sim**, where the page's arrows drive the simulated robot. A bag replay goes through dome_viz's own `replay` target (`dm replay BAG=...` forwards to it), which adds `--replay True` and so turns the arrows off.
 
 ## Splitting the Explorer
 
@@ -174,6 +192,7 @@ Because a launch file is an ordinary function, the test calls it with ordinary a
 ```python
 ("explore", {"explorer": False}, [SLAM, NAV2]),
 ("explore", {"voice": True}, [SLAM, NAV2, EXPLORER, ANNOUNCER, SPEECH]),
+("explore", {"low_obstacles": True}, [SLAM, NAV2, EXPLORER, VISION, DEPTH_CLOUD]),
 ```
 
 This is the *test double* technique in its plainest form, a **spy**: it replaces the collaborator and remembers the calls. It works here because the launch files do nothing *but* call their collaborator.
@@ -185,7 +204,7 @@ This is the *test double* technique in its plainest form, a **spy**: it replaces
 
 1. **The optional parts repeat.** The `voice` and `foxglove` blocks are copied into three or four files. A helper would remove six lines and hide the composition, which is the thing the files exist to show. Worth revisiting if a fifth optional part appears.
 2. **Split exploration relies on two flags agreeing.** A check in `station.launch.py` that no explorer is already on the graph would catch the double start.
-3. **Nothing checks the computer.** A robot file runs on the remote computer without complaint. A one-line hostname check per file would close that, at the cost of naming hosts in code.
+3. **The launch files do not check the computer.** A robot file run by hand with `bl` starts on the remote computer without complaint; only `dm` refuses (chapter 5). A one-line hostname check per file would close that, at the cost of naming hosts in code.
 4. **Nothing checks that base is up** (chapter 2).
 5. **`--voice True` beside `pad.launch.py` starts voice twice.** The README forbids it; the files can't see each other.
 6. **A refusal exits 0.** Returning a failing status would need better_launch to carry the shutdown reason into the process exit code.

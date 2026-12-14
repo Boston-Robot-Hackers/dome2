@@ -1,6 +1,6 @@
 ---
-version: "2.2"
-generated: "2026-12-08"
+version: "2.3"
+generated: "2026-12-13"
 ---
 
 # Base: drivers.launch.py, base.launch.py and the Boot Service
@@ -126,7 +126,7 @@ graph LR
 
 Why the gate lives in drivers, the lowest layer: it must be up whenever the motors can move, and base is the one thing every activity assumes.
 
-Two guards keep the rule true. `test_cmd_vel_gate.py` checks statically that every DOME velocity publisher uses a mux input and that only `drivers.launch.py` starts twist_mux. `make check-cmd-vel` checks a *running* robot (chapter 5).
+Two guards keep the rule true. `test_cmd_vel_gate.py` checks statically that every DOME velocity publisher uses a mux input and that only `drivers.launch.py` starts twist_mux. `dm check-cmd-vel` checks a *running* robot (chapter 5).
 
 ## base.launch.py
 
@@ -177,28 +177,26 @@ Each line answers a specific problem:
 - **`bash -ic`.** An *interactive* shell reads `~/.bashrc`, which is where the robot's ROS environment is set (through `~/rosutils/`). The service therefore sees what a terminal sees, including `LINOROBOT2_LASER_SENSOR`, with no second copy of the environment to maintain.
 - **`source @WS@/install/setup.bash`.** `~/.bashrc` sets up ROS but not the workspace; in a terminal, the `cw` alias does that. The first install on the robot failed with `bl: command not found` for exactly this reason.
 - **`KillSignal=SIGINT`.** Ctrl-C is how a launch is stopped by hand, and it shuts the nodes down cleanly. SIGINT is the same signal, so the service stops the way a terminal does, in place of systemd's default SIGTERM.
-- **`@USER@` and `@WS@`** are filled in by `make base-install`: whoever runs it, and the workspace dome2 is built in.
+- **`@USER@` and `@WS@`** are filled in by `dm base-install`: whoever runs it, and the workspace dome2 is built in.
 
 systemd also supplies the guarantee the launch files can't: **it will not run two copies of one unit.**
 
 ```bash
-make base-install     # once, on the robot; asks for sudo
-make base-restart     # after a pull and rebuild
-make base-stop        # down until base-start or the next boot, e.g. for a sim run
-make base-start
-make base-status      # is it running?
-make base-log         # follow its output
+dm base-install     # once, on the robot; asks for sudo
+dm base-restart     # after a pull and rebuild, or to start it again
+dm base-stop        # down until base-restart or the next boot, e.g. for a sim run
+dm base-log         # is it running? then follow its output
 ```
 
-`base-stop` exists because killing base's processes by hand leaves the unit in the `failed` state; stopping it through systemd does not.
+These are robot-only targets: the Makefile refuses them unless `DOME_MODE` is `robot` (chapter 5). `base-log` runs `systemctl status` first and then `journalctl -f`, so its first lines say whether base is up. `base-stop` exists because killing base's processes by hand leaves the unit in the `failed` state; stopping it through systemd does not.
 
 The one remaining way to double-start the drivers is to run `base.launch.py` by hand while the service is active. Nothing checks for that.
 
 ## Observations
 
-1. **A dead twist_mux means a robot that can't move.** It is a single point of failure by design: failing closed is the right way round for a safety gate, but nothing reports it. `make check-cmd-vel` printing `none` is the symptom.
+1. **A dead twist_mux means a robot that can't move.** It is a single point of failure by design: failing closed is the right way round for a safety gate, but nothing reports it. `dm check-cmd-vel` printing `none` is the symptom.
 2. **Nothing tells an activity that base is down.** `explore.launch.py` starts happily with no drivers; slam then waits for scans that never come. A check for a driver topic before the first include would turn that into a clear refusal.
-3. **No automatic restart.** The unit has no `Restart=`. If the agent dies, base stays down until `make base-restart`. That is deliberate while the service is new, but a robot left running would want `Restart=on-failure`.
+3. **No automatic restart.** The unit has no `Restart=`. If the agent dies, base stays down until `dm base-restart`. That is deliberate while the service is new, but a robot left running would want `Restart=on-failure`.
 4. **The serial port and baud rate are hard-coded.** They match the ESP32's udev rule and firmware; a second robot would need them as arguments.
-5. **A rebuild does not restart base.** A changed launch file or `twist_mux.yaml` is live only after `colcon build` *and* `make base-restart`, which is easy to forget after a pull.
+5. **A rebuild does not restart base.** A changed launch file or `twist_mux.yaml` is live only after `colcon build` *and* `dm base-restart`, which is easy to forget after a pull.
 6. **The priorities live in two places.** `twist_mux.yaml` holds them and each package hard-codes its own input topic. The static test ties the two together, but adding a source still means editing two repos.

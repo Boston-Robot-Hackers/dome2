@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-05
-# Updated: 2026-12-13
+# Updated: 2026-12-14
 # Open Source Under MIT license
 """Run each dome2 launch file's entry function against a recording stand-in.
 
@@ -24,6 +24,11 @@ BATTERY = ("dome_telemetry", "robot.launch.py", {})
 PAD = ("dome_pad", "robot.launch.py", {})
 SLAM = ("dome_nav", "robot.launch.py", {"unit": "slam"})
 NAV2 = ("dome_nav", "robot.launch.py", {"unit": "nav2"})
+NAV2_FOR_A_PERSON = (
+    "dome_nav",
+    "robot.launch.py",
+    {"unit": "nav2", "goals": "person"},
+)
 EXPLORER = ("dome_nav", "robot.launch.py", {"unit": "explorer"})
 ANNOUNCER = ("dome_nav", "robot.launch.py", {"unit": "announcer"})
 REMOTE_EXPLORER = (
@@ -51,7 +56,9 @@ class RecordingLaunch:
     def __init__(self):
         self.includes = []
         self.shutdown_reasons = []
+        self.errors = []
         self.logger = logging.getLogger("recording_launch")
+        self.logger.error = self.errors.append
 
     def include(self, package, launch_file, **fixed_args):
         self.includes.append((package, launch_file, fixed_args))
@@ -94,6 +101,34 @@ def test_base_includes_drivers_battery_and_pad(monkeypatch):
             "explore",
             {"low_obstacles": True, "floor_clutter": True},
             [SLAM, NAV2, EXPLORER, VISION, DEPTH_CLOUD, FLOOR_CLUTTER],
+        ),
+        ("explore", {"camera": True}, [SLAM, NAV2, EXPLORER, VISION]),
+        ("explore", {"goals": "explorer"}, [SLAM, NAV2, EXPLORER]),
+        (
+            "explore",
+            {"explorer": False, "camera": True, "goals": "person"},
+            [SLAM, NAV2_FOR_A_PERSON, VISION],
+        ),
+        (
+            "explore",
+            {"explorer": False, "camera": True, "low_obstacles": True},
+            [SLAM, NAV2, VISION, DEPTH_CLOUD],
+        ),
+        (
+            "explore",
+            {
+                "explorer": False,
+                "camera": True,
+                "low_obstacles": True,
+                "floor_clutter": True,
+                "goals": "person",
+            },
+            [SLAM, NAV2_FOR_A_PERSON, VISION, DEPTH_CLOUD, FLOOR_CLUTTER],
+        ),
+        (
+            "explore",
+            {"explorer": False, "goals": "person", "voice": True},
+            [SLAM, NAV2_FOR_A_PERSON, ANNOUNCER, SPEECH],
         ),
         ("semantic", {}, [SLAM, VISION, SEMANTIC]),
         ("semantic", {"voice": True}, [SLAM, VISION, SEMANTIC, ANNOUNCER, SPEECH]),
@@ -175,3 +210,10 @@ def test_no_activity_starts_base(monkeypatch, name):
     includes = run_launch(monkeypatch, name, **everything_on).includes
     for base_include in (DRIVERS, BATTERY, PAD):
         assert base_include not in includes
+
+
+def test_explore_refuses_a_goals_value_it_does_not_know(monkeypatch):
+    recording = run_launch(monkeypatch, "explore", map_name="k", goals="anyone")
+    assert recording.includes == []
+    assert recording.shutdown_reasons == ["nothing launched"]
+    assert "--goals" in recording.errors[0]

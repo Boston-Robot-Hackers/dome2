@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # explore.launch.py — robot activity: map a space by frontier exploration
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-05
-# Updated: 2026-12-13
+# Updated: 2026-12-14
 # Open Source Under MIT license
 #
 # Usage (base.launch.py must already be running):
@@ -11,6 +11,7 @@
 #   bl dome2 explore.launch.py --map_name kitchen --explorer False   # explorer on the remote
 #   bl dome2 explore.launch.py --map_name kitchen --voice True
 #   bl dome2 explore.launch.py --map_name kitchen --low_obstacles True --floor_clutter True
+#   bl dome2 explore.launch.py --map_name kitchen --explorer False --camera True --goals person   # dm slam
 """Start slam, Nav2 and the explorer on the robot.
 
 The explorer idles until it gets an `/explore_area` goal. better_launch
@@ -19,6 +20,10 @@ name, which is how `map_name` and `sim_time` reach dome_nav.
 
 The lidar misses whatever is below it. `low_obstacles` and `floor_clutter` add
 what the camera sees to Nav2's local costmap, which always listens for both.
+
+Without the explorer, a person sends the goals (rviz's "2D Goal Pose"). Then
+`goals person` gives Nav2 the tolerances for a goal with a chosen spot and
+heading; the explorer's are far looser (dome_nav `launch_units`).
 """
 
 from better_launch import BetterLaunch, launch_this
@@ -30,6 +35,8 @@ from dome2.launch_refusal import refuse
 def explore_launch(
     map_name: str = "",
     explorer: bool = True,
+    camera: bool = False,
+    goals: str = "explorer",
     low_obstacles: bool = False,
     floor_clutter: bool = False,
     voice: bool = False,
@@ -44,6 +51,12 @@ def explore_launch(
         Required. The map slam saves and reloads, and the explorer records.
     explorer : bool
         False leaves the explorer out, to run it on the remote computer.
+    camera : bool
+        Start the camera, with or without the two marking options below.
+    goals : str
+        Who sends Nav2 its goals: "explorer" (loose tolerances: any heading,
+        0.5 m) or "person" (0.25 m, 0.25 rad). Use "person" when the explorer
+        is off and rviz sends the goals.
     low_obstacles : bool
         Also start the camera, and mark things 4 to 30 cm high from its depth.
     floor_clutter : bool
@@ -61,11 +74,19 @@ def explore_launch(
     if not map_name:
         refuse(bl, "explore.launch.py needs --map_name <name>.")
         return
+    if goals not in ("explorer", "person"):
+        refuse(
+            bl, f'explore.launch.py: --goals is "explorer" or "person", not {goals!r}.'
+        )
+        return
     bl.include("dome_nav", "robot.launch.py", unit="slam")
-    bl.include("dome_nav", "robot.launch.py", unit="nav2")
+    nav2_args = {"unit": "nav2"}
+    if goals == "person":
+        nav2_args["goals"] = goals
+    bl.include("dome_nav", "robot.launch.py", **nav2_args)
     if explorer:
         bl.include("dome_nav", "robot.launch.py", unit="explorer")
-    if low_obstacles or floor_clutter:
+    if camera or low_obstacles or floor_clutter:
         bl.include("dome_vision_ros", "robot.launch.py")
     if low_obstacles:
         bl.include("dome_nav", "robot.launch.py", unit="depth_cloud")

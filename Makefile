@@ -30,12 +30,13 @@ SHELL := /bin/bash
 
 # ---- Checks, made before any target runs -----------------------------------
 
-ROBOT_TARGETS := explore explore-start semantic base-install base-restart \
+ROBOT_TARGETS := explore explore-start semantic slam base-install base-restart \
 	base-stop base-log check-cmd-vel
 VM_TARGETS := station sim sim-go replay
 
 OPTIONS_explore := MAP LOW CLUTTER VOICE ARGS
 OPTIONS_semantic := MAP VOICE ARGS
+OPTIONS_slam := MAP LOW CLUTTER VOICE ARGS
 OPTIONS_station := ARGS
 OPTIONS_sim := WORLD MAP GUI
 OPTIONS_replay := BAG
@@ -67,7 +68,7 @@ $(call need_computer,$(VM_TARGETS),remote,VM)
 # $(call need_option,targets,option,example)
 need_option = $(if $(filter $(1),$(GOALS)),$(if $($(2)),,$(error \
 	`$(filter $(1),$(GOALS))` needs $(2), e.g. dm $(firstword $(filter $(1),$(GOALS))) $(2)=$(3))))
-$(call need_option,explore semantic,MAP,kitchen)
+$(call need_option,explore semantic slam,MAP,kitchen)
 $(call need_option,test,PKG,dome_nav)
 
 # ---- Running a launch file -------------------------------------------------
@@ -75,6 +76,9 @@ $(call need_option,test,PKG,dome_nav)
 SOURCE_WS := source $(WS_DIR)/install/setup.bash
 VOICE_ARG = $(if $(filter 1,$(VOICE)), --voice True)
 LOW_ARG = $(if $(filter 1,$(LOW)), --low_obstacles True)
+# slam has LOW on unless it is 0: a person's goal can lead over low things.
+LOW_DEFAULT_ON_ARG = $(if $(filter 0,$(LOW)),, --low_obstacles True)
+MAPS_DIR := $(or $(DOME_HOME),$(HOME)/.dome)/slam_maps
 CLUTTER_ARG = $(if $(filter 1,$(CLUTTER)), --floor_clutter True)
 EXTRA_ARGS = $(if $(ARGS), $(ARGS))
 
@@ -93,7 +97,7 @@ help:
 		/^[a-zA-Z_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ On the robot (base must be up: dm base-log)
-.PHONY: explore explore-start semantic maps
+.PHONY: explore explore-start semantic slam maps
 
 explore: ## Get ready to map a new space: slam, Nav2, the explorer
 ##|                     dm explore MAP=kitchen [LOW=1] [CLUTTER=1]
@@ -106,6 +110,12 @@ explore-start: ## Start exploring. THE ROBOT MOVES.
 semantic: ## Map and label what the camera sees: slam, vision, semantic map
 ##|                     dm semantic MAP=kitchen
 	$(call launch,semantic.launch.py --map_name $(MAP)$(VOICE_ARG)$(EXTRA_ARGS))
+
+slam: ## Map by hand: slam, Nav2, the camera, no explorer; goals from rviz
+##|                     dm slam MAP=kitchen [LOW=0] [CLUTTER=1]
+	@echo "$(if $(wildcard $(MAPS_DIR)/$(MAP).posegraph),Continuing map $(MAP): the robot must start at the dock where it began.,New map $(MAP).)"
+	@echo "Save with dm save-map, in a second terminal, before Ctrl-C."
+	$(call launch,explore.launch.py --map_name $(MAP) --explorer False --camera True --goals person$(LOW_DEFAULT_ON_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 maps: ## List the saved maps
 	@ls "$${DOME_HOME:-$$HOME/.dome}/slam_maps" | sed -n 's/\.yaml$$//p' \
@@ -143,11 +153,18 @@ clear-costmap: ## Wipe Nav2's local obstacle marks; it marks again what it sees
 	@$(SOURCE_WS) && timeout 10 $(CLEAR_COSTMAP) \
 		|| { echo "No answer from Nav2's local costmap. Is dm explore running?"; exit 1; }
 
-##@ Options on explore (the lidar misses what is below it, about 17 cm)
+##@ While slam is running (either computer)
+.PHONY: save-map
+
+save-map: ## Save the map now, and say whether it worked
+	@$(SOURCE_WS) && python3 -m dome2.save_map
+
+##@ Options on explore and slam (the lidar misses what is below it, about 17 cm)
 ##|   LOW=1         Steer around things 4 to 30 cm high, seen by the camera
+##|                 (slam has it on already; LOW=0 turns it off)
 ##|   CLUTTER=1     Steer around flat things on the floor, seen by the camera
 
-##@ Options on explore and semantic
+##@ Options on explore, semantic and slam
 ##|   VOICE=1       Say what is going on: "Goal 3, 1.2 meters", "Goal 3 reached"
 ##|                 (the microphone is on too, for now)
 ##|   ARGS="..."    Anything else, passed to bl: ARGS="--foxglove True"
@@ -195,4 +212,4 @@ test: ## Run one package's tests: dm test PKG=dome_nav
 	@test -d "../$(PKG)/test" || { echo "No test folder at ../$(PKG)/test"; exit 1; }
 	cd ../$(PKG) && /usr/bin/python3 -m pytest test
 
-##@ Not yet: nav (drive on a saved map). It waits on dome_nav F36's TF36.3.
+##@ Not yet: nav2 (drive to goals from rviz on a saved map). F21's TF21.4.

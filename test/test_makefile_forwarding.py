@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-06
-# Updated: 2026-12-13
+# Updated: 2026-12-14
 # Open Source Under MIT license
 """Every run target is checked by dry run only: for real, the robot may move.
 
@@ -22,12 +22,18 @@ import pytest
 
 MAKEFILE = Path(__file__).parent.parent / "Makefile"
 STUB_MAKEFILE = "replay:\n\t@echo stub replay BAG=$(BAG)\n"
-ROBOT_RUNS = (("explore", "MAP=k"), ("semantic", "MAP=k"), ("explore-start",))
+ROBOT_RUNS = (
+    ("explore", "MAP=k"),
+    ("semantic", "MAP=k"),
+    ("slam", "MAP=k"),
+    ("explore-start",),
+)
 VM_RUNS = (("station",), ("sim",), ("sim-go",), ("replay",))
 BASE_TARGETS = ("base-restart", "base-stop", "base-log", "base-install")
 ANYWHERE = (
     ("maps",),
     ("clear-costmap",),
+    ("save-map",),
     ("pull",),
     ("status-repos",),
     ("backlog",),
@@ -101,6 +107,8 @@ def test_other_targets_run_on_any_computer(make, run, mode):
         ("explore", "MAP=k", "MPA=k"),
         ("explore", "MAP=k", "WORLD=house"),  # another target's option
         ("semantic", "MAP=k", "LOW=1"),  # nothing there drives by Nav2
+        ("slam", "MAP=k", "WORLD=house"),
+        ("save-map", "MAP=k"),
         ("explore-start", "MAP=k"),
         ("backlog", "FOO=1"),
     ],
@@ -112,7 +120,7 @@ def test_option_the_target_does_not_take_is_refused(make, run):
     assert run[-1].split("=")[0] in refused.stderr
 
 
-@pytest.mark.parametrize("target", ["explore", "semantic"])
+@pytest.mark.parametrize("target", ["explore", "semantic", "slam"])
 def test_missing_map_is_refused(make, target):
     refused = make("-n", target)
     assert refused.returncode != 0
@@ -150,6 +158,77 @@ def test_explore_passes_on_what_the_camera_should_mark(make):
     assert bl_line(make("-n", "explore", "MAP=k", "CLUTTER=1")) == f"{start} {clutter}"
     both = make("-n", "explore", "MAP=k", "LOW=1", "CLUTTER=1")
     assert bl_line(both) == f"{start} {low} {clutter}"
+
+
+# --- dm slam ---
+
+SLAM_START = (
+    "bl dome2 explore.launch.py --map_name k --explorer False --camera True "
+    "--goals person"
+)
+LOW_ON = "--low_obstacles True"
+
+
+def test_slam_starts_without_the_explorer_with_the_camera_and_low_marks(make):
+    assert bl_line(make("-n", "slam", "MAP=k")) == f"{SLAM_START} {LOW_ON}"
+
+
+def test_slam_low_0_really_turns_the_marks_off(make):
+    line = bl_line(make("-n", "slam", "MAP=k", "LOW=0"))
+    assert line == SLAM_START
+    assert "low_obstacles" not in line
+
+
+def test_slam_low_1_is_the_same_as_the_default(make):
+    assert bl_line(make("-n", "slam", "MAP=k", "LOW=1")) == f"{SLAM_START} {LOW_ON}"
+
+
+def test_slam_passes_on_clutter_voice_and_args(make):
+    run = (
+        "-n",
+        "slam",
+        "MAP=k",
+        "LOW=0",
+        "CLUTTER=1",
+        "VOICE=1",
+        "ARGS=--foxglove True",
+    )
+    expected = f"{SLAM_START} --floor_clutter True --voice True --foxglove True"
+    assert bl_line(make(*run)) == expected
+
+
+def test_explore_does_not_turn_low_on_by_itself(make):
+    line = bl_line(make("-n", "explore", "MAP=k"))
+    assert "low_obstacles" not in line
+    assert "camera" not in line
+
+
+def test_slam_says_whether_the_map_is_new_or_continued(make, tmp_path):
+    new = make("-n", "slam", "MAP=k").stdout
+    assert "New map k." in new
+    maps = tmp_path / "slam_maps"
+    maps.mkdir()
+    (maps / "k.posegraph").write_text("")
+    old = make("-n", "slam", "MAP=k").stdout
+    assert "Continuing map k" in old
+    assert "dock" in old
+    assert "New map" not in old
+
+
+def test_slam_tells_how_to_save(make):
+    assert "dm save-map" in make("-n", "slam", "MAP=k").stdout
+
+
+def test_save_map_runs_the_saver(make):
+    stdout = make("-n", "save-map").stdout
+    assert "python3 -m dome2.save_map" in stdout
+
+
+def test_help_lists_slam_and_save_map_and_not_nav2_as_a_command(make):
+    lines = make("help").stdout.splitlines()
+    assert any(line.startswith("  slam ") for line in lines)
+    assert any(line.startswith("  save-map ") for line in lines)
+    assert not any(line.startswith(("  nav2 ", "  rviz ")) for line in lines)
 
 
 def test_run_target_shows_the_command_it_runs(make):

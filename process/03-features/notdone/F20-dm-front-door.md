@@ -96,6 +96,10 @@ The repos (either computer)
 Not yet: nav (drive on a saved map). It waits on dome_nav F36's TF36.3.
 ```
 
+> **Note, 2026-12-14:** F21 (`F21-dm-nav2-and-slam.md`) adds `slam` and
+> `save-map`, and changes the last line to *Not yet: nav2 ... F21's TF21.4*:
+> `nav2` locates by slam_toolbox, so it no longer waits on TF36.3.
+
 On the VM the first line says `remote`.
 
 ### What changes

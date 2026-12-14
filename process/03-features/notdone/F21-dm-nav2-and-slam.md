@@ -57,13 +57,17 @@ and it will drive there. dm slam with a map starts both nav2 and slam."
 
 - **Explore runs localize well with slam_toolbox** (user, 2026-12-14). That
   supports using it for `dm nav2`. It does not prove that it finds the robot
-  placed away from the dock on an old map: untested (TF21.4).
+  placed away from where mapping began: see the next point.
 - **slam_toolbox's localization mode exists on Kilted.** The package has
   `localization_launch.py` (node `localization_slam_toolbox_node`) and
   `mapper_params_localization.yaml` with `map_file_name` and `map_start_pose`.
-  The node subscribes to `initialpose` (seen as a string in
-  `liblocalization_slam_toolbox.so`; behaviour unverified). It starts at the
-  dock, at `map_start_pose`, or where `/initialpose` says.
+  Measured by the dome_nav session (2026-12-14, today's recordings replayed
+  on a private domain): **it has no `map_start_at_dock`**, so dome_nav's
+  `slam_localize` unit uses `map_start_pose [0, 0, 0]`, where mapping began.
+  **`/initialpose` works**: a pose 0.3 m and 15 degrees wrong, 6 m from the
+  origin, was pulled right at once. **With no pose and the robot away from
+  the origin it stayed wrong, 6 m off for all 70 s, and nothing warned.** It
+  used little processor time, and the saved map files were unchanged.
 - **No `.pgm` is needed.** The `.posegraph` and `.data` are always saved, so
   I16 (missing or stale `.pgm`) does not touch `dm nav2`.
 - **No `/amcl_pose`.** dome_mission I02 stays open; TF36.3 is its fix.
@@ -92,7 +96,7 @@ and it will drive there. dm slam with a map starts both nav2 and slam."
 |---|---|---|
 | Works on this robot | **yes in mapping mode (explore runs)**; localization mode untested | untested |
 | Map input | `.posegraph` + `.data`, always saved | `.yaml` + `.pgm`, I16 |
-| Pose when started | dock, `map_start_pose`, or `/initialpose` | rviz "2D Pose Estimate" |
+| Pose when started | `map_start_pose` [0, 0, 0], or `/initialpose`; wrong with no warning if neither fits | rviz "2D Pose Estimate" |
 | Changes the map while driving | no (mapping mode would) | no |
 | `/amcl_pose` for dome_mission I02 | no | **yes** |
 | New code | a merged slam config + a unit | TF36.3, whole |
@@ -102,9 +106,9 @@ and it will drive there. dm slam with a map starts both nav2 and slam."
 cheaper, it is the engine that works here, and it needs no `.pgm`. Its limit
 is that it does not publish `/amcl_pose`; amcl stays a later step.
 
-**The one test that decides it (TF21.4):** put the robot away from the dock on
-a saved map, start `dm nav2`, set the pose in rviz, and see whether the scan
-lies on the walls. If it does not, fall back to amcl and TF36.3.
+**The deciding test is mostly answered** by the measurements above. What is
+left is the drive (TF21.4): set the pose away from the origin, send a goal,
+see that it arrives. If that fails, fall back to amcl and TF36.3.
 
 ## The user experience
 
@@ -114,20 +118,22 @@ lies on the walls. If it does not, fall back to amcl and TF36.3.
 - **Missing or unknown map:** stops with one line, before anything starts:
   `No saved map "kittchen" (needs kittchen.posegraph and kittchen.data in ~/.dome/slam_maps). dm maps lists them.`
 - **rviz2, on the VM:** `dm rviz`. Fixed frame `map`. The map, costmaps and scan show.
-- **Place the robot:** at the dock, nothing to do. Elsewhere, "2D Pose Estimate",
-  click and drag at its true spot and heading; the scan then lies on the walls.
+- **Set or check the pose, always, before the first goal.** Nothing warns
+  when it is wrong. "2D Pose Estimate": click and drag at the robot's true
+  spot and heading, and check that the scan lies on the walls. At the place
+  where mapping began it is right already, but still check.
 - **Send a goal:** "2D Goal Pose", click and drag at the target and heading.
   The robot drives there. A new goal replaces the old one.
 - **Ready means:** rviz shows the map and the scan on its walls; Nav2's log has no error.
-  If the robot is not at the dock and no pose is set, it would drive from a
-  wrong place; the target prints a line saying so.
+  The target always prints a line saying to set or check the pose: a wrong
+  pose sends Nav2 by the wrong part of the map, with no warning.
 - **Stop:** Ctrl-C in the robot terminal ends the run. To halt a drive and
   keep running, use the station's stop button (to verify, TF21.6).
 - **Saving:** nothing is saved or changed: slam_manager does not run.
 
 ### `dm slam MAP=kitchen`
 
-- **Robot terminal:** `dm slam MAP=kitchen`. It prints `Continuing map kitchen`
+- **Robot terminal:** `dm slam MAP=kitchen` (`LOW=0` for no low marks). It prints `Continuing map kitchen`
   or `New map kitchen`, so a misspelt name does not silently start a new map.
 - **An old map:** the robot must be at the dock where that map began.
 - **rviz2:** the same, but no pose click. The map grows as the robot moves.
@@ -156,21 +162,24 @@ lies on the walls. If it does not, fall back to amcl and TF36.3.
 
 ## LOW and CLUTTER, and the power risk
 
-**Recommended: the camera on in both commands, `LOW` and `CLUTTER` off by
-default, turned on with `LOW=1` and `CLUTTER=1`.**
+**Decided by the user (2026-12-14): the camera is on in both commands, and
+`LOW` is ON by default in `dm slam` (and later `dm nav2`); `LOW=0` turns it
+off. `CLUTTER` stays off (`CLUTTER=1`). `dm explore` keeps its default: LOW
+off.** Built that way in `dm slam`; `LOW=0` really leaves out
+`--low_obstacles`.
 
-- **The depth marks worked on the robot on 2026-12-14**, but a rug edge is
-  still marked falsely. In `dm nav2` a false mark can make the person's goal
-  unreachable (`NO_VALID_PATH`), and there is no explorer to skip it.
+- **Risk the user accepted:** the depth marks worked on the robot on
+  2026-12-14, but a rug edge is still marked falsely. A false mark can make a
+  person's goal unreachable (`NO_VALID_PATH`), and there is no explorer to
+  skip it. `LOW=0` is the way out.
 - **Cost is not measured.** dome_vision's `current.md` lists "CPU with Nav2
-  or a point-cloud node running" under *Not measured*. The documented figures:
-  F67, on battery, camera + depth + neural net at 1 thread, peak pack power
-  12.82 W, no undervoltage in 8 minutes. The Pi's rail browns out at about
-  12 W (F69, open; hardware not fixed). The neural net does not run without a
-  subscriber, so `dm nav2` is below that test; Nav2, slam and the depth
-  filter are on top of it, unmeasured.
-- **So TF21.7 measures** `dm nav2 LOW=1` with `journalctl -kf | grep -i
-  voltage` and `top`, then the default is revisited.
+  or a point-cloud node running" under *Not measured*. Documented: F67, on
+  battery, camera + depth + neural net at 1 thread, peak pack power 12.82 W,
+  no undervoltage in 8 minutes. The Pi's rail browns out at about 12 W (F69,
+  open; hardware not fixed). The neural net does not run without a
+  subscriber, so `dm slam` is below that test; Nav2, slam and the depth
+  filter are on top of it, unmeasured. **With LOW on by default, TF21.7
+  matters more**: `journalctl -kf | grep -i voltage` during the first runs.
 
 ## Out of scope
 

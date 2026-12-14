@@ -73,7 +73,7 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 
 **`dm slam` and the map.** It resumes `MAP` if it is saved, from the dock where that map began, else starts a new one, and says which. Save with `dm save-map` in a second terminal before Ctrl-C: the save at shutdown fails under a launch (dome_nav I30). `dm save-map` says whether the pose graph was saved, or that it heard nothing. The `.pgm` and `.yaml` are written just after and are not reported.
 
-**`dm nav2` reads the map and never changes it.** It needs `MAP.posegraph` and `MAP.data` in `~/.dome/slam_maps`, else it stops with one line. The robot is taken to be where mapping began until you set its pose in rviz2 ("2D Pose Estimate"); **a wrong or missing pose stays wrong with no warning**, so `dm nav2` reminds you every time. `dm rviz` (on the VM, `ROS_DOMAIN_ID=42 dm rviz` for the sim) opens `config/dome_nav.rviz`: the map, both costmaps, the global plan and the scan; no camera image.
+**`dm nav2` reads the map and never changes it.** It needs `MAP.posegraph` and `MAP.data` in `~/.dome/slam_maps`, else it stops with one line. The robot is taken to be at the map's (0, 0), which is where odometry was zero (usually the last base start) and not where mapping began, until you set its pose in rviz2 ("2D Pose Estimate"); **a wrong or missing pose stays wrong with no warning**, so `dm nav2` reminds you every time. `dm rviz` (on the VM, `ROS_DOMAIN_ID=42 dm rviz` for the sim) opens `config/dome_nav.rviz`: the map, both costmaps, the global plan and the scan; no camera image.
 
 **Marks left on the local costmap?** `dm clear-costmap` wipes them, from either computer. Nav2 marks again whatever the sensors still see. The saved map is not touched.
 

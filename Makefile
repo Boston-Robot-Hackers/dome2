@@ -132,7 +132,7 @@ nav2: ## Drive to goals set in rviz2, on a saved map; the camera is on
 ##|                 Set the robot's pose in rviz2 before the first goal.
 	@echo "Map $(MAP) is read, never changed. Goals come from rviz2: dm rviz on the VM."
 	@echo "BEFORE THE FIRST GOAL set or check the robot's pose in rviz2 (2D Pose Estimate)."
-	@echo "It starts where mapping began; a wrong pose stays wrong, with no warning."
+	@echo "It starts at the map's (0, 0), rarely right; a wrong pose stays wrong, with no warning."
 	$(call launch,navigate.launch.py --map_name $(MAP)$(LOW_DEFAULT_ON_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 maps: ## List the saved maps

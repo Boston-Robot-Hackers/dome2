@@ -57,13 +57,15 @@ and it will drive there. dm slam with a map starts both nav2 and slam."
 
 - **Explore runs localize well with slam_toolbox** (user, 2026-12-14). That
   supports using it for `dm nav2`. It does not prove that it finds the robot
-  placed away from where mapping began: see the next point.
+  placed away from the map's (0, 0): see the next point.
 - **slam_toolbox's localization mode exists on Kilted.** The package has
   `localization_launch.py` (node `localization_slam_toolbox_node`) and
   `mapper_params_localization.yaml` with `map_file_name` and `map_start_pose`.
   Measured by the dome_nav session (2026-12-14, today's recordings replayed
   on a private domain): **it has no `map_start_at_dock`**, so dome_nav's
-  `slam_localize` unit uses `map_start_pose [0, 0, 0]`, where mapping began.
+  `slam_localize` unit uses `map_start_pose [0, 0, 0]`: where odometry was zero, not where
+  mapping began (corrected 2026-12-14: `low5` began 1.6 m from it, and on
+  `viztest` it lies outside the map).
   **`/initialpose` works**: a pose 0.3 m and 15 degrees wrong, 6 m from the
   origin, was pulled right at once. **With no pose and the robot away from
   the origin it stayed wrong, 6 m off for all 70 s, and nothing warned.** It
@@ -120,8 +122,8 @@ see that it arrives. If that fails, fall back to amcl and TF36.3.
 - **rviz2, on the VM:** `dm rviz`. Fixed frame `map`. The map, costmaps and scan show.
 - **Set or check the pose, always, before the first goal.** Nothing warns
   when it is wrong. "2D Pose Estimate": click and drag at the robot's true
-  spot and heading, and check that the scan lies on the walls. At the place
-  where mapping began it is right already, but still check.
+  spot and heading, and check that the scan lies on the walls. It is
+  right already only if the robot stands at the map's (0, 0).
 - **Send a goal:** "2D Goal Pose", click and drag at the target and heading.
   The robot drives there. A new goal replaces the old one.
 - **Ready means:** rviz shows the map and the scan on its walls; Nav2's log has no error.

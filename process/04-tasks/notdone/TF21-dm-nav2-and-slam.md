@@ -15,11 +15,11 @@ then the saving, then `dm nav2`. TF36.3 is no longer a prerequisite.
 |---|---|---|
 | TF21.0 | Settle the help screen and the decisions | not done |
 | TF21.1 | dome_nav: a `slam_localize` unit and the person-goal setting (in dome_nav, not here) | built 2026-12-14 (dome_nav TF36.7, `f873e2d`); driven once |
-| TF21.2 | `dm slam` and `--camera` | built 2026-12-14, tested; robot run pending |
-| TF21.3 | `dm save-map` | built 2026-12-14, tested on a private ROS domain; robot run pending |
+| TF21.2 | `dm slam` and `--camera` | built 2026-12-14; run on the robot the same day (`viztest`) |
+| TF21.3 | `dm save-map` | built 2026-12-14; saved `viztest` on the robot the same day |
 | TF21.4 | `navigate.launch.py` and `dm nav2` | built 2026-12-14; first drive the same day, see TF21.6 |
 | TF21.5 | `dm rviz` and its config (VM) | built 2026-12-14; not yet opened against the robot |
-| TF21.6 | Demo on the robot and the VM | `dm nav2` driven 2026-12-14 (below); `dm slam` and `dm save-map` not yet |
+| TF21.6 | Demo on the robot and the VM | `dm nav2` driven 2026-12-14 (below), and `dm slam` with `dm save-map` |
 | TF21.7 | Measure the camera's load with Nav2 | not done |
 | TF21.8 | Test-writing pass, spec, README, F20's "Not yet" line | not done |
 
@@ -163,14 +163,19 @@ well, but the map looked corrupted.
 
 - **The saved map did not change.** The map shown did: slam_toolbox draws its recent
   scans into `/map`. A room appeared a second time, tilted. *Probable cause:* a wrong pose.
-- **Second start, 17:26, no pose set:** the robot was parked about 5 m from where mapping
-  began, so the scan did not fit the map. Matching one scan against the whole map by hand
+- **Second start, 17:26, no pose set:** the robot was parked about 5 m from the
+  map's (0, 0), so the scan did not fit the map. Matching one scan against the whole map by hand
   gave one clear place (99 % of points within 10 cm of a wall; next best 43 %).
 - **Decided with the user:** no automatic pose search, too much code for this. Set the pose
-  with "2D Pose Estimate" at every start, or park where mapping began.
+  with "2D Pose Estimate" at every start. The map's (0, 0) is where odometry was
+  zero, usually the last base start, and not where mapping began.
 - **If the map goes wrong again after a good pose:** give Nav2 and rviz the saved picture
   as a fixed map, and use slam_toolbox for the pose only.
 - **Not explained:** the first two goals (17:13) failed with "Start occupied".
+
+**`dm slam MAP=viztest`, 2026-12-14 17:41.** About 45 m² mapped by hand, and saved at 17:56 with
+`dm save-map`: all four files, a clean map. Two goals outside the map drawn so far were
+refused ("outside bounds"); one at 17:56:09 ended in "Failed to make progress", cause unknown.
 
 ## TF21.7 — Measure the camera's load with Nav2
 

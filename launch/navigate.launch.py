@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # navigate.launch.py — robot activity: drive to goals a person sets, on a saved map
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-14
 # Updated: 2026-12-14
 # Open Source Under MIT license
@@ -13,9 +13,10 @@
 """Start localization on a saved map, Nav2 and the camera on the robot.
 
 dome_nav's `slam_localize` unit puts slam_toolbox on the saved map in its
-localization mode: it does not change the map, and it takes the robot to be
-where mapping began until a pose arrives on `/initialpose` (rviz's "2D Pose
-Estimate"). **With a wrong or missing pose it stays wrong, with no warning.**
+localization mode: it does not change the saved map, and it takes the robot to
+be at the map's (0, 0) until a pose arrives on `/initialpose` (rviz's "2D Pose
+Estimate"). That is where odometry was zero, usually the last base start; it
+can lie outside the map. **With a wrong or missing pose it stays wrong, with no warning.**
 Nav2 takes the tolerances for a goal set by a person (`goals person`), and
 rviz's "2D Goal Pose" sends the goals.
 

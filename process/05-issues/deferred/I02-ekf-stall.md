@@ -143,3 +143,12 @@ and it keeps coming back.
 
 **If WiFi is the cause:** try a DDS setting that keeps a slow link from
 blocking the publisher. Not chosen or tried yet.
+
+## Deferred (2026-12-15)
+
+**Decided (user): deferred, to see whether it keeps happening.** The
+WiFi-off test, and a proposed `tc netem` plus stack-trace test, were both
+judged too complicated for now.
+
+If it comes back, record the episode here (date, longest stall, whether RViz
+was connected over WiFi) and reopen it.

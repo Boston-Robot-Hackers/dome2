@@ -100,6 +100,18 @@ That is 12 targets in place of 18, not counting `help`.
 6. **The make list in Part 3.** `viz-view` and `viz-drive` refuse to start
    while a bag is replaying; `station.launch.py` has no such check.
 
+#### Answers (user, 2026-12-15)
+
+1. **Names: accepted as listed** in Part 1.
+2. **Superseded.** F37 and F20 gave `explore.launch.py` `--low_obstacles`
+   and `--floor_clutter`, driven by `dm`'s `LOW=` and `CLUTTER=`. Keep them.
+3. **Add `--announce`** (announcer and `speak`); `--voice` stays as it is.
+   This also settles F18's TF18.0 name question.
+4. **Keep `dev.launch.py`.**
+5. **No arrowless page.** `station.launch.py` gets no `--teleop`; the page
+   always has the arrows.
+6. **Moved to F20** (see the note above Part 3).
+
 ### The changeover
 
 **The danger:** base includes dome_telemetry's and dome_pad's files, and one

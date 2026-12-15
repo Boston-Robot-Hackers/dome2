@@ -1,6 +1,7 @@
 ---
-version: "3.3"
-generated: "2026-12-13"
+version: "3.4"
+generated: "2026-12-15"
+covers: []
 ---
 
 # dome2: Theory of Operation
@@ -28,32 +29,33 @@ The packages that do the real work:
 
 ## The Two-Level Rule
 
-Since F05 (2026-11), the whole stack follows one convention, written up in `stack/launch_conventions.md`:
+The whole stack follows one convention, written up in `stack/launch_conventions.md`:
 
 - **A package's own launch file starts only that package's nodes.**
 - **Only dome2 combines packages.**
 
 ## One File per Activity
 
-Since F13 (2026-12-05), dome2 combines packages the conventional ROS 2 way: **a few fixed launch files, one per activity**. Each is a short list of includes.
+dome2 combines packages the conventional ROS 2 way: **a few fixed launch files, one per activity**. Each is a short list of includes.
 
 | File | Computer | Starts |
 |---|---|---|
 | `base.launch.py` | robot | drivers, battery telemetry, pad driving |
 | `explore.launch.py` | robot | slam, Nav2, explorer; optionally the camera's low-obstacle and floor-clutter marks |
+| `navigate.launch.py` | robot | localization on a saved map, Nav2, camera |
 | `semantic.launch.py` | robot | slam, vision, semantic map |
 | `pad.launch.py` | robot | control, voice (for the pad's buttons) |
 | `dev.launch.py` | robot | control, vision |
 | `station.launch.py` | remote | map view, LLM node, pad buttons |
 | `vm_sim.launch.py` | remote | the robot in Gazebo, slam, Nav2, explorer, and station |
 
-There is **no selection language**. Earlier designs had subsystem prefixes (`--options "d sl n e"`), then presets with a robot half and a remote half. Both needed a resolver, a validator and a table to keep in step. Now the operator picks a file.
+There is **no selection language**, such as named presets or a list of subsystems to start. One would need a resolver, a validator and a table to keep in step. The operator picks a file instead.
 
 ```mermaid
 graph LR
     boot["boot<br/>dome-base.service"] --> base["base.launch.py<br/>drivers + battery + pad driving"]
-    base -.must be up.-> act["one activity:<br/>explore | semantic | dev"]
-    base -.must be up.-> pad["pad.launch.py<br/>(may run beside<br/>explore or semantic)"]
+    base -.must be up.-> act["one activity:<br/>explore | navigate | semantic | dev"]
+    base -.must be up.-> pad["pad.launch.py<br/>(may run beside<br/>explore, navigate or semantic)"]
     vm["remote computer"] --> station["station.launch.py"]
     vm -.or, on ROS domain 42.-> sim["vm_sim.launch.py<br/>Gazebo + nav + station"]
     sim --> station
@@ -68,13 +70,15 @@ The chapters go from foundations to the top:
 1. **Architecture** — better_launch, and how the files are wired
 2. **Base** — `drivers.launch.py`, `base.launch.py` and the boot service everything else depends on
 3. **Package launch files** — what each include starts
-4. **Activity files** — `explore`, `semantic`, `pad`, `dev`, `station`, and how a file refuses
-5. **Stack tools** — one git operation across every DOME repo, and the Makefile behind `dm`, the front door for running the robot
+4. **Activity files** — `explore`, `navigate`, `semantic`, `pad`, `dev`, `station`, and how a file refuses
+5. **Stack tools** — one git operation across every DOME repo, and the check on who publishes `/cmd_vel`
 6. **The simulation** — `vm_sim.launch.py`, its watchdog, and `dm sim`
+7. **Start-up soak testing** — starting and stopping a part many times to count intermittent failures
+8. **The Makefile** — the front door, `dm`, for running the robot
 
 ## Quickstart
 
-`dm` is a shell function that runs dome2's Makefile from any directory (chapter 5). Each run command prints the `bl` line it runs.
+`dm` is a shell function that runs dome2's Makefile from any directory (chapter 8). Each run command prints the `bl` line it runs.
 
 On the robot, base first, in its own terminal or as the boot service. Then an activity:
 

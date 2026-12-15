@@ -1,6 +1,11 @@
 ---
-version: "1.1"
-generated: "2026-12-13"
+version: "1.2"
+generated: "2026-12-15"
+covers:
+  - launch/vm_sim.launch.py
+  - dome2/command_watchdog.py
+  - dome2/sim_cmd_watchdog.py
+  - dome2/explore_server_up.py
 ---
 
 # The Simulation: vm_sim.launch.py, the Command Watchdog and `dm sim`
@@ -97,9 +102,9 @@ def start_gazebo(world_name: str, urdf_path: str, gui: bool) -> None:
 
 ### Headless by default
 
-`-s` runs the Gazebo server with no window. On the VM, the window renders in software and took more than four of eight cores, enough to starve Nav2 until its heartbeat failed. The map page shows everything the sim needs to show. `--gui True` (or `GUI=1`) brings the window back for when you want to look.
+`-s` runs the Gazebo server with no window. On the VM, the window renders in software and takes more than four of eight cores, enough to starve Nav2 until its heartbeat fails. The map page shows everything the sim needs to show. `--gui True` (or `GUI=1`) brings the window back for when you want to look.
 
-### Three small things that each cost a debugging session
+### Three details that fail silently
 
 - **The Odometry type is named by hand.** better_launch maps `nav_msgs/Odometry` to `gz.msgs.OdometryWithCovariance`, but Gazebo's DiffDrive publishes plain `gz.msgs.Odometry`. A mismatched bridge carries nothing and logs nothing.
 - **The URDF goes in a params file.** Passed as one command-line argument, the robot description hangs the process spawn, so `start_robot_model` writes it to a file with `write_config`.
@@ -234,9 +239,9 @@ sim-go: ## Start exploring in the sim
 	$(EXPLORE_GOAL)
 ```
 
-`dm explore-start` on the robot runs the same check, on the domain the shell is already on, then sends the same goal (`EXPLORE_GOAL`, with an empty `map_name`). The check was first written for the sim and is shared, so its failure message names both ways to start an explorer: `dm explore MAP=<name>` on the robot, `dm sim` on the VM.
+`dm explore-start` on the robot runs the same check, on the domain the shell is already on, then sends the same goal (`EXPLORE_GOAL`, with an empty `map_name`). The check is shared, so its failure message names both ways to start an explorer: `dm explore MAP=<name>` on the robot, `dm sim` on the VM.
 
-Without the check, a goal sent with no sim running waits forever. The obvious check, `ros2 action list`, turned out to give the wrong answer both ways:
+Without the check, a goal sent with no sim running waits forever. The obvious check, `ros2 action list`, gives the wrong answer both ways:
 
 | Method | With the sim stopped | With the sim running |
 |---|---|---|
@@ -269,7 +274,7 @@ None of these tests starts Gazebo:
 - **`test_explore_server_up.py`** runs on a private ROS domain: no server means false, a stand-in `ActionServer` means true.
 - **`test_makefile_forwarding.py`** dry-runs the targets: `sim` and `sim-go` (the domain, the world, the map and `--gui`) and `explore-start`, which must check the server before it sends the goal.
 
-Running the sim itself is a manual check, recorded in F06's results file.
+Running the sim itself is a manual check.
 
 ## Observations
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-12-06
-# Updated: 2026-12-14
+# Updated: 2026-12-15
 # Open Source Under MIT license
 """Every run target is checked by dry run only: for real, the robot may move.
 
@@ -141,9 +141,12 @@ def test_on_off_option_takes_only_0_or_1(make):
 # --- what the run targets run ---
 
 
-@pytest.mark.parametrize("target", ["explore", "semantic"])
-def test_activity_gets_the_map_and_options(make, target):
-    start = f"bl dome2 {target}.launch.py --map_name k"
+@pytest.mark.parametrize(
+    ("target", "default_marks"),
+    [("explore", " --low_obstacles True"), ("semantic", "")],
+)
+def test_activity_gets_the_map_and_options(make, target, default_marks):
+    start = f"bl dome2 {target}.launch.py --map_name k{default_marks}"
     assert bl_line(make("-n", target, "MAP=k")) == start
     assert bl_line(make("-n", target, "MAP=k", "VOICE=0")) == start
     assert bl_line(make("-n", target, "MAP=k", "VOICE=1")) == f"{start} --voice True"
@@ -155,9 +158,11 @@ def test_explore_passes_on_what_the_camera_should_mark(make):
     start = "bl dome2 explore.launch.py --map_name k"
     low, clutter = "--low_obstacles True", "--floor_clutter True"
     assert bl_line(make("-n", "explore", "MAP=k", "LOW=0", "CLUTTER=0")) == start
+    assert bl_line(make("-n", "explore", "MAP=k")) == f"{start} {low}"
     assert bl_line(make("-n", "explore", "MAP=k", "LOW=1")) == f"{start} {low}"
-    assert bl_line(make("-n", "explore", "MAP=k", "CLUTTER=1")) == f"{start} {clutter}"
-    both = make("-n", "explore", "MAP=k", "LOW=1", "CLUTTER=1")
+    clutter_only = make("-n", "explore", "MAP=k", "LOW=0", "CLUTTER=1")
+    assert bl_line(clutter_only) == f"{start} {clutter}"
+    both = make("-n", "explore", "MAP=k", "CLUTTER=1")
     assert bl_line(both) == f"{start} {low} {clutter}"
 
 
@@ -198,10 +203,10 @@ def test_slam_passes_on_clutter_voice_and_args(make):
     assert bl_line(make(*run)) == expected
 
 
-def test_explore_does_not_turn_low_on_by_itself(make):
+def test_explore_turns_low_on_without_the_camera_option(make):
     line = bl_line(make("-n", "explore", "MAP=k"))
-    assert "low_obstacles" not in line
-    assert "camera" not in line
+    assert line.endswith(LOW_ON)
+    assert "--camera" not in line
 
 
 def test_slam_says_whether_the_map_is_new_or_continued(make, tmp_path):
@@ -336,7 +341,7 @@ def test_the_saved_map_is_found_where_dome_nav_saves_it(make, saved_map, tmp_pat
 def test_nav2_and_slam_leave_explore_alone(make, saved_map):
     assert (
         bl_line(make("-n", "explore", "MAP=k"))
-        == "bl dome2 explore.launch.py --map_name k"
+        == f"bl dome2 explore.launch.py --map_name k {LOW_ON}"
     )
     assert bl_line(make("-n", "slam", "MAP=k")) == f"{SLAM_START} {LOW_ON}"
 

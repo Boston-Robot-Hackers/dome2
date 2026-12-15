@@ -1,6 +1,7 @@
 ---
-version: "3.2"
-generated: "2026-12-13"
+version: "3.3"
+generated: "2026-12-15"
+covers: []
 ---
 
 # dome2: A Meta-Package and the better_launch Abstraction
@@ -42,7 +43,7 @@ This is what makes one-file-per-activity cheap: a variant costs two lines, not a
 
 ### Three constraints that shape every file
 
-Each was checked by experiment on 2026-12-05 (`process/04-tasks/results/TF13-results.md`):
+They come from how better_launch works, not from ROS 2:
 
 - **Defaults must be literals, and types must be plain.** better_launch reads the arguments by **parsing the source**, not by running it, and hands each annotation to `click`.
 - **A boolean takes a value.** `--explorer False`, never a bare `--explorer` or `--no-explorer`.
@@ -54,6 +55,7 @@ Each was checked by experiment on 2026-12-05 (`process/04-tasks/results/TF13-res
 graph TD
     base["base.launch.py"]
     explore["explore.launch.py"]
+    navigate["navigate.launch.py"]
     semantic["semantic.launch.py"]
     padf["pad.launch.py"]
     dev["dev.launch.py"]
@@ -63,7 +65,7 @@ graph TD
     drivers["dome2 drivers.launch.py"]
     lino["linorobot2_bringup"]
     tel["dome_telemetry robot"]
-    nav["dome_nav robot<br/>unit = slam | nav2 | explorer | announcer<br/>| depth_cloud | floor_clutter"]
+    nav["dome_nav robot<br/>unit = slam | slam_localize | nav2 | explorer<br/>| announcer | depth_cloud | floor_clutter"]
     sem["dome_semantic robot"]
     dc["dome_control robot"]
     dvr["dome_vision_ros robot"]
@@ -78,6 +80,8 @@ graph TD
     base --> tel
     base --> pad
     explore --> nav
+    navigate --> nav
+    navigate --> dvr
     semantic --> nav
     semantic --> dvr
     semantic --> sem
@@ -93,7 +97,7 @@ graph TD
     vmsim --> station
 ```
 
-Each arrow is one `bl.include` line. The optional includes (`--voice`, `--foxglove`, and `explore`'s `--low_obstacles` and `--floor_clutter`, which add the camera and two more dome_nav units) are left out of the picture.
+Each arrow is one `bl.include` line. The optional includes (`--voice`, `--foxglove`, `explore`'s `--camera`, and the `--low_obstacles` and `--floor_clutter` of `explore` and `navigate`) are left out of the picture.
 
 **Only two targets are dome2 files**: the driver bringup, because dome2 owns that configuration, and station, which the simulation includes whole (chapter 6). Gazebo itself is not an include: `vm_sim` starts it inline. Every other arrow points straight at a package's own `robot.launch.py` or `remote.launch.py`, with no wrapper in between.
 
@@ -123,7 +127,7 @@ if pass_launch_func_args:
 include_args.update(**kwargs)                   # then the fixed ones
 ```
 
-This matters only when a file that includes others is **itself included**. `station.launch.py` is that file since `vm_sim.launch.py` includes it:
+This matters only when a file that includes others is **itself included**. `station.launch.py` is that file, because `vm_sim.launch.py` includes it:
 
 ```mermaid
 graph TD
@@ -134,7 +138,7 @@ graph TD
     st -->|"sim_time=sim_time<br/>(explicit)"| viz
 ```
 
-Without the two fixes, the pass-through would have done two wrong things:
+Left alone, the pass-through would do two wrong things:
 
 - **A second explorer.** `vm_sim`'s `explorer=True` would reach station's own `explorer` argument, and station would start one.
 - **Wall time on the page.** Station's includes would get `sim_time` from the top file, and `vm_sim` has none. The page, voice and pad would ignore `/clock`.
@@ -148,11 +152,11 @@ So `vm_sim` includes station with `pass_launch_func_args=False`, and **station p
 
 ## Robot versus Remote
 
-There used to be a `DOME_MODE` environment variable, then a launcher per computer. Now **each file is written for one computer**, and its name and the README say which.
+**Each file is written for one computer**, and its header and the README say which.
 
 A piece that can run on either, dome_nav's explorer, is a boolean on a file for each: `--explorer False` on the robot's `explore.launch.py` and `--explorer True` on `station.launch.py`.
 
-Nothing stops the operator running a robot file on the remote computer. That was a deliberate trade for simplicity.
+The launch files don't check which computer they run on, a deliberate trade for simplicity. `dm` does check, through `DOME_MODE` (chapter 8).
 
 ## Where Things Are Checked
 
@@ -165,7 +169,7 @@ Nothing stops the operator running a robot file on the remote computer. That was
 - fixed and forwarded arguments fit the files that receive them
 - only `base.launch.py` includes the drivers
 - the README's table lists exactly the files in `launch/`
-- no doc mentions a deleted launch file
+- no doc mentions a launch file that does not exist
 
 `test/test_activity_launch.py` runs each entry function against a recording stand-in for `BetterLaunch` and checks the include list (chapter 4).
 

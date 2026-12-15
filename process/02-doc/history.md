@@ -3,6 +3,13 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-15: **Literate docs rewritten; `LOW` on by default.** New literate
+  prompt, synced to `j3`, the DOME repos and metawtf. Every doc here cleaned to
+  it; new docs 07 (startup soak), 08 (Makefile, split out of 05) and X01
+  (`save_map`). `dm explore` marks low things unless `LOW=0`, after dome_nav F37
+  closed; dome_nav F54 (flat clutter) deferred. I02 (EKF stalls) deferred by the
+  user. I03 filed. F19's six questions answered (TF19.0). The whole backlog
+  ranked in `stack/backlog-rank.md`.
 - 2026-12-13: **Six "do now" issues closed; `dm` gained options.** Slam and Nav2
   now start reliably (30 of 30 on the robot), the camera stops cleanly and shows
   in RViz, and the explorer stays away from failed goals. `dm explore` takes

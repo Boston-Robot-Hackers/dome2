@@ -1,9 +1,13 @@
 ---
-version: "2.0"
-generated: "2026-12-13"
+version: "2.2"
+generated: "2026-12-15"
+covers:
+  - dome2/stack_registry.py
+  - dome2/stack_ops.py
+  - dome2/cmd_vel_check.py
 ---
 
-# The Stack Tools: stack_registry, stack_ops, cmd_vel_check and the Makefile
+# The Stack Tools: stack_registry, stack_ops and cmd_vel_check
 
 ## What These Modules Do
 
@@ -15,7 +19,7 @@ dome2 is also the **hub for the whole DOME stack**: more than a dozen repos that
 
 A fourth module, `backlog`, backs `dm backlog` (the stack's open work in ranked order). It reads the same registry but is not covered in this chapter.
 
-The Makefile's `base-*` targets manage the robot's boot service and are covered in chapter 2.
+All of them are run through the Makefile, which is chapter 8.
 
 The typical use, starting on a fresh computer:
 
@@ -36,7 +40,7 @@ Each entry has three fields:
   runs_on: remote
 ```
 
-**`runs_on` is descriptive, not a filter.** It records where a package *runs* (`robot`, `remote` or `both`). `both` covers a package with a half on each computer, such as `dome_pad`, and one that can be placed on either, such as `dome_nav`. Both computers keep *every* package checked out, so the tools ignore it. An earlier version selected packages by a host role; it was dropped as soon as the real need was clear: the whole stack, everywhere.
+**`runs_on` is descriptive, not a filter.** It records where a package *runs* (`robot`, `remote` or `both`). `both` covers a package with a half on each computer, such as `dome_pad`, and one that can be placed on either, such as `dome_nav`. Both computers keep *every* package checked out, so the tools ignore it. Selecting packages by computer would work against the aim, which is the whole stack, everywhere.
 
 In Python each entry becomes a frozen dataclass:
 
@@ -116,19 +120,19 @@ for extra_dir in extra_dirs:
 
 ## Pull, and Pull's Clone
 
-Until F20 (2026-12-12) there was a separate `clone` operation. It is gone: **`pull` now clones what is missing**, so one command brings a bare workspace and an old one to the same state.
+There is no separate `clone` operation: **`pull` clones what is missing**, so one command brings a bare workspace and an out-of-date one to the same state.
 
 ```python
-def pull_package(package, src_dir):
+def pull_package(package: StackPackage, src_dir: Path) -> PackageResult:
     package_dir = src_dir / package.name
     if not package_dir.is_dir():
         return run_git(package.name, ["clone", package.repo, str(package_dir)])
     return run_git(package.name, ["-C", str(package_dir), "pull", "--ff-only"])
 ```
 
-- **The test is `is_dir()`.** A stray *file* at the path, which the old `clone` called "already present", now goes to `git clone` and fails with git's own message.
+- **The test is `is_dir()`.** A stray *file* at the path counts as missing, so it goes to `git clone` and fails with git's own message.
 - **`--ff-only`** means a pull either fast-forwards or fails. It never creates a merge commit in a package with local work; that is left to a person.
-- **`status` still never clones.** A missing package is a failure that says `run: make pull`.
+- **`status` never clones.** A missing package is a failure that says `run: make pull`.
 
 ## Status: Is Each Repo in Step?
 
@@ -160,7 +164,7 @@ PULLED dome_b: Updating 1a2b..3c4d
 CLONED dome_c: Cloning into '/home/robot/ros2_ws/src/dome_c'...
 ```
 
-`status` prints only one line per repo, the format the user asked for:
+`status` prints only one line per repo:
 
 ```
 DIRTY  dome2
@@ -168,7 +172,7 @@ CLEAN  dome_nav
 FAIL   dome_x: no upstream branch
 ```
 
-`status_package` still builds the full detail (`2 uncommitted, 1 to push`); `status_lines` reduces it to CLEAN or DIRTY. The counts are kept because the tests check them, and showing them again is a one-line change.
+`status_package` builds the full detail (`2 uncommitted, 1 to push`); `status_lines` reduces it to CLEAN or DIRTY. The counts are kept because the tests check them, and showing them is a one-line change.
 
 ## Turning git Output into One Line
 
@@ -179,7 +183,7 @@ lines = (completed.stdout + completed.stderr).strip().splitlines()
 detail = (lines[0] if is_ok else lines[-1]) if lines else ""
 ```
 
-The asymmetry is the point. **On success git's first line says what happened** (`Updating 1a2b..3c4d`, `Already up to date.`, `Cloning into ...`); **on failure the error is the last line** (`fatal: Not possible to fast-forward`). The first version always took the last line, which printed `create mode 100644 ...` for a package that had just updated.
+The asymmetry is the point. **On success git's first line says what happened** (`Updating 1a2b..3c4d`, `Already up to date.`, `Cloning into ...`); **on failure the error is the last line** (`fatal: Not possible to fast-forward`). Taking the last line in both cases would print `create mode 100644 ...` for a package that had just updated.
 
 The command is passed as an argument list, not a string, so repo URLs and paths are never interpreted by a shell.
 
@@ -232,54 +236,6 @@ Comparing against a one-element list rejects all three bad cases at once: **no p
 - **It only reads.** Nothing is published, so it is safe to run with the robot on the floor.
 - **It needs base up.** With no ROS graph it reports `none` and fails, which is the right answer to the question it asks.
 - **The tests feed the parser captured output**, including the subscribers-only case, with no ROS running.
-
-## The Makefile as the Front Door
-
-`dm`, a shell function in `~/rosutils`, is `make -C ~/ros2_ws/src/dome2 "$@"`: dome2's Makefile, run from any directory. So the Makefile is the stack's one list of commands, and `dm help` is how an operator finds them.
-
-### What the Makefile does before any target
-
-The Makefile is also a *gate*. Four checks run at parse time, before make considers any recipe, and each stops with `$(error ...)` and a sentence saying what to do:
-
-- **Unknown options.** Each target lists the options it takes (`OPTIONS_explore := MAP LOW CLUTTER VOICE ARGS`). Any variable given on the command line that no requested target lists is refused, so a misspelt `MPA=kitchen` cannot be silently ignored. make's own `-*` record of the command line is filtered out first.
-- **On/off options** (`LOW`, `CLUTTER`, `VOICE`, `GUI`) must be `0` or `1`.
-- **Which computer.** `ROBOT_TARGETS` need `DOME_MODE=robot` and `VM_TARGETS` need `DOME_MODE=remote`. If `DOME_MODE` is unset the message says so rather than guessing. The target list is checked against `$(MAKECMDGOALS)`, so `dm help` works anywhere.
-- **Required options.** `explore` and `semantic` need `MAP`, and `test` needs `PKG`.
-
-The aim is that a mistyped command fails at the keyboard, not after a launch has started moving the robot.
-
-### Sections that `help` prints
-
-Targets are grouped by where they run: on the robot, on the VM, while Nav2 runs (either computer), the boot service, and the repos. A `##@` line opens a section, `##` after a target's colon describes it, and `##|` is printed as it is, which is how option lists and examples appear:
-
-```make
-help:
-	@awk 'BEGIN {FS = ":.*## "} \
-		/^##@ / {printf "\n%s\n", substr($$0, 5)} \
-		/^##\| / {print substr($$0, 5)} \
-		/^[a-zA-Z_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-```
-
-The `awk` program reads the Makefile itself, so **the description lives on the rule line** and nothing else has to be kept in step with it. The first line `help` prints names this computer's `DOME_MODE`.
-
-### Run targets are one `bl` line
-
-A run target is built with the `launch` macro, which echoes the `bl dome2 ...` line and then runs it after sourcing the workspace. `dm explore MAP=kitchen LOW=1` becomes `bl dome2 explore.launch.py --map_name kitchen --low_obstacles True`: the `LOW`, `CLUTTER` and `VOICE` options turn into flags only when set to `1`, and `ARGS="..."` passes anything else through. Printing the line first means an operator can always copy it and run `bl` by hand.
-
-### Two-step exploring
-
-Starting the explorer and sending it a goal are separate targets, because the second one moves the robot:
-
-- **`explore`** launches slam, Nav2 and the explorer, which idles.
-- **`explore-start`** runs `dome2.explore_server_up` and, only if the explorer answers, sends the `/explore_area` goal. `sim-go` does the same on the sim's domain. Chapter 6 covers the check.
-
-### The sim targets
-
-`sim` and `sim-go` are the places where the ROS domain must be set before anything starts. Both set `ROS_DOMAIN_ID=$(SIM_DOMAIN)` for their own commands only. The whole Makefile now runs under `SHELL := /bin/bash`, since every recipe that launches something first `source`s ROS's `setup.bash`. Chapter 6 covers what they start.
-
-### Forwarding, and the rest
-
-`replay` runs `make replay` in `../dome_viz` and passes `BAG` through. The old `viz-*` forwarding family is gone; `station` is a plain launch of `station.launch.py`. `dm test PKG=dome_nav` runs one package's tests after checking that `PKG` is set and has a `test/` folder. `clear-costmap` calls Nav2's `clear_entirely_local_costmap` service under `timeout 10`, because `ros2 service call` waits forever when nothing offers the service. `maps` lists the saved maps in `$DOME_HOME/slam_maps`, or `~/.dome/slam_maps`.
 
 ## Observations
 

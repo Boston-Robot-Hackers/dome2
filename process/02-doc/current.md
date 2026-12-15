@@ -2,27 +2,22 @@
 
 ## Open
 
-### Status when we left off (2026-12-13, evening)
+### Status when we left off (2026-12-15)
 
-- **FIRST NEXT: dome_nav F37's robot run `low6`.** The depth filter was rebuilt;
-  start at dome_nav's `current.md`, first bullet. Needs the robot.
-- **Literate docs were refreshed** here and in dome_nav (a teammate's work, only
-  one of them read through). Committed, not pushed.
-- **Offered, not answered:** an issue for `dm explore` starting a second stack
-  while one runs (it spoiled run `low4`); two chores, the duplicate `dome_home()`
-  in dome_telemetry and `write_config` briefly emptying its file; and whether the
-  undocumented modules (14 in dome_nav, 2 tools here) get docs.
+- **Literate docs redone here and in dome_nav**, under a new prompt
+  (`.claude/literate.md`; same text in `j3`, every DOME repo and metawtf). Docs
+  describe the code as it is, with no history, and name their modules under
+  `covers`. New rule, tried only on dome_nav's doc 06: a subtle code block starts
+  with an In/Out comment. Other docs get it when next updated.
+- **`dm explore` steers around low things by default** (`LOW=0` turns it off).
+- **Changed in dome_nav, not run on the robot:** missions now use the explorer's
+  own settings. dome_nav and the other repos have uncommitted changes from this
+  session; each needs its own checkpoint.
+- **New issues, both ranked:** I03 here, I41 in dome_nav (High).
+- **F19's decisions are settled** (TF19.0). F19 itself is not approved to start;
+  F18 comes after it.
 - **The VM needs `dm pull`** for the newer `dm` targets (`explore-start`,
   `clear-costmap`).
-- **Waiting for the user's rank:** dome_nav I38 (High) and I37, and dome_viz F10 (camera
-  dropdown; mockup settled, parked).
-- **I02 (EKF stalls), rank 1, next step:** the WiFi test with the robot still,
-  described in the issue. The user said *not yet* to planning its script.
-  Cutting WiFi also cuts ssh, so it must run by itself and restore WiFi.
-- **F19 written, not approved:** launch files named for what they start, no
-  `--unit`, 12 make targets in place of 18, changed over in three stages so
-  base never fails to start. It waits for the user's six answers (TF19.0).
-- **F18 comes after F19.** The tidy notes moved from F18 to F19.
 
 ### Next
 
@@ -37,16 +32,17 @@ prints with every package's open work (F15).
 
 **Ready, not approved**
 
+- **F21's last steps**, `dm nav2` and `dm slam` (built and driven): TF21.0 (help
+  screen), TF21.5 (`dm rviz` against the robot), TF21.7 (camera load), TF21.8
+  (tests, spec, README).
 - **F20's demo, TF20.8**, on the robot and the VM: all that is left of `dm`
   as the front door (built 2026-12-12). The robot moves in it.
 - **F18**, voice in base (not to start yet; after F19).
 - **F19**, launch files named for what they start, no `--unit`. Its make
-  targets were done in F20; its other decisions wait in TF19.0.
+  targets were done in F20; TF19.0's decisions are settled. Next: TF19.1.
 - **F16's demo, TF16.6**, on the VM — all that is left of `dm`.
 - **dome_voice F15's TF15.2:** faster speech on the robot. Steps are in
   dome_voice's `current.md`.
-- **I02: a full-stack run with drive** on 2 NN threads, watching
-  `journalctl -kf | grep -i voltage`.
 - **dome_viz chore:** "Robot not connected" while the camera streams.
 - **Measure the Pi's CPU cost of `station.launch.py` on the Pi.** No figures
   exist anywhere; method is in dome_viz's TF01 (`top -b -d 60 -n 2`).
@@ -70,7 +66,7 @@ prints with every package's open work (F15).
 - **`dome_control`'s `control.yaml` is parked by the user.** It lives in
   `~/.dome/config`, untracked, and `config set` rewrites it. The repo copy,
   `config/control-config.yaml`, is used by nothing.
-- **The launch/make tidy:** F19's decisions, and in F18 whether control
+- **The launch/make tidy:** in F18, whether control
   goes into base.
 
 ### Caveats
@@ -99,10 +95,10 @@ prints with every package's open work (F15).
 ### Open issues
 
 - I01: wheel/EKF odometry drifts a lot (`map → odom` reached about 1 m).
-  Medium; a calibration drive once I02 is fixed.
-- **I02, do as soon as possible** (user, 2026-12-12): the EKF stalls for up to
-  27 s; seen on four days in December. Long stalls are probably WiFi, short
-  ones possibly load. Next: the WiFi test with the robot still, in the issue.
+  Medium; next is a calibration drive, which no longer waits on I02.
+- I03: `dm explore` starts a second stack while one runs; spoiled `low4`.
+- I02, **deferred** (user, 2026-12-15): the EKF stalls for up to 27 s. If a
+  stall recurs, log it in the issue and reopen it.
 - Unexplained, no issue file: on 2026-12-03 `/explore_manager_node` was
   listed 9 times with no explorer on the VM. Not seen on 2026-12-04. If it
   returns, run `pgrep -af explore` on the Pi.

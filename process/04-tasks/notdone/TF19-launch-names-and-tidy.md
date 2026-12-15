@@ -6,7 +6,7 @@
 
 | Step | Title | Status |
 |---|---|---|
-| TF19.0 | Settle the decisions | not done |
+| TF19.0 | Settle the decisions | done (2026-12-15) |
 | TF19.1 | Change the naming rule | not done |
 | TF19.2 | Stage 1: add the new dome_nav files | not done |
 | TF19.3 | Stage 1: add the new files in the other packages | not done |

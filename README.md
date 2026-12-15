@@ -59,8 +59,8 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 
 | Run | On the robot | On the remote computer |
 |---|---|---|
-| Explore, all on the robot | `dm explore MAP=kitchen` | `dm station` (to watch) |
-| Explore, steering around low and flat things too | `dm explore MAP=kitchen LOW=1 CLUTTER=1` (starts the camera) | `dm station` |
+| Explore, all on the robot | `dm explore MAP=kitchen` (the camera is on, for low things; `LOW=0` turns it off) | `dm station` (to watch) |
+| Explore, steering around flat things too | `dm explore MAP=kitchen CLUTTER=1` | `dm station` |
 | Explore, saying what is going on | `dm explore MAP=kitchen VOICE=1` (the microphone is on too) | `dm station` |
 | Explore, explorer on the remote | `dm explore MAP=kitchen ARGS="--explorer False"` | `dm station ARGS="--explorer True --map_name kitchen"` |
 | Map by hand, goals from rviz2 | `dm slam MAP=kitchen` (no explorer; the camera is on, and `LOW=0` turns the low marks off) | rviz2, "2D Goal Pose" |
@@ -138,7 +138,7 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 | `--map_name` and the rest | `navigate` | | `--map_name` (required, a saved map), `--low_obstacles`, `--floor_clutter`, `--voice`, `--foxglove`, `--sim_time`: as for `explore`. The camera always starts |
 | `--camera` | `explore` | `False` | `True` starts the camera alone (`dm slam` sets it) |
 | `--goals` | `explore` | `explorer` | `person` gives Nav2 the tolerances for a goal set in rviz2 (0.25 m, 0.25 rad), in place of the explorer's (0.5 m, any heading). `dm slam` sets it |
-| `--low_obstacles` | `explore` | `False` | `True` (`LOW=1`; `dm slam` sets it unless `LOW=0`) starts the camera and marks things 4 to 30 cm high in Nav2's local costmap. The lidar sees nothing below about 17 cm |
+| `--low_obstacles` | `explore` | `False` | `True` (`dm explore`, `dm slam` and `dm nav2` set it unless `LOW=0`) starts the camera and marks things 4 to 30 cm high in Nav2's local costmap. The lidar sees nothing below about 17 cm |
 | `--floor_clutter` | `explore` | `False` | `True` (`CLUTTER=1`) starts the camera and marks flat things on the floor there |
 | `--voice` | `explore`, `semantic` | `False` | Adds voice input, speech output and spoken navigation announcements |
 | `--foxglove` | `explore`, `semantic`, `pad`, `dev` | `False` | Adds the Foxglove bridge on port 8765 |

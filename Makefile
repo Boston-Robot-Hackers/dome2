@@ -86,9 +86,8 @@ $(call need_saved_map,nav2)
 
 SOURCE_WS := source $(WS_DIR)/install/setup.bash
 VOICE_ARG = $(if $(filter 1,$(VOICE)), --voice True)
-LOW_ARG = $(if $(filter 1,$(LOW)), --low_obstacles True)
-# slam has LOW on unless it is 0: a person's goal can lead over low things.
-LOW_DEFAULT_ON_ARG = $(if $(filter 0,$(LOW)),, --low_obstacles True)
+# LOW is on unless it is 0: the lidar misses whatever is below it.
+LOW_ARG = $(if $(filter 0,$(LOW)),, --low_obstacles True)
 CLUTTER_ARG = $(if $(filter 1,$(CLUTTER)), --floor_clutter True)
 EXTRA_ARGS = $(if $(ARGS), $(ARGS))
 
@@ -110,7 +109,7 @@ help:
 .PHONY: explore explore-start semantic slam nav2 maps
 
 explore: ## Get ready to map a new space: slam, Nav2, the explorer
-##|                     dm explore MAP=kitchen [LOW=1] [CLUTTER=1]
+##|                     dm explore MAP=kitchen [LOW=0] [CLUTTER=1]
 	$(call launch,explore.launch.py --map_name $(MAP)$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 explore-start: ## Start exploring. THE ROBOT MOVES.
@@ -125,7 +124,7 @@ slam: ## Map by hand: slam, Nav2, the camera, no explorer; goals from rviz
 ##|                     dm slam MAP=kitchen [LOW=0] [CLUTTER=1]
 	@echo "$(if $(wildcard $(MAPS_DIR)/$(MAP).posegraph),Continuing map $(MAP): the robot must start at the dock where it began.,New map $(MAP).)"
 	@echo "Save with dm save-map, in a second terminal, before Ctrl-C."
-	$(call launch,explore.launch.py --map_name $(MAP) --explorer False --camera True --goals person$(LOW_DEFAULT_ON_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
+	$(call launch,explore.launch.py --map_name $(MAP) --explorer False --camera True --goals person$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 nav2: ## Drive to goals set in rviz2, on a saved map; the camera is on
 ##|                     dm nav2 MAP=kitchen [LOW=0] [CLUTTER=1]
@@ -133,7 +132,7 @@ nav2: ## Drive to goals set in rviz2, on a saved map; the camera is on
 	@echo "Map $(MAP) is read, never changed. Goals come from rviz2: dm rviz on the VM."
 	@echo "BEFORE THE FIRST GOAL set or check the robot's pose in rviz2 (2D Pose Estimate)."
 	@echo "It starts at the map's (0, 0), rarely right; a wrong pose stays wrong, with no warning."
-	$(call launch,navigate.launch.py --map_name $(MAP)$(LOW_DEFAULT_ON_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
+	$(call launch,navigate.launch.py --map_name $(MAP)$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 maps: ## List the saved maps
 	@ls "$${DOME_HOME:-$$HOME/.dome}/slam_maps" | sed -n 's/\.yaml$$//p' \
@@ -182,8 +181,8 @@ save-map: ## Save the map now, and say whether it worked
 	@$(SOURCE_WS) && python3 -m dome2.save_map
 
 ##@ Options on explore, slam and nav2 (the lidar misses what is below it, about 17 cm)
-##|   LOW=1         Steer around things 4 to 30 cm high, seen by the camera
-##|                 (slam and nav2 have it on already; LOW=0 turns it off)
+##|   LOW=0         Do not steer around things 4 to 30 cm high, seen by the
+##|                 camera (on by default; it starts the camera)
 ##|   CLUTTER=1     Steer around flat things on the floor, seen by the camera
 
 ##@ Options on explore, semantic, slam and nav2

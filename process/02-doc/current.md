@@ -4,6 +4,8 @@
 
 ### Status when we left off (2026-12-15)
 
+- **FIRST NEXT (user): the robot test in dome_nav's `current.md`**, commands included.
+  It checks I42 (Nav2 shut down mid-run) and I38 (a goal behind a shut door).
 - **Literate docs redone here and in dome_nav**, under a new prompt
   (`.claude/literate.md`; same text in `j3`, every DOME repo and metawtf). Docs
   describe the code as it is, with no history, and name their modules under
@@ -11,8 +13,9 @@
   with an In/Out comment. Other docs get it when next updated.
 - **`dm explore` steers around low things by default** (`LOW=0` turns it off).
 - **Changed in dome_nav, not run on the robot:** missions now use the explorer's
-  own settings. dome_nav and the other repos have uncommitted changes from this
-  session; each needs its own checkpoint.
+  own settings.
+- **metawtf has two unpushed commits** and is 6 behind its remote; combine them
+  first. dome_voice has an uncommitted `current.md` edit and I03 move.
 - **New issues, both ranked:** I03 here, I41 in dome_nav (High).
 - **F19's decisions are settled** (TF19.0). F19 itself is not approved to start;
   F18 comes after it.

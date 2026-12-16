@@ -189,13 +189,6 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: One of the steps left is the safety check: the robot must stop when the pad is switched off mid-drive.
 - Now: Two demo steps left, then close
 
-### dome_viz/F12
-
-- Kind: finish
-- What: Draw Nav2's local costmap on the map page, including the low objects the lidar can't see.
-- Why: Proposed by Claude (2026-12-15). Shows what F37's marks are doing, now that they are on by default. Built.
-- Now: Left: TF12.5, check with the robot
-
 ### dome_viz/F10
 
 - Kind: finish
@@ -209,6 +202,34 @@ An item not listed here is unranked. Delete a block when its item closes.
 - What: A light on the map page shows whether the ESP32 motor controller (`gendrv`) is up.
 - Why: Proposed by Claude (2026-12-15). Small and built.
 - Now: Left: TF09.6, live check with the robot
+
+### dome_viz/F15
+
+- Kind: finish
+- What: The Drive panel's Stop is the master stop: it latches until Release.
+- Why: Proposed by Claude (2026-12-16). Small and built; placed with the other dome_viz robot checks.
+- Now: Left: TF15.3, check with the robot
+
+### dome_viz/F17
+
+- Kind: finish
+- What: A Go to button: click the map, and Nav2 drives the robot there; a stop cancels the goal.
+- Why: Proposed by Claude (2026-12-16). Built and tried in the simulator; the robot drives with nobody holding a control, so the robot check matters.
+- Now: Left: TF17.7, check with the robot
+
+### dome_viz/F16
+
+- Kind: finish
+- What: The camera panel also offers the OAK-D's depth, as a colour picture.
+- Why: Proposed by Claude (2026-12-16). Built; the full-size depth may load the Wi-Fi, which the robot check measures.
+- Now: Left: TF16.3, measure the cost and check with the robot
+
+### dome_viz/F18
+
+- Kind: finish
+- What: Walls drawn as a yellow marker over ink wall points; frontiers turn blue.
+- Why: Proposed by Claude (2026-12-16). Built; needs no robot, only a replay.
+- Now: Left: TF18.5, check on a `viz01` replay
 
 ### dome2/F17
 

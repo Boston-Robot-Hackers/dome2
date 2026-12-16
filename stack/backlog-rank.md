@@ -21,12 +21,19 @@ An item not listed here is unranked. Delete a block when its item closes.
 
 ## Ranked
 
+### dome_nav/I42
+
+- Kind: fix
+- What: Nav2 gets the robot's position late, then shuts itself down in the middle of a run.
+- Why: First (user, 2026-12-16). While Nav2 can stop mid-run, every other robot test is unreliable, including I38's and the second-floor run (F53).
+- Now: Smaller, fewer depth clouds built 2026-12-15; cause not proven. Needs the test run in dome_nav's `current.md`.
+
 ### dome_nav/I38
 
 - Kind: fix
 - What: The explorer keeps a goal it can no longer reach (a door shut behind it), then ends "done" with frontiers left and says nothing about them.
 - Why: High (user, 2026-12-13). A run that stops early with a wrong "done" spoils every exploration result, including the second-floor run (F53).
-- Now: Three fixes proposed, none planned.
+- Now: Built 2026-12-15; needs the door test in dome_nav's `current.md`.
 
 ### dome_nav/I41
 

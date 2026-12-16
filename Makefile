@@ -32,7 +32,7 @@ SHELL := /bin/bash
 
 # ---- Checks, made before any target runs -----------------------------------
 
-ROBOT_TARGETS := explore explore-start semantic slam nav2 base-install base-restart \
+ROBOT_TARGETS := explore explore-start semantic slam nav2 bag base-install base-restart \
 	base-stop base-log check-cmd-vel
 VM_TARGETS := station sim sim-go replay rviz
 
@@ -40,12 +40,13 @@ OPTIONS_explore := MAP LOW CLUTTER VOICE ARGS
 OPTIONS_semantic := MAP VOICE ARGS
 OPTIONS_slam := MAP LOW CLUTTER VOICE ARGS
 OPTIONS_nav2 := MAP LOW CLUTTER VOICE ARGS
+OPTIONS_bag := CAMERA
 OPTIONS_rviz := ARGS
 OPTIONS_station := ARGS
 OPTIONS_sim := WORLD MAP GUI
 OPTIONS_replay := BAG
 OPTIONS_test := PKG
-ON_OFF_OPTIONS := LOW CLUTTER VOICE GUI
+ON_OFF_OPTIONS := LOW CLUTTER VOICE GUI CAMERA
 
 GOALS := $(or $(MAKECMDGOALS),help)
 KNOWN_OPTIONS := $(sort $(foreach goal,$(GOALS),$(OPTIONS_$(goal))))
@@ -106,7 +107,7 @@ help:
 		/^[a-zA-Z0-9_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ On the robot (base must be up: dm base-log)
-.PHONY: explore explore-start semantic slam nav2 maps
+.PHONY: explore explore-start semantic slam nav2 bag maps
 
 explore: ## Get ready to map a new space: slam, Nav2, the explorer
 ##|                     dm explore MAP=kitchen [LOW=0] [CLUTTER=1]
@@ -133,6 +134,10 @@ nav2: ## Drive to goals set in rviz2, on a saved map; the camera is on
 	@echo "BEFORE THE FIRST GOAL set or check the robot's pose in rviz2 (2D Pose Estimate)."
 	@echo "It starts at the map's (0, 0), rarely right; a wrong pose stays wrong, with no warning."
 	$(call launch,navigate.launch.py --map_name $(MAP)$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
+
+bag: ## Record the running map to a bag, until Ctrl-C
+##|                     dm bag [CAMERA=0]
+	@$(SOURCE_WS) && python3 -m dome2.record_bag$(if $(filter 0,$(CAMERA)), --no-camera)
 
 maps: ## List the saved maps
 	@ls "$${DOME_HOME:-$$HOME/.dome}/slam_maps" | sed -n 's/\.yaml$$//p' \

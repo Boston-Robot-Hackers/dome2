@@ -35,6 +35,8 @@ prints with every package's open work (F15).
 
 **Ready, not approved**
 
+- **F22**, `dm bag` (built, used once): `CAMERA=0` on the robot (TF22.3), then tests,
+  README and spec (TF22.4).
 - **F21's last steps**, `dm nav2` and `dm slam` (built and driven): TF21.0 (help
   screen), TF21.5 (`dm rviz` against the robot), TF21.7 (camera load), TF21.8
   (tests, spec, README).
@@ -100,6 +102,8 @@ prints with every package's open work (F15).
 - I01: wheel/EKF odometry drifts a lot (`map → odom` reached about 1 m).
   Medium; next is a calibration drive, which no longer waits on I02.
 - I03: `dm explore` starts a second stack while one runs; spoiled `low4`.
+- I04: wheels spinning on a slippery spot turn the odometry. **Next (user): a short
+  `dm bag` run over that spot;** then decide whether turning comes from the IMU alone.
 - I02, **deferred** (user, 2026-12-15): the EKF stalls for up to 27 s. If a
   stall recurs, log it in the issue and reopen it.
 - Unexplained, no issue file: on 2026-12-03 `/explore_manager_node` was

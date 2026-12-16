@@ -229,7 +229,7 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Kind: tooling
 - What: Launch files named for what they start, no `--unit`, fewer make targets.
 - Why: Proposed by Claude (2026-12-15). Makes the stack easier to follow; housekeeping, so below the features.
-- Now: Waits on the user's six answers (TF19.0)
+- Now: Decisions settled (TF19.0); not approved to start. Next: TF19.1
 
 ### dome2/F18
 

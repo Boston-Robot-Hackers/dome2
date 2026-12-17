@@ -152,3 +152,84 @@ judged too complicated for now.
 
 If it comes back, record the episode here (date, longest stall, whether RViz
 was connected over WiFi) and reopen it.
+
+## Recurrence: 2026-12-16, reopened
+
+**Decided (user): reopened.** During an explore run with map `i42` (started
+08:58, with the camera and a bag recording), `ekf_filter_node` logged eight
+delays over 1 s between 08:59:44 and 09:03:09, the longest **31.7 s**.
+
+**The WiFi link was stalled at the same time.** `~/gwping.log`, the Pi's own
+ping to the router each second, shows:
+
+| Time | Pings to the router |
+|---|---|
+| 08:51 to 08:53 | many lost |
+| 08:54 to 08:57 | none lost, up to 0.7 s late |
+| 08:58 to 09:05 | mostly lost, replies up to 75 s late |
+| 09:06 to 09:07 | recovering |
+
+- **The user could not reach the Pi** by ssh or ping for over 5 minutes. Late
+  ping replies on the Mac arrived together, so packets were queued, not only
+  lost.
+- **The run did not start it.** Pings were failing at 08:51, before the launch,
+  and the stall went on for about 3 minutes after the run ended at 09:02.
+- **WiFi never disconnected.** One access point for 22 hours; signal -64 dBm
+  afterwards, not recorded during the stall.
+- **The Pi was not loaded:** 88% idle from 08:50 to 09:00, no throttling, 14 GB
+  free (read afterwards).
+- Whether RViz was connected is not known.
+
+**Effect:** the final save of map `i42` failed, and nodes reported no pose in
+`odom`. The run is not a valid test.
+
+**What it adds:** strong support for the WiFi theory of the long stalls. It
+does not show whether the Pi's radio or the router and its channel is at fault.
+
+**Next:** in the next outage, ping the router from the Mac over WiFi. If the Mac
+loses it too, suspect the router or channel; if not, the Pi's radio or
+reception.
+
+**The eero changed channel by itself** at some point between 2026-12-15 10:36
+(channel 153) and 2026-12-16 09:08 (channel 161). Whether that was during the
+stall is not known. The access point reported its channel 81% busy at the first
+time and 54% busy at about 09:20 on 12-16.
+
+**Logging from 2026-12-16 09:22:** cron on the Pi runs `tools/wifi_log.sh`, which
+writes a router ping each second and the link's channel and signal every 10 s to
+`~/wifi-log/<date>.log`.
+
+## Seen live: 2026-12-16 09:34, right after a base restart
+
+**Wi-Fi and the EKF stalled together again**, with no explore run, no camera
+and the robot standing still. Base was restarted at 09:34:47 while station was
+up on the VM.
+
+- **Before:** router pings were fine from 09:22 to 09:32 (slowest 196 ms), with
+  one late reply at 09:33.
+- **Stall:** from about 09:34:53 to 09:35:30, with replies up to 7.5 s late.
+  `ekf_filter_node` logged eight delays of 0.8 to 4.1 s in the same period.
+- **It cleared by itself**, with base and station still running.
+- **Link during the stall:** -62 dBm, transmit rate 27 Mbit/s (263 just before).
+- **Traffic afterwards:** about 100 KB/s out, so steady traffic is small. It was
+  not measured during the stall.
+
+**What changed at the restart:** base had been announcing itself only on
+loopback since the 2026-12-15 boot (see `chores.md`, 2026-12-16). After the
+restart it was talking to the VM over Wi-Fi. ROS discovery traffic at startup
+may have set off the stall; this is one event, so not proven.
+
+**Restarting base does not reproduce it** (2026-12-16, 09:39 to 09:46). Three
+restarts with station up, each recorded for 90 s: no late pings and no EKF
+delays, although each one sent the same kind of startup burst (peak about
+3 MB/s, back to 100 KB/s within 15 to 20 s). The same three with station down
+were skipped: with no stall to compare against, they would show nothing.
+
+**The link's transmit rate collapsed during the 09:34 stall**, from 263 to
+between 14 and 27 Mbit/s, while the signal stayed at -62 to -64 dBm. In the
+three clean restarts it never went below 175. A slow link at a good signal
+suggests interference or a busy channel, or the Pi's radio; it does not say
+which.
+
+**Next:** in the next stall, look for the same collapse in `~/wifi-log`, and
+ping the router from the Mac at the same time to tell the Pi from the channel.

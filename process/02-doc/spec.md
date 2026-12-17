@@ -60,6 +60,7 @@ on both the robot and the remote computer.
 | Package | Runs on | Role |
 |---|---|---|
 | dome2 | both | Stack hub: launchers, registry, cross-package tools, stack docs |
+| dome_common | both | Plain Python that two or more packages need: `dome_home()`, safe file writing. No ROS, no DOME dependency |
 | dome_control | robot | CLI, intent routing, robot movement, behavior manager |
 | dome_mission | robot | Mission sequencing; owns `/intent` and composes nav primitives |
 | dome_nav | both | SLAM, map persistence, localization, Nav2 configuration, exploration; the explorer and slam can run on the remote |

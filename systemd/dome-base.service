@@ -9,6 +9,12 @@
 # the command sources it itself; without that, `bl` is not found. bash's
 # "no job control in this shell" lines in the log are harmless. BL_UI=false is
 # required: better_launch's UI needs a terminal and exits without one.
+#
+# ExecStartPre waits for a network address. A ROS node picks its network
+# interfaces when it starts, so one started earlier is never heard off the
+# robot. network-online.target doesn't wait where systemd-networkd-wait-online
+# is disabled. After 60 s base starts anyway (the leading `-`), for use
+# without Wi-Fi; keep the limit under systemd's 90 s start timeout.
 
 [Unit]
 Description=DOME base: drivers and battery telemetry (dome2 base.launch.py)
@@ -19,6 +25,7 @@ Wants=network-online.target
 Type=simple
 User=@USER@
 Environment=BL_UI=false
+ExecStartPre=-/usr/bin/timeout 60 /bin/bash -c 'until ip -4 -o addr show scope global | grep -q .; do sleep 1; done'
 ExecStart=/bin/bash -ic "source @WS@/install/setup.bash && bl dome2 base.launch.py"
 KillSignal=SIGINT
 TimeoutStopSec=20

@@ -9,6 +9,9 @@ packages:
   - name: dome2
     repo: git@github.com:Boston-Robot-Hackers/dome2.git
     runs_on: both
+  - name: dome_common
+    repo: git@github.com:Boston-Robot-Hackers/dome_common.git
+    runs_on: both
   - name: dome_control
     repo: git@github.com:Boston-Robot-Hackers/dome_control.git
     runs_on: robot

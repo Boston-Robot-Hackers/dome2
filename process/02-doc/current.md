@@ -2,29 +2,30 @@
 
 ## Open
 
-### Status when we left off (2026-12-15)
+### Status when we left off (2026-12-17)
 
-- **FIRST NEXT (user): the robot test in dome_nav's `current.md`**, commands included.
-  It checks I42 (Nav2 shut down mid-run) and I38 (a goal behind a shut door).
-- **Literate docs redone here and in dome_nav**, under a new prompt
-  (`.claude/literate.md`; same text in `j3`, every DOME repo and metawtf). Docs
-  describe the code as it is, with no history, and name their modules under
-  `covers`. New rule, tried only on dome_nav's doc 06: a subtle code block starts
-  with an In/Out comment. Other docs get it when next updated.
-- **`dm explore` steers around low things by default** (`LOW=0` turns it off).
-- **Changed in dome_nav, not run on the robot:** missions now use the explorer's
-  own settings.
-- **metawtf has two unpushed commits** and is 6 behind its remote; combine them
-  first. dome_voice has an uncommitted `current.md` edit and I03 move.
-- **New issues, both ranked:** I03 here, I41 in dome_nav (High).
-- **F19's decisions are settled** (TF19.0). F19 itself is not approved to start;
-  F18 comes after it.
-- **The VM needs `dm pull`** for the newer `dm` targets (`explore-start`,
-  `clear-costmap`).
+- **F23, clean package boundaries, is under way.** dome_control will be retired.
+  D1 to D7 are settled. TF23.1 to TF23.3 are built and tested off the robot; **none
+  of it has run on the robot.**
+- **FIRST NEXT (user): try it on the robot.** Nav2 not running, 2 m of clear floor:
+
+```bash
+# pi
+cd ~/ros2_ws && colcon build --packages-select dome_common dome_nav dome_semantic dome_telemetry dome_voice dome2
+dm base-restart
+dm pattern NAME=line SIZE=1      # THE ROBOT MOVES
+dm pattern NAME=square SIZE=1    # THE ROBOT MOVES
+```
+
+- Also check that a spoken announcement is heard (dome_voice changed).
+- **The VM needs `dm pull`, then the same `colcon build`.** Without `dome_common`
+  built, the packages that use it do not start, nor do `dm maps`, `slam`, `nav2`
+  and `bag`.
+- **New package `dome_common`** (public repo): `dome_home()` and safe file writing.
 
 ### Next
 
-**Approved to start: F17** (2026-12-10). The rest
+**Approved to start: F17** (2026-12-10). F23 is approved up to TF23.3 only. The rest
 is not in order; the order is `stack/backlog-rank.md`, which `make backlog`
 prints with every package's open work (F15).
 
@@ -35,6 +36,10 @@ prints with every package's open work (F15).
 
 **Ready, not approved**
 
+- **F23's TF23.4**: dome_mission handles every `/intent`, with a typed message.
+  TF23.0 still has to amend dome_mission's F08 and check Nav2's behavior server.
+- **The I42 and I38 robot test**, in dome_nav's `current.md`. Missions now use the
+  explorer's own settings; that has not run on the robot either.
 - **F22**, `dm bag` (built, used once): `CAMERA=0` on the robot (TF22.3), then tests,
   README and spec (TF22.4).
 - **F21's last steps**, `dm nav2` and `dm slam` (built and driven): TF21.0 (help
@@ -65,6 +70,12 @@ prints with every package's open work (F15).
   package (plain `colcon build`), then run `colcon test` on it.
 - **The sibling packages' `current.md` files still have the old handoff
   heading and layout.** `.claude/` itself is in sync everywhere.
+
+- **metawtf has two unpushed commits** and is 6 behind its remote; combine them.
+- **Literate docs:** a subtle code block starts with an In/Out comment (tried only
+  on dome_nav's doc 06). Other docs get it when next updated.
+- After `dm base-install` on the robot, check at a real boot that base waits for
+  Wi-Fi (`chores.md`, 2026-12-16).
 
 ### Decisions pending
 
@@ -104,8 +115,8 @@ prints with every package's open work (F15).
 - I03: `dm explore` starts a second stack while one runs; spoiled `low4`.
 - I04: wheels spinning on a slippery spot turn the odometry. **Next (user): a short
   `dm bag` run over that spot;** then decide whether turning comes from the IMU alone.
-- I02, **deferred** (user, 2026-12-15): the EKF stalls for up to 27 s. If a
-  stall recurs, log it in the issue and reopen it.
+- I02, **reopened** (user, 2026-12-16): the EKF stalls for up to 32 s, this time
+  while the Pi's WiFi was stalled. Next is in the issue.
 - Unexplained, no issue file: on 2026-12-03 `/explore_manager_node` was
   listed 9 times with no explorer on the VM. Not seen on 2026-12-04. If it
   returns, run `pgrep -af explore` on the Pi.

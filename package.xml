@@ -8,12 +8,16 @@
   <license>MIT</license>
 
   <depend>linorobot2_description</depend>
+  <exec_depend>dome_common</exec_depend>
   <exec_depend>dome_telemetry</exec_depend>
   <exec_depend>dome_pad</exec_depend>
   <exec_depend>twist_mux</exec_depend>
   <exec_depend>dome_nav</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>
   <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
 
   <test_depend>ament_copyright</test_depend>

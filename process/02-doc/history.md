@@ -3,6 +3,15 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-17: **Architecture review; F23 started.** The whole stack was reviewed for
+  boundaries, duplication and consistency; F23 retires dome_control in steps.
+  TF23.1: dome_voice no longer imports dome_control. TF23.2: `dm pattern` drives
+  test patterns for calibration, and the Makefile's logic moved into programs in
+  `dome2/`. TF23.3: new package `dome_common`; dome_nav I41 closed. Tried on a
+  simulated base only.
+- 2026-12-16: **I02 reopened; base waits for Wi-Fi.** The EKF stalled for up to 32 s
+  while the Pi's Wi-Fi was stalled. `tools/wifi_log.sh` logs the link around the
+  clock. The base service waits up to 60 s for a network address.
 - 2026-12-15: **Literate docs rewritten; `LOW` on by default.** New literate
   prompt, synced to `j3`, the DOME repos and metawtf. Every doc here cleaned to
   it; new docs 07 (startup soak), 08 (Makefile, split out of 05) and X01

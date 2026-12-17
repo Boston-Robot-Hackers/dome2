@@ -73,7 +73,7 @@ Runs and measurements are in `process/04-tasks/results/TF06-results.md`.
   stops the pass-through.
 - **`ros2 action list` can't say whether the sim is up.** Through the
   daemon it lists a stopped sim's action for a while; with `--no-daemon` it
-  returns before discovery. Ask the server: `dome2/explore_server_up.py`.
+  returns before discovery. Ask the server: `dome2/explore_start.py`.
 - **SIGINT to a headless `bl` orphans its nodes** (each runs in its own
   session). Stop them by PID; Ctrl-C in an interactive `bl` is fine.
 - **dome_viz's `--replay True`, not `--sim_time`, turns the page's arrows
@@ -114,3 +114,14 @@ Runs and measurements are in `process/04-tasks/results/TF06-results.md`.
   republishes `/stop` once a second while stopped.
 - **The Pi needs `ros-kilted-twist-mux`** (apt). Without it base fails to
   start, drivers included.
+
+## Shared code and the Makefile (F23)
+
+- **`dome_common` is for code two or more packages already use.** Plain Python, no
+  ROS, no DOME import. Every path under `~/.dome` starts from its `dome_home()`.
+- **The Makefile holds no logic.** A target names a launch file or a program in
+  `dome2/` and passes its options on.
+- **`dm` runs dome2's programs from the source folder**, but `dome_common` from
+  `install/`, so `dome_common` must be built.
+- **A program that publishes velocity must send zeros itself when it ends.** rclpy's
+  own signal handling closes the publisher first; `drive_pattern` turns it off.

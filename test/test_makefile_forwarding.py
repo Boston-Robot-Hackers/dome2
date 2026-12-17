@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-12-06
-# Updated: 2026-12-15
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """Every run target is checked by dry run only: for real, the robot may move.
 
@@ -209,22 +209,6 @@ def test_explore_turns_low_on_without_the_camera_option(make):
     assert "--camera" not in line
 
 
-def test_slam_says_whether_the_map_is_new_or_continued(make, tmp_path):
-    new = make("-n", "slam", "MAP=k").stdout
-    assert "New map k." in new
-    maps = tmp_path / "slam_maps"
-    maps.mkdir()
-    (maps / "k.posegraph").write_text("")
-    old = make("-n", "slam", "MAP=k").stdout
-    assert "Continuing map k" in old
-    assert "dock" in old
-    assert "New map" not in old
-
-
-def test_slam_tells_how_to_save(make):
-    assert "dm save-map" in make("-n", "slam", "MAP=k").stdout
-
-
 def test_save_map_runs_the_saver(make):
     stdout = make("-n", "save-map").stdout
     assert "python3 -m dome2.save_map" in stdout
@@ -281,42 +265,11 @@ def test_nav2_has_no_explorer_and_no_slam_options(make, saved_map):
     assert "--goals" not in line  # navigate.launch.py always sets it
 
 
-def test_nav2_always_reminds_to_set_the_pose(make, saved_map):
-    for run in (("MAP=k",), ("MAP=k", "LOW=0"), ("MAP=k", "VOICE=1")):
-        stdout = make("-n", "nav2", *run).stdout
-        assert "BEFORE THE FIRST GOAL" in stdout
-        assert "2D Pose Estimate" in stdout
-        assert "wrong pose stays wrong" in stdout
-
-
-def test_nav2_says_the_map_is_not_changed(make, saved_map):
-    assert "never changed" in make("-n", "nav2", "MAP=k").stdout
-
-
 def test_nav2_needs_a_map_name(make):
     refused = make("-n", "nav2")
     assert refused.returncode != 0
     assert refused.stdout == ""
     assert "MAP" in refused.stderr
-
-
-@pytest.mark.parametrize("missing", ["k.posegraph", "k.data", "both"])
-def test_nav2_refuses_a_map_that_is_not_fully_saved(make, saved_map, missing):
-    for name in ("k.posegraph", "k.data") if missing == "both" else (missing,):
-        (saved_map / name).unlink()
-    refused = make("-n", "nav2", "MAP=k")
-    assert refused.returncode != 0
-    assert refused.stdout == ""
-    assert 'No saved map "k"' in refused.stderr
-    assert "k.posegraph" in refused.stderr
-    assert "k.data" in refused.stderr
-    assert "dm maps" in refused.stderr
-
-
-def test_nav2_refuses_an_unknown_map_name(make, saved_map):
-    refused = make("-n", "nav2", "MAP=kittchen")
-    assert refused.returncode != 0
-    assert 'No saved map "kittchen"' in refused.stderr
 
 
 def test_nav2_runs_only_on_the_robot(make, saved_map):
@@ -331,11 +284,6 @@ def test_nav2_refuses_an_option_it_does_not_take(make, saved_map):
     refused = make("-n", "nav2", "MAP=k", "WORLD=house")
     assert refused.returncode != 0
     assert "WORLD" in refused.stderr
-
-
-def test_the_saved_map_is_found_where_dome_nav_saves_it(make, saved_map, tmp_path):
-    assert saved_map == tmp_path / "slam_maps"
-    assert make("-n", "nav2", "MAP=k").returncode == 0
 
 
 def test_nav2_and_slam_leave_explore_alone(make, saved_map):
@@ -382,14 +330,36 @@ def test_station_passes_args(make):
 
 
 @pytest.mark.parametrize(
-    ("target", "mode", "is_sim"),
-    [("explore-start", "robot", False), ("sim-go", "remote", True)],
+    ("run", "mode", "program"),
+    [
+        (("explore-start",), "robot", "explore_start"),
+        (("sim-go",), "remote", "explore_start"),
+        (("maps",), "robot", "saved_maps list"),
+        (("slam", "MAP=k"), "robot", "saved_maps slam k"),
+        (("nav2", "MAP=k"), "robot", "saved_maps nav2 k"),
+        (("clear-costmap",), "robot", "clear_costmap"),
+        (("pattern", "NAME=spin"), "robot", "drive_pattern spin"),
+        (
+            ("pattern", "NAME=square", "SIZE=1", "DIR=cw", "LAPS=3", "ARGS=--linear 1"),
+            "robot",
+            "drive_pattern square --size 1 --dir cw --laps 3 --linear 1",
+        ),
+    ],
 )
-def test_go_checks_the_server_then_sends_the_goal(make, target, mode, is_sim):
-    stdout = make("-n", target, mode=mode).stdout
-    assert ("ROS_DOMAIN_ID=42" in stdout) is is_sim
-    check = stdout.index("python3 -m dome2.explore_server_up || exit 1")
-    assert check < stdout.index("ros2 action send_goal --feedback /explore_area")
+def test_target_runs_its_program(make, run, mode, program):
+    lines = make("-n", *run, mode=mode).stdout.splitlines()
+    assert any(line.endswith(f"python3 -m dome2.{program}") for line in lines)
+
+
+def test_only_the_sim_goal_is_sent_on_the_sim_domain(make):
+    assert "ROS_DOMAIN_ID=42" in make("-n", "sim-go", mode="remote").stdout
+    assert "ROS_DOMAIN_ID" not in make("-n", "explore-start").stdout
+
+
+def test_pattern_needs_a_name(make):
+    refused = make("-n", "pattern")
+    assert refused.returncode != 0
+    assert "NAME" in refused.stderr
 
 
 def test_sim_runs_vm_sim_on_the_sim_domain(make):
@@ -409,14 +379,6 @@ def test_sim_passes_world_map_and_gui(make):
 def test_sim_map_defaults_to_the_world(make):
     stdout = make("-n", "sim", "WORLD=narrow_door", mode="remote").stdout
     assert "--map_name narrow_door" in stdout
-
-
-def test_maps_lists_each_map_once(make, tmp_path):
-    maps = tmp_path / "slam_maps"
-    maps.mkdir()
-    for name in ("k.yaml", "k.pgm", "k.posegraph", "k.rooms.yaml", "den.yaml"):
-        (maps / name).write_text("")
-    assert make("maps").stdout.split() == ["den", "k"]
 
 
 def test_replay_reaches_dome_viz_with_its_bag(make):

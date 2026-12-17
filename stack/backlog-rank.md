@@ -21,11 +21,18 @@ An item not listed here is unranked. Delete a block when its item closes.
 
 ## Ranked
 
+### dome2/I02
+
+- Kind: fix
+- What: The robot loses its own position for up to 32 s at a time (the EKF stalls), while the Pi's Wi-Fi is stalled.
+- Why: First (user, 2026-12-16). A stall spoils any robot test, including I42's: on 2026-12-16 it ruined the `i42` run and left the Pi unreachable for over 5 minutes.
+- Now: Wi-Fi is the likely cause, not proven. Wi-Fi is logged around the clock in `~/wifi-log`; next, compare with the Mac's pings in the next outage.
+
 ### dome_nav/I42
 
 - Kind: fix
 - What: Nav2 gets the robot's position late, then shuts itself down in the middle of a run.
-- Why: First (user, 2026-12-16). While Nav2 can stop mid-run, every other robot test is unreliable, including I38's and the second-floor run (F53).
+- Why: Second, after dome2/I02 (user, 2026-12-16). While Nav2 can stop mid-run, every other robot test is unreliable, including I38's and the second-floor run (F53).
 - Now: Smaller, fewer depth clouds built 2026-12-15; cause not proven. Needs the test run in dome_nav's `current.md`.
 
 ### dome_nav/I38
@@ -34,13 +41,6 @@ An item not listed here is unranked. Delete a block when its item closes.
 - What: The explorer keeps a goal it can no longer reach (a door shut behind it), then ends "done" with frontiers left and says nothing about them.
 - Why: High (user, 2026-12-13). A run that stops early with a wrong "done" spoils every exploration result, including the second-floor run (F53).
 - Now: Built 2026-12-15; needs the door test in dome_nav's `current.md`.
-
-### dome_nav/I41
-
-- Kind: fix
-- What: `write_config` empties its cached config file before writing it, so a launch reading it then gets empty YAML; `dome_home()` is defined in both dome_nav and dome_telemetry.
-- Why: High (user, 2026-12-15). An empty config at launch fails a run in a way that is hard to trace; the fix is small.
-- Now: Fix proposed (write a temp file, then `os.replace`); where the shared `dome_home()` lives needs the user.
 
 ### dome2/I03
 
@@ -103,7 +103,7 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Kind: fix
 - What: Wheel/EKF odometry drifts a lot: `map → odom` reached about 1 m in a few minutes of driving.
 - Why: Proposed by Claude (2026-12-15). SLAM corrects it now, but it makes saved-map driving (F36) and long runs less reliable.
-- Now: Next: a calibration drive. It waited on I02, now deferred, so it can go ahead
+- Now: Next: a calibration drive. It does not wait on I02, but a stall during the drive would spoil it
 
 ### dome_mission/I02
 
@@ -270,7 +270,7 @@ An item not listed here is unranked. Delete a block when its item closes.
 
 - Kind: tooling
 - What: `domelog`: one tool that reads a run's telemetry, ROS logs and `sar` files and says what happened when.
-- Why: Proposed by Claude (2026-12-15). Would have made I02's log survey quick; less urgent with I02 deferred.
+- Why: Proposed by Claude (2026-12-15). Would have made I02's log survey quick; I02 is open again (2026-12-16).
 - Now: TF04.0, settle the output prototypes
 
 ### dome_nav/F52

@@ -30,6 +30,7 @@ Each package keeps its spec and session handoff in its own repo, in `process/02-
 | Package | Runs on | Spec and `current.md` |
 |---|---|---|
 | `dome2` | both | `process/02-doc/` |
+| `dome_common` | both | none (its `README.md`; its work is tracked in `dome2`) |
 | `dome_control` | robot | `process/02-doc/` |
 | `dome_mission` | robot | `process/02-doc/` |
 | `dome_nav` | both | `process/02-doc/` |

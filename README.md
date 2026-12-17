@@ -77,6 +77,22 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 
 **Marks left on the local costmap?** `dm clear-costmap` wipes them, from either computer. Nav2 marks again whatever the sensors still see. The saved map is not touched.
 
+### Test patterns
+
+**`dm pattern` drives a line, spin, square or circle, to check the robot's calibration.** Base must be up and Nav2 must not be. Clear the floor first: it does not avoid obstacles.
+
+```bash
+dm pattern NAME=line SIZE=2              # 2 m straight ahead
+dm pattern NAME=spin TURNS=10            # 10 full turns to the left
+dm pattern NAME=square SIZE=1 DIR=cw     # 1 m sides, turning right
+dm pattern NAME=circle SIZE=1 LAPS=3     # 1 m across
+```
+
+- At the end it prints the motion it commanded beside what `/odom` measured. Measure the real motion with a tape: if `/odom` disagrees with the tape, the wheel calibration is off.
+- Nothing corrects the robot on the way, so some drift is normal.
+- The map page's Stop ends the run, and Release does not resume it. Ctrl-C stops it too.
+- `ARGS="--linear 0.2 --angular 0.7"` sets the speeds (m/s, rad/s); those are the defaults.
+
 ### Starting base
 
 **As a boot service (the usual way).** Install it once on the robot; it then starts at every boot:
@@ -91,6 +107,10 @@ dm base-log         # is it running? then follow its output
 - Stop base with `dm base-stop`, not by killing its processes: a killed
   service is left `failed`.
 - `sudo systemctl disable --now dome-base` stops it and takes it out of the boot.
+- At boot it waits up to 60 s for a network address: started without one, base
+  is never heard by the remote computer (grey lights on the map page). If Wi-Fi
+  comes up later than that, run `dm base-restart`.
+- After a change to `systemd/dome-base.service`, run `dm base-install` again.
 - The service reads `~/.bashrc`, so it has the environment a terminal has.
 
 **By hand**, when the service is not installed. Run it in its own terminal and leave it up:
@@ -120,7 +140,7 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 | `/stop` (lock, `std_msgs/Bool`) | the map page's Stop and Release | 200 |
 | `/cmd_vel_pad` | the Yellow Pad | 100 |
 | `/cmd_vel_page` | the map page's arrows | 90 |
-| `/cmd_vel_control` | dome_control's behaviors | 50 |
+| `/cmd_vel_control` | `dm pattern`, and dome_control's behaviors | 50 |
 | `/cmd_vel_nav2` | Nav2, after its collision monitor | 10 |
 
 - **Stop on the map page halts everything.** While `/stop` is true, nothing below it gets through: not the pad, not the arrows, not Nav2. Release lets them drive again.

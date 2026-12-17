@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # record_bag — records the running map's topics to a bag named after the map
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-16
-# Updated: 2026-12-16
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """What `dm bag` runs: record the run in progress, until Ctrl-C.
 
@@ -25,6 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 import rclpy
+from dome_common.files import dome_home
 from rcl_interfaces.srv import GetParameters
 
 SERVICE = "/slam_manager/get_parameters"
@@ -80,8 +81,8 @@ def running_map_name(timeout_s: float = TIMEOUT_S) -> str | None:
 
 
 def bags_dir() -> Path:
-    """Where bags go: beside dome_nav's maps, under DOME_HOME or ~/.dome."""
-    return Path(os.environ.get("DOME_HOME") or Path.home() / ".dome") / "bags"
+    """Where bags go: beside dome_nav's maps."""
+    return dome_home() / "bags"
 
 
 def bag_path(map_name: str, started: datetime) -> Path:
@@ -112,7 +113,7 @@ def main() -> int:
         )
         return 1
 
-    bag = bag_path(map_name, datetime.now())
+    bag = bag_path(map_name, datetime.now().astimezone())
     bag.parent.mkdir(parents=True, exist_ok=True)
     free_gb = shutil.disk_usage(bag.parent).free / 1e9
     size_note = "With the camera, about 60 MB a minute; " if has_camera else ""

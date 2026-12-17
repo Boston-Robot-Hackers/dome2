@@ -5,6 +5,9 @@
 # targets by computer. A run target is one `bl` line, echoed before it runs;
 # `bl dome2 <file>` still works by hand.
 #
+# No logic here: a target names a launch file or a program in dome2/ and passes
+# its options on. Only the checks that must come before any target are make's.
+#
 # `help` prints this file's special comments in order: `##@` starts a section,
 # `##` after a target's colon describes it, and `##|` is printed as it is.
 # To add a target: put it in its section with a `##` description, add it to
@@ -15,16 +18,9 @@
 
 WS_DIR := $(abspath $(CURDIR)/../..)
 REGISTRY := stack/packages.yaml
-# Where dome_nav saves maps (`DOME_HOME`, default ~/.dome)
-MAPS_DIR := $(or $(DOME_HOME),$(HOME)/.dome)/slam_maps
 # The sim's ROS domain: the robot is on 0, and anything on 0 can drive it.
 SIM_DOMAIN := 42
 BASE_UNIT := dome-base.service
-EXPLORE_GOAL := ros2 action send_goal --feedback /explore_area \
-	dome_nav_msgs/action/ExploreArea "{map_name: ''}"
-
-CLEAR_COSTMAP := ros2 service call /local_costmap/clear_entirely_local_costmap \
-	nav2_msgs/srv/ClearEntireCostmap
 
 # bash, not make's default sh: the recipes `source` ROS's setup.bash.
 SHELL := /bin/bash
@@ -32,8 +28,8 @@ SHELL := /bin/bash
 
 # ---- Checks, made before any target runs -----------------------------------
 
-ROBOT_TARGETS := explore explore-start semantic slam nav2 bag base-install base-restart \
-	base-stop base-log check-cmd-vel
+ROBOT_TARGETS := explore explore-start semantic slam nav2 bag pattern base-install \
+	base-restart base-stop base-log check-cmd-vel
 VM_TARGETS := station sim sim-go replay rviz
 
 OPTIONS_explore := MAP LOW CLUTTER VOICE ARGS
@@ -41,6 +37,7 @@ OPTIONS_semantic := MAP VOICE ARGS
 OPTIONS_slam := MAP LOW CLUTTER VOICE ARGS
 OPTIONS_nav2 := MAP LOW CLUTTER VOICE ARGS
 OPTIONS_bag := CAMERA
+OPTIONS_pattern := NAME SIZE DIR TURNS LAPS ARGS
 OPTIONS_rviz := ARGS
 OPTIONS_station := ARGS
 OPTIONS_sim := WORLD MAP GUI
@@ -74,14 +71,8 @@ $(call need_computer,$(VM_TARGETS),remote,VM)
 need_option = $(if $(filter $(1),$(GOALS)),$(if $($(2)),,$(error \
 	`$(filter $(1),$(GOALS))` needs $(2), e.g. dm $(firstword $(filter $(1),$(GOALS))) $(2)=$(3))))
 $(call need_option,explore semantic slam nav2,MAP,kitchen)
+$(call need_option,pattern,NAME,square)
 $(call need_option,test,PKG,dome_nav)
-
-# $(call need_saved_map,targets): the map's pose graph and data must be saved
-need_saved_map = $(if $(filter $(1),$(GOALS)),$(if $(MAP),$(if $(and \
-	$(wildcard $(MAPS_DIR)/$(MAP).posegraph),$(wildcard $(MAPS_DIR)/$(MAP).data)),,$(error \
-	No saved map "$(MAP)" in $(MAPS_DIR) (needs $(MAP).posegraph and $(MAP).data). \
-	`dm maps` lists the saved maps))))
-$(call need_saved_map,nav2)
 
 # ---- Running a launch file -------------------------------------------------
 
@@ -107,15 +98,14 @@ help:
 		/^[a-zA-Z0-9_-]+:.*## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ On the robot (base must be up: dm base-log)
-.PHONY: explore explore-start semantic slam nav2 bag maps
+.PHONY: explore explore-start semantic slam nav2 bag maps pattern
 
 explore: ## Get ready to map a new space: slam, Nav2, the explorer
 ##|                     dm explore MAP=kitchen [LOW=0] [CLUTTER=1]
 	$(call launch,explore.launch.py --map_name $(MAP)$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 explore-start: ## Start exploring. THE ROBOT MOVES.
-	@$(SOURCE_WS) && python3 -m dome2.explore_server_up || exit 1; \
-	$(EXPLORE_GOAL)
+	@$(SOURCE_WS) && python3 -m dome2.explore_start
 
 semantic: ## Map and label what the camera sees: slam, vision, semantic map
 ##|                     dm semantic MAP=kitchen
@@ -123,16 +113,13 @@ semantic: ## Map and label what the camera sees: slam, vision, semantic map
 
 slam: ## Map by hand: slam, Nav2, the camera, no explorer; goals from rviz
 ##|                     dm slam MAP=kitchen [LOW=0] [CLUTTER=1]
-	@echo "$(if $(wildcard $(MAPS_DIR)/$(MAP).posegraph),Continuing map $(MAP): the robot must start at the dock where it began.,New map $(MAP).)"
-	@echo "Save with dm save-map, in a second terminal, before Ctrl-C."
+	@$(SOURCE_WS) && python3 -m dome2.saved_maps slam $(MAP)
 	$(call launch,explore.launch.py --map_name $(MAP) --explorer False --camera True --goals person$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 nav2: ## Drive to goals set in rviz2, on a saved map; the camera is on
 ##|                     dm nav2 MAP=kitchen [LOW=0] [CLUTTER=1]
 ##|                 Set the robot's pose in rviz2 before the first goal.
-	@echo "Map $(MAP) is read, never changed. Goals come from rviz2: dm rviz on the VM."
-	@echo "BEFORE THE FIRST GOAL set or check the robot's pose in rviz2 (2D Pose Estimate)."
-	@echo "It starts at the map's (0, 0), rarely right; a wrong pose stays wrong, with no warning."
+	@$(SOURCE_WS) && python3 -m dome2.saved_maps nav2 $(MAP)
 	$(call launch,navigate.launch.py --map_name $(MAP)$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 bag: ## Record the running map to a bag, until Ctrl-C
@@ -140,8 +127,17 @@ bag: ## Record the running map to a bag, until Ctrl-C
 	@$(SOURCE_WS) && python3 -m dome2.record_bag$(if $(filter 0,$(CAMERA)), --no-camera)
 
 maps: ## List the saved maps
-	@ls "$${DOME_HOME:-$$HOME/.dome}/slam_maps" | sed -n 's/\.yaml$$//p' \
-		| grep -v '\.rooms$$'
+	@$(SOURCE_WS) && python3 -m dome2.saved_maps list
+
+PATTERN_ARGS = $(if $(SIZE), --size $(SIZE))$(if $(DIR), --dir $(DIR))$(if \
+	$(TURNS), --turns $(TURNS))$(if $(LAPS), --laps $(LAPS))$(EXTRA_ARGS)
+
+pattern: ## Drive a test pattern: line, spin, square or circle. THE ROBOT MOVES.
+##|                     dm pattern NAME=square SIZE=1 [DIR=cw] [LAPS=3]
+##|                     dm pattern NAME=line SIZE=2 | NAME=spin [TURNS=10]
+##|                 SIZE is metres: a length, a side, a circle's diameter.
+##|                 ARGS="--linear 0.2 --angular 0.7" sets the speeds.
+	@$(SOURCE_WS) && python3 -m dome2.drive_pattern $(NAME)$(PATTERN_ARGS)
 
 ##@ On the VM
 # The sim targets set the domain themselves; vm_sim.launch.py refuses domain 0
@@ -159,9 +155,7 @@ sim: ## The whole stack in Gazebo, on ROS domain 42
 		--world_name $(WORLD) --map_name $(or $(MAP),$(WORLD))$(if $(filter 1,$(GUI)), --gui True)
 
 sim-go: ## Start exploring in the sim
-	@$(SOURCE_WS); export ROS_DOMAIN_ID=$(SIM_DOMAIN); \
-	python3 -m dome2.explore_server_up || exit 1; \
-	$(EXPLORE_GOAL)
+	@$(SOURCE_WS) && ROS_DOMAIN_ID=$(SIM_DOMAIN) python3 -m dome2.explore_start
 
 replay: ## Replay a bag on the map page
 ##|                     dm replay BAG=~/.dome/bags/viz01
@@ -174,10 +168,8 @@ rviz: ## rviz2 for nav2 and slam: set the pose, send goals. In the sim: ROS_DOMA
 ##@ While Nav2 is running (either computer)
 .PHONY: clear-costmap
 
-# `ros2 service call` waits for ever when nobody offers the service.
 clear-costmap: ## Wipe Nav2's local obstacle marks; it marks again what it sees
-	@$(SOURCE_WS) && timeout 10 $(CLEAR_COSTMAP) \
-		|| { echo "No answer from Nav2's local costmap. Is dm explore running?"; exit 1; }
+	@$(SOURCE_WS) && python3 -m dome2.clear_costmap
 
 ##@ While slam is running (either computer)
 .PHONY: save-map

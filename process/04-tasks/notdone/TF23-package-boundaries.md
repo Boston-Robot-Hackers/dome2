@@ -73,6 +73,16 @@ pose from TF, and the typed message (D4). dome_voice and dome_pad
 publish it in the same step, and the JSON parsers go. The work is tracked in
 dome_mission's TF08.
 
+**Bugs found in dome_mission on 2026-12-17.** The first two are fixed the same day, with
+tests; the third is F24's TF24.1:
+
+- A cancel that comes before the action server has accepted the goal is lost, and the goal
+  runs on. Same fault and same fix as dome_nav I46 (`dome_common`'s `SingleGoal`).
+- `/mission/state` is published on an intent but not when the work ends, so it goes on
+  saying `EXPLORING`.
+- `mission_explore.launch.py`'s `sim_mode` includes a launch file dome_nav no longer has
+  (read, not run).
+
 **Test**: in TF08.
 
 ## TF23.5 — dome2 starts dome_mission

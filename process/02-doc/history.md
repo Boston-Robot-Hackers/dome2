@@ -3,6 +3,11 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-17: **Whole-stack code review, and its bugs fixed.** Lost goal cancels (new
+  `dome_common.SingleGoal`, used by dome_nav and dome_mission), saved maps overwritten,
+  camera pictures stamped 120 ms late, and silent voice failures. `tools/image_lag.py`
+  measures the camera's lag from a bag. One robot run (`thu03`): a stop in mid-drive
+  cancelled the goal and the map was saved. F24 filed for the cleanup.
 - 2026-12-17: **Architecture review; F23 started.** The whole stack was reviewed for
   boundaries, duplication and consistency; F23 retires dome_control in steps.
   TF23.1: dome_voice no longer imports dome_control. TF23.2: `dm pattern` drives

@@ -233,3 +233,32 @@ which.
 
 **Next:** in the next stall, look for the same collapse in `~/wifi-log`, and
 ping the router from the Mac at the same time to tell the Pi from the channel.
+
+## Recurrence: 2026-12-17, on 2.4 GHz
+
+**The Pi moved from the router's 5 GHz band to 2.4 GHz at 17:04.** Router pings that day,
+from `~/wifi-log`, up to about 17:40:
+
+| Band | Pings | Lost or slower than 0.5 s |
+|---|---|---|
+| 5 GHz | 9,247 | 1.3% |
+| 2.4 GHz | 2,275 | 46% |
+
+- **The EKF stalled in both bags recorded on 2.4 GHz:** 3 delays over 1 s in
+  `thu03-20261217-1729` (83 s), and 28 in `thu04-20261217-1736` (168 s, robot still), up
+  to about 7 s.
+- **The signal was strong** (-42 dBm), so distance was not the cause.
+- **Not proven:** the robot software ran for much of the 2.4 GHz time, and its traffic may
+  add to the losses. The stalls of 2026-12-16 were not on 2.4 GHz: the router was on
+  channel 161.
+
+**Netplan's `band: 5GHz`, set since 2026-12-10, does not hold the Pi there.** After a forced
+reconnect at 17:42 the Pi was offline until 17:44:56, tried the 2.4 GHz access point several
+times, then joined 5 GHz (5805 MHz).
+
+**Plan (user, 2026-12-17): a USB Wi-Fi dongle.** Suggested: Alfa AWUS036ACM (MT7612U), whose
+driver and firmware are already on the Pi. Not bought. The built-in Wi-Fi's access point is
+not pinned meanwhile.
+
+**Next:** repeat the explore run with a bag on 5 GHz, and check in `~/wifi-log` that it stayed
+there. If the EKF still stalls, the dongle will not cure it.

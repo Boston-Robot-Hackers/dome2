@@ -2,26 +2,30 @@
 
 ## Open
 
-### Status when we left off (2026-12-17)
+### Status when we left off (2026-12-17, evening)
 
-- **F23, clean package boundaries, is under way.** dome_control will be retired.
-  D1 to D7 are settled. TF23.1 to TF23.3 are built and tested off the robot; **none
-  of it has run on the robot.**
-- **FIRST NEXT (user): try it on the robot.** Nav2 not running, 2 m of clear floor:
+- **The bugs from a review of the whole stack are fixed and pass their tests:**
+  dome_nav I46 and I47, dome_vision I10 and I11, dome_voice I04 and I05, and two in
+  dome_mission (TF23.4). The cleanup is **F24**, not approved; it waits on D1 and D2.
+- **FIRST NEXT (user): an explore run with a bag, on 5 GHz Wi-Fi.** It checks the camera
+  stamps (dome_vision I10) and whether the EKF still stalls (I02):
 
 ```bash
-# pi
-cd ~/ros2_ws && colcon build --packages-select dome_common dome_nav dome_semantic dome_telemetry dome_voice dome2
-dm base-restart
-dm pattern NAME=line SIZE=1      # THE ROBOT MOVES
-dm pattern NAME=square SIZE=1    # THE ROBOT MOVES
+# pi: must say 5xxx
+iw dev wlan0 link | grep freq
+# pi, terminal 1
+dm explore MAP=thu05
+# pi, terminal 2
+dm bag
+# pi, terminal 3: THE ROBOT MOVES. A minute or two, with several turns
+dm explore-start
+# pi, after stopping the bag; the lag should be near 0 ms
+cd ~/ros2_ws/src/dome2 && python3 tools/image_lag.py ~/.dome/bags/thu05-<date-time>
 ```
 
-- Also check that a spoken announcement is heard (dome_voice changed).
-- **The VM needs `dm pull`, then the same `colcon build`.** Without `dome_common`
-  built, the packages that use it do not start, nor do `dm maps`, `slam`, `nav2`
-  and `bag`.
-- **New package `dome_common`** (public repo): `dome_home()` and safe file writing.
+- **A USB Wi-Fi dongle is planned** (I02 has the model and the reason).
+- **The VM needs `dm pull`, then `colcon build`** of `dome_common`, `dome_nav`,
+  `dome_semantic`, `dome_mission`, `dome_vision`, `dome_vision_ros` and `dome2`.
 
 ### Next
 
@@ -36,6 +40,11 @@ prints with every package's open work (F15).
 
 **Ready, not approved**
 
+- **F23's robot check (user):** Nav2 not running, 2 m of clear floor. `dm base-restart`,
+  then `dm pattern NAME=line SIZE=1` and `NAME=square`. **The robot moves.** Also check
+  that a spoken announcement is heard.
+- **dome_nav I48 (decide, with a robot run):** the explorer gives up on a goal (20 s)
+  before Nav2 tries to recover (30 s).
 - **F23's TF23.4**: dome_mission handles every `/intent`, with a typed message.
   TF23.0 still has to amend dome_mission's F08 and check Nav2's behavior server.
 - **The I42 and I38 robot test**, in dome_nav's `current.md`. Missions now use the
@@ -115,8 +124,8 @@ prints with every package's open work (F15).
 - I03: `dm explore` starts a second stack while one runs; spoiled `low4`.
 - I04: wheels spinning on a slippery spot turn the odometry. **Next (user): a short
   `dm bag` run over that spot;** then decide whether turning comes from the IMU alone.
-- I02, **reopened** (user, 2026-12-16): the EKF stalls for up to 32 s, this time
-  while the Pi's WiFi was stalled. Next is in the issue.
+- I02: the EKF stalls for up to 32 s while the Pi's Wi-Fi stalls. On 2026-12-17 it was
+  much worse on 2.4 GHz. Next: the run above.
 - Unexplained, no issue file: on 2026-12-03 `/explore_manager_node` was
   listed 9 times with no explorer on the VM. Not seen on 2026-12-04. If it
   returns, run `pgrep -af explore` on the Pi.

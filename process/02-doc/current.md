@@ -2,8 +2,18 @@
 
 ## Open
 
-### Status when we left off (2026-12-17, night)
+### Status when we left off (2026-12-18)
 
+- **This session's work is committed and pushed** in dome2, `~/j3`, dome_nav and
+  the eight other siblings (the new *larger projects* text). **Left uncommitted:
+  another session's edits** (object discovery: here, dome_semantic, dome_vision,
+  and dome_nav's TF51).
+- **F25 is built, not closed:** the backlog is ten ranked features and no issues
+  (`make backlog`). Left: your demo (three steps in the feature file), then
+  `/close-feature 25`. Issues now have no order across packages.
+- **dome_nav: its `02-doc` was cleaned up, and F57 (the metre cost) is built
+  behind a switch.** Next there is four robot runs; steps in dome_nav's `current.md`.
+- **The items below are from 2026-12-17 and still stand.**
 - **F23 is built up to TF23.5.** `mission_node` (dome_mission) handles every `/intent`,
   now a typed message in the new `dome_mission_msgs`; dome2 starts it wherever it
   starts voice; `pad` and `dev` no longer start dome_control. TF23.1 (announcement
@@ -45,7 +55,7 @@ ros2 topic info /intent -v | grep -E 'Node name|Topic type'
 ### Next
 
 **Approved to start: F17** (2026-12-10). F23 is approved up to TF23.5, all built;
-TF23.6 needs a go. The order is `stack/backlog-rank.md` (`make backlog`).
+TF23.6 needs a go. The order of features is `stack/backlog-rank.md` (`make backlog`); issues are not ranked (F25).
 
 **Approved**
 

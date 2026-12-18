@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # backlog — print the DOME stack's open work, ranked items first
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-06
-# Updated: 2026-12-08
+# Updated: 2026-12-18
 # Open Source Under MIT license
-"""Print every open feature and issue in the DOME stack, ranked items first.
+"""Print every open feature in the DOME stack, the ranked ten first.
 
 Run from the dome2 checkout, normally as `make backlog`:
 
@@ -14,19 +14,21 @@ Run from the dome2 checkout, normally as `make backlog`:
 
 It only reads. Nothing it prints is stored, so the list cannot go stale.
 
-- **Open items** are the files in each registered package's
-  `process/03-features/notdone/` (`FNN-*.md`) and `process/05-issues/open/`
-  (`INN-*.md`). An item's ID is `<package>/<FNN or INN>`. Its title is its
-  first heading that starts with that number.
+- **Open features** are the files in each registered package's
+  `process/03-features/notdone/` (`FNN-*.md`). A feature's ID is
+  `<package>/<FNN>`. Its title is its first heading that starts with that
+  number.
 - **The ranking** is the rank file, kept by hand: one `### <ID>` block per
-  item with `- Kind:`, `- What:`, `- Why:` and `- Now:` lines. The order of
-  the blocks is the priority. A heading that starts `DECIDE` or `RUN` is
-  work with no feature or issue file.
+  feature with `- Kind:`, `- What:`, `- Why:` and `- Now:` lines. The order
+  of the blocks is the priority. It holds at most `RANK_LIMIT` features.
+- **Issues are not read.** They are technical debt, and each package tracks
+  its own in its `current.md`.
 
-The output is the ranked items as a numbered markdown table, then every other
-open item by package, then a CHECK section: ranked IDs that are not open,
-items with no title, and registered packages that are not checked out. A
-package with no `process/` folder has no items and is not mentioned.
+The output is the ranked features as a numbered markdown table, then every
+other open feature by package, then a CHECK section: an issue in the rank
+file, more blocks than the limit, ranked IDs that are not open, features with
+no title, and registered packages that are not checked out. A package with no
+`process/` folder has no features and is not mentioned.
 
 An unranked item is marked `[new]` when it became open after the rank file
 last changed, so that it gets looked at. *Became open* is the commit that put
@@ -34,8 +36,9 @@ the file in its open folder, or the file's own time if it is not committed.
 *Last changed* is the rank file's last commit, or its own time if it has
 uncommitted edits.
 
-A rank file block with a missing line, or a heading that is neither an ID nor
-`DECIDE`/`RUN`, raises `RankFileError`.
+A rank file block with a missing line, or a heading that is not an ID, raises
+`RankFileError`. An issue's ID parses, so that it is reported under CHECK with
+the rest of the output still printed.
 """
 
 import argparse
@@ -48,11 +51,14 @@ from pathlib import Path
 
 from dome2.stack_registry import load_registry
 
-ITEM_FOLDERS = (("03-features/notdone", "F"), ("05-issues/open", "I"))
+OPEN_FOLDER = "process/03-features/notdone"
+RANK_LIMIT = 10
 RANK_FIELDS = ("Kind", "What", "Why", "Now")
-PLAIN_HEADINGS = ("DECIDE", "RUN")
 ITEM_ID_PATTERN = re.compile(r"^[\w-]+/[FI]\d+$")
-PRIORITY_PATTERN = re.compile(r"^\*\*Priority\*{0,2}:?\*{0,2}:?\s*(\w+)", re.MULTILINE)
+ISSUE_ID_PATTERN = re.compile(r"^[\w-]+/I\d+$")
+PRIORITY_PATTERN = re.compile(
+    r"^\*\*Priority\*{0,2}:?\*{0,2}:?\s*(High|Medium|Low)\b", re.MULTILINE
+)
 
 
 class RankFileError(ValueError):
@@ -96,12 +102,11 @@ def file_time(path: Path) -> datetime:
 
 
 def opened_times(package_dir: Path) -> dict[str, datetime]:
-    """File name to the time of the newest commit that added it to an open folder.
+    """File name to the time of the newest commit that added it to the open folder.
 
-    The log is limited to the open folders, so a file moved in from `deferred/`
+    The log is limited to the open folder, so a file moved in from `deferred/`
     counts as added. Uncommitted files are absent.
     """
-    folders = [f"process/{folder}" for folder, letter in ITEM_FOLDERS]
     log = git_lines(
         package_dir,
         "log",
@@ -109,7 +114,7 @@ def opened_times(package_dir: Path) -> dict[str, datetime]:
         "--name-only",
         "--format=@%cI",
         "--",
-        *folders,
+        OPEN_FOLDER,
     )
     times: dict[str, datetime] = {}
     commit_time = None
@@ -145,22 +150,15 @@ def read_item(package: str, item_path: Path, opened: datetime | None) -> OpenIte
 
 
 def scan_package(package: str, src_dir: Path) -> list[OpenItem]:
-    items = []
     times = opened_times(src_dir / package)
-    for folder, letter in ITEM_FOLDERS:
-        folder_path = src_dir / package / "process" / folder
-        item_paths = sorted(folder_path.glob(f"{letter}[0-9]*-*.md"))
-        items += [read_item(package, path, times.get(path.name)) for path in item_paths]
-    return items
+    item_paths = sorted((src_dir / package / OPEN_FOLDER).glob("F[0-9]*-*.md"))
+    return [read_item(package, path, times.get(path.name)) for path in item_paths]
 
 
 def parse_rank_block(block: str) -> RankedItem:
     heading, *lines = block.strip().splitlines()
-    is_plain = heading.startswith(PLAIN_HEADINGS)
-    if not is_plain and not ITEM_ID_PATTERN.match(heading):
-        raise RankFileError(
-            f"'### {heading}': expected <package>/<FNN or INN>, DECIDE or RUN"
-        )
+    if not ITEM_ID_PATTERN.match(heading):
+        raise RankFileError(f"'### {heading}': expected <package>/<FNN>")
     fields = {}
     for line in lines:
         field_match = re.match(r"^- (\w+):\s*(.*)$", line)
@@ -213,10 +211,15 @@ def check_lines(
     ranked: list[RankedItem], open_items: list[OpenItem], absent: list[str], src: Path
 ) -> list[str]:
     open_ids = {item.item_id for item in open_items}
-    lines = [
-        f"  ranked but not open: {item.heading} ({closed_location(item.heading, src)})"
-        for item in ranked
-        if ITEM_ID_PATTERN.match(item.heading) and item.heading not in open_ids
+    headings = [item.heading for item in ranked]
+    issue_ids = [heading for heading in headings if ISSUE_ID_PATTERN.match(heading)]
+    lines = [f"  an issue is ranked: {issue_id}" for issue_id in issue_ids]
+    if len(ranked) > RANK_LIMIT:
+        lines.append(f"  {len(ranked)} ranked, over the limit of {RANK_LIMIT}")
+    lines += [
+        f"  ranked but not open: {heading} ({closed_location(heading, src)})"
+        for heading in headings
+        if heading not in open_ids and heading not in issue_ids
     ]
     lines += [
         f"  no title found: {item.item_id}" for item in open_items if not item.title
@@ -232,11 +235,10 @@ def backlog_lines(registry_path: Path, src_dir: Path, rank_path: Path) -> list[s
     ranked = parse_rank_file(rank_path.read_text())
     ranked_ids = {item.heading for item in ranked}
     unranked = [item for item in open_items if item.item_id not in ranked_ids]
-    features = sum(item.number.startswith("F") for item in open_items)
     package_count = len({item.package for item in open_items})
-    issues = len(open_items) - features
+    counts = f"{len(open_items)} open features in {package_count} packages"
     return [
-        f"DOME backlog: {features} features, {issues} issues in {package_count} packages",
+        f"DOME backlog: {counts}, {len(ranked)} ranked",
         "",
         *ranked_table(ranked),
         "",

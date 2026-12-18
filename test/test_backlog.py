@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_backlog.py — tests for the stack backlog printer, on a fixture tree, git mocked
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-06
-# Updated: 2026-12-08
+# Updated: 2026-12-18
 # Open Source Under MIT license
 
 import os
@@ -35,6 +35,7 @@ ITEM_FILES = {
     "dome_a/process/03-features/notdone/F02-smoke.md": (
         "# F02 — Smoke test\n\n**Priority**: High\n"
     ),
+    "dome_a/process/03-features/notdone/F04-patrol.md": "# F04 — Patrol\n",
     "dome_a/process/03-features/done/F01-old.md": "# F01 — Old\n",
     "dome_a/process/03-features/deferred/F03-later.md": "# F03 — Later\n",
     "dome_a/process/05-issues/open/I07-drift.md": "# I07 Odometry drifts\n",
@@ -57,20 +58,15 @@ RANK_TEXT = """# The ranking
 - Why: Because
 - Now:
 
-### RUN a long drive
+### dome_a/F04
 
-- Kind: fix
-- What: Drive far
-- Why: Range
+- Kind: finish
+- What: Patrol
+- Why: Targets
 - Now: Waiting
-
-### dome_a/I07
-
-- Kind: fix
-- What: Drift
-- Why: Maps
-- Now: Open
 """
+
+BLOCK_TEMPLATE = "\n### {heading}\n\n- Kind: new\n- What: x\n- Why: y\n- Now:\n"
 
 RANK_TIME = datetime(2026, 12, 6, 12, 0).astimezone()
 BEFORE_RANK = datetime(2026, 12, 1, 12, 0).astimezone()
@@ -107,9 +103,20 @@ def stack(tmp_path, monkeypatch):
 def test_scan_finds_only_open_items(stack):
     src_dir = stack[1]
     items = scan_package("dome_a", src_dir)
-    assert [item.item_id for item in items] == ["dome_a/F02", "dome_a/I07"]
-    assert [item.title for item in items] == ["Smoke test", "Odometry drifts"]
+    assert [item.item_id for item in items] == ["dome_a/F02", "dome_a/F04"]
+    assert [item.title for item in items] == ["Smoke test", "Patrol"]
     assert [item.priority for item in items] == ["High", ""]
+
+
+def test_open_issue_appears_nowhere(stack):
+    assert not any("I07" in line for line in backlog_lines(*stack))
+
+
+def test_priority_that_is_not_a_level_is_blank(stack):
+    src_dir = stack[1]
+    feature_path = src_dir / "dome_a/process/03-features/notdone/F02-smoke.md"
+    feature_path.write_text("# F02 — Smoke test\n\n**Priority**: not set (user)\n")
+    assert scan_package("dome_a", src_dir)[0].priority == ""
 
 
 def test_title_comes_from_a_heading_of_any_level(stack):
@@ -120,12 +127,11 @@ def test_title_comes_from_a_heading_of_any_level(stack):
 
 def test_ranked_table_follows_the_rank_file(stack):
     lines = backlog_lines(*stack)
-    assert lines[0] == "DOME backlog: 3 features, 1 issues in 2 packages"
+    assert lines[0] == "DOME backlog: 4 open features in 2 packages, 2 ranked"
     table_rows = [line for line in lines if line.startswith("| ")][1:]
     assert table_rows == [
         "| 1 | dome_b/F63 | new | Pan a\\|b | Because |  |",
-        "| 2 | RUN a long drive | fix | Drive far | Range | Waiting |",
-        "| 3 | dome_a/I07 | fix | Drift | Maps | Open |",
+        "| 2 | dome_a/F04 | finish | Patrol | Targets | Waiting |",
     ]
 
 
@@ -149,6 +155,26 @@ def test_check_reports_untitled_and_absent_but_not_processless(stack):
         "  not checked out: dome_gone",
     ]
     assert not any("dome_msgs" in line for line in lines)
+
+
+def test_ranked_issue_is_reported_once(stack):
+    registry_path, src_dir, rank_path = stack
+    rank_path.write_text(RANK_TEXT + BLOCK_TEMPLATE.format(heading="dome_a/I07"))
+    lines = backlog_lines(registry_path, src_dir, rank_path)
+    check = lines[lines.index("CHECK") + 1 :]
+    assert [line for line in check if "dome_a/I07" in line] == [
+        "  an issue is ranked: dome_a/I07"
+    ]
+
+
+@pytest.mark.parametrize(("block_count", "is_over"), [(10, False), (11, True)])
+def test_more_blocks_than_the_limit_is_reported(stack, block_count, is_over):
+    registry_path, src_dir, rank_path = stack
+    extra = [f"dome_a/F{number}" for number in range(10, 8 + block_count)]
+    blocks = "".join(BLOCK_TEMPLATE.format(heading=heading) for heading in extra)
+    rank_path.write_text(RANK_TEXT + blocks)
+    lines = backlog_lines(registry_path, src_dir, rank_path)
+    assert any(f"{block_count} ranked, over" in line for line in lines) == is_over
 
 
 def test_ranked_item_that_closed_is_reported(stack):
@@ -192,15 +218,15 @@ def test_opened_times_keeps_the_newest_add(monkeypatch):
     log = [
         f"@{AFTER_RANK.isoformat()}",
         "",
-        "process/05-issues/open/I07-drift.md",
+        "process/03-features/notdone/F04-patrol.md",
         f"@{BEFORE_RANK.isoformat()}",
         "",
-        "process/05-issues/open/I07-drift.md",
+        "process/03-features/notdone/F04-patrol.md",
         "process/03-features/notdone/F02-smoke.md",
     ]
     monkeypatch.setattr(backlog, "git_lines", lambda repo_dir, *git_args: log)
     assert opened_times(Path("dome_a")) == {
-        "I07-drift.md": AFTER_RANK,
+        "F04-patrol.md": AFTER_RANK,
         "F02-smoke.md": BEFORE_RANK,
     }
 
@@ -253,5 +279,5 @@ def test_main_prints_and_writes_nothing(stack, capsys):
     before = {path: path.stat().st_mtime for path in root.rglob("*")}
     arguments = ["--registry", registry_path, "--src", src_dir, "--rank", rank_path]
     assert main([str(argument) for argument in arguments]) == 0
-    assert capsys.readouterr().out.startswith("DOME backlog: 3 features, 1 issues")
+    assert capsys.readouterr().out.startswith("DOME backlog: 4 open features")
     assert {path: path.stat().st_mtime for path in root.rglob("*")} == before

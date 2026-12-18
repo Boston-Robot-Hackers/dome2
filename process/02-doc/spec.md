@@ -46,10 +46,12 @@ on both the robot and the remote computer.
     unknown to it, a required option is missing, or it is on the wrong
     computer. The computer is `DOME_MODE` (`robot` or `remote`), set by
     `~/rosutils`.
-- **Stack backlog** (F15). `stack/backlog-rank.md` is the one ranking of
-  open work across the DOME packages, kept by hand. `make backlog` prints
-  it, then every other open feature and issue in every registered package.
-  It only reads, and nothing it prints is stored.
+- **Stack backlog** (F15, F25). `stack/backlog-rank.md` is the user's
+  priority list of future features across the DOME packages, kept by hand:
+  at most ten, and no issues. `make backlog` prints it, then every other
+  open feature in every registered package. Issues are technical debt; each
+  package lists its own in its `current.md`, and the backlog does not print
+  them. It only reads, and nothing it prints is stored.
 - **Stack-wide knowledge.** `stack/` holds docs about the whole stack, robot
   and remote. `stack/README.md` is the entry point for agents asked for an
   architectural critique.

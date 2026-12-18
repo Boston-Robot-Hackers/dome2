@@ -222,7 +222,7 @@ status-repos: ## Fetch, then print CLEAN or DIRTY for each repo
 	@python3 -m dome2.stack_ops status --registry $(REGISTRY) --src .. \
 		--extra $(HOME)/rosutils
 
-backlog: ## Print the stack's open work, ranked items first
+backlog: ## Print the stack's open features, the ranked ten first
 	@python3 -m dome2.backlog --registry $(REGISTRY) --src .. \
 		--rank stack/backlog-rank.md
 

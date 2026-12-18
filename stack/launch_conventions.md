@@ -35,11 +35,7 @@ mirrors this section.
 
 These are blocked on `dome_nav` I13 and left untouched until it is fixed:
 
-- `dome_nav`: `robot_nav.launch.py`, `robot_explore.launch.py`
-- `dome_mission`: `mission_explore.launch.py`, which also breaks the
-  two-level rule. Its sim mode is broken: it includes `dome_nav`'s
-  `sim_nav_full.launch.py`, deleted in F06 (2026-12-10). The sim is
-  dome2's `vm_sim.launch.py`.
+- `dome_nav`: `robot_nav.launch.py`
 
 ## Only demonstrated configurations
 
@@ -78,8 +74,8 @@ Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
 | `explore.launch.py` | robot | slam, Nav2, explorer; vision with `--camera` (F21: `dm slam` runs it with the explorer off) |
 | `navigate.launch.py` | robot | slam_toolbox localization on a saved map, Nav2, vision (F21: `dm nav2`) |
 | `semantic.launch.py` | robot | slam, vision, semantic map |
-| `pad.launch.py` | robot | control, voice |
-| `dev.launch.py` | robot | control, vision |
+| `pad.launch.py` | robot | voice, mission |
+| `dev.launch.py` | robot | vision |
 | `station.launch.py` | remote | map view, LLM node, pad buttons |
 | `vm_sim.launch.py` | remote | the simulated robot in Gazebo (F06) |
 

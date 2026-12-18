@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # navigate.launch.py — robot activity: drive to goals a person sets, on a saved map
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-14
-# Updated: 2026-12-14
+# Updated: 2026-12-17
 # Open Source Under MIT license
 #
 # Usage (base.launch.py must already be running):
@@ -50,7 +50,7 @@ def navigate_launch(
     floor_clutter : bool
         Also mark flat things on the floor from the camera's colour image.
     voice : bool
-        Also start voice input, speech output and the spoken navigation
+        Also start voice input, speech output, the mission node and the spoken navigation
         announcements. Leave it False when pad.launch.py is running.
     foxglove : bool
         Also start the Foxglove bridge on port 8765.
@@ -71,5 +71,6 @@ def navigate_launch(
     if voice:
         bl.include("dome_nav", "robot.launch.py", unit="announcer")
         bl.include("dome_voice", "robot.launch.py")
+        bl.include("dome_mission", "robot.launch.py")
     if foxglove:
         bl.include("foxglove_bridge", "foxglove_bridge_launch.xml")

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch_conventions — static checks of stack/launch_conventions.md
 # Author: Pito Salas and Claude Code
-# Version: 15
+# Version: 16
 # Created: 2026-11-17
-# Updated: 2026-12-10
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """Check every DOME launch file against stack/launch_conventions.md.
 
@@ -67,8 +67,6 @@ SELF_REFERENCING_DOCS = {"launch_inventory.md", "launch_conventions.md"}
 # (repo, file glob), mirrored in launch_conventions.md's "Known exceptions".
 KNOWN_EXCEPTIONS = [
     ("dome_nav", "robot_nav.launch.py"),
-    ("dome_nav", "robot_explore.launch.py"),
-    ("dome_mission", "mission_explore.launch.py"),
 ]
 
 # repo/file or doc path; F05 steps remove entries as they fix them.

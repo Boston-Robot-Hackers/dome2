@@ -18,6 +18,9 @@ packages:
   - name: dome_mission
     repo: git@github.com:Boston-Robot-Hackers/dome_mission.git
     runs_on: robot
+  - name: dome_mission_msgs
+    repo: git@github.com:Boston-Robot-Hackers/dome_mission_msgs.git
+    runs_on: both
   - name: dome_nav
     repo: git@github.com:Boston-Robot-Hackers/dome_nav.git
     runs_on: both

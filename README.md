@@ -67,7 +67,7 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 | Drive on a saved map, goals from rviz2 | `dm nav2 MAP=kitchen` (set the pose first; the camera is on; `LOW=0` turns the low marks off) | `dm rviz`: 2D Pose Estimate, then 2D Goal Pose |
 | Semantic mapping | `dm semantic MAP=kitchen` | `dm station` (to drive) |
 | Yellow Pad buttons, with voice | `bl dome2 pad.launch.py` | `dm station` |
-| Control and vision | `bl dome2 dev.launch.py` | none |
+| Vision only | `bl dome2 dev.launch.py` | none |
 
 **`dm explore` doesn't start exploring by itself.** The explorer waits for a goal, which `dm explore-start` sends. `dm explore-start` then shows the progress; Ctrl-C there cancels the goal.
 
@@ -204,8 +204,8 @@ dome2 holds **one launch file per activity**, plus base and the driver bringup. 
 | `explore.launch.py` | robot | slam, Nav2, explorer; the camera with `--camera`; `dm slam` runs it with no explorer | yes |
 | `navigate.launch.py` | robot | slam_toolbox localization on a saved map, Nav2, vision | yes |
 | `semantic.launch.py` | robot | slam, vision, semantic map | yes |
-| `pad.launch.py` | robot | control and voice, for the pad's Status and Joke buttons | no |
-| `dev.launch.py` | robot | control, vision | no |
+| `pad.launch.py` | robot | voice and the mission node, for the pad's Status and Joke buttons | no |
+| `dev.launch.py` | robot | vision | no |
 | `station.launch.py` | remote | map view, LLM node, pad buttons | only with `--explorer True` |
 | `drivers.launch.py` | robot | the drivers alone; `base.launch.py` includes it | no |
 | `vm_sim.launch.py` | remote | the robot simulated in Gazebo, and station; see *The simulation* | yes, unless `--slam False --explorer False` |

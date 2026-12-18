@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-05
-# Updated: 2026-12-14
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """Run each dome2 launch file's entry function against a recording stand-in.
 
@@ -36,7 +36,7 @@ REMOTE_EXPLORER = (
     "remote.launch.py",
     {"unit": "explorer", "map_name": "kitchen", "sim_time": False},
 )
-CONTROL = ("dome_control", "robot.launch.py", {})
+MISSION = ("dome_mission", "robot.launch.py", {})
 VISION = ("dome_vision_ros", "robot.launch.py", {})
 SEMANTIC = ("dome_semantic", "robot.launch.py", {})
 DEPTH_CLOUD = ("dome_nav", "robot.launch.py", {"unit": "depth_cloud"})
@@ -85,7 +85,11 @@ def test_base_includes_drivers_battery_and_pad(monkeypatch):
     [
         ("explore", {}, [SLAM, NAV2, EXPLORER]),
         ("explore", {"explorer": False}, [SLAM, NAV2]),
-        ("explore", {"voice": True}, [SLAM, NAV2, EXPLORER, ANNOUNCER, SPEECH]),
+        (
+            "explore",
+            {"voice": True},
+            [SLAM, NAV2, EXPLORER, ANNOUNCER, SPEECH, MISSION],
+        ),
         ("explore", {"foxglove": True}, [SLAM, NAV2, EXPLORER, FOXGLOVE]),
         (
             "explore",
@@ -128,10 +132,14 @@ def test_base_includes_drivers_battery_and_pad(monkeypatch):
         (
             "explore",
             {"explorer": False, "goals": "person", "voice": True},
-            [SLAM, NAV2_FOR_A_PERSON, ANNOUNCER, SPEECH],
+            [SLAM, NAV2_FOR_A_PERSON, ANNOUNCER, SPEECH, MISSION],
         ),
         ("semantic", {}, [SLAM, VISION, SEMANTIC]),
-        ("semantic", {"voice": True}, [SLAM, VISION, SEMANTIC, ANNOUNCER, SPEECH]),
+        (
+            "semantic",
+            {"voice": True},
+            [SLAM, VISION, SEMANTIC, ANNOUNCER, SPEECH, MISSION],
+        ),
         ("semantic", {"foxglove": True}, [SLAM, VISION, SEMANTIC, FOXGLOVE]),
     ],
 )
@@ -144,10 +152,10 @@ def test_mapping_activity_includes(monkeypatch, name, launch_args, expected):
 @pytest.mark.parametrize(
     "name, launch_args, expected",
     [
-        ("pad", {}, [CONTROL, SPEECH]),
-        ("pad", {"foxglove": True}, [CONTROL, SPEECH, FOXGLOVE]),
-        ("dev", {}, [CONTROL, VISION]),
-        ("dev", {"foxglove": True}, [CONTROL, VISION, FOXGLOVE]),
+        ("pad", {}, [SPEECH, MISSION]),
+        ("pad", {"foxglove": True}, [SPEECH, MISSION, FOXGLOVE]),
+        ("dev", {}, [VISION]),
+        ("dev", {"foxglove": True}, [VISION, FOXGLOVE]),
         ("station", {}, [VIZ, LLM, PAD_BUTTONS]),
         ("station", {"viz": False}, [LLM, PAD_BUTTONS]),
         ("station", {"llm": False}, [VIZ, PAD_BUTTONS]),
@@ -240,7 +248,15 @@ SLAM_LOCALIZE = ("dome_nav", "robot.launch.py", {"unit": "slam_localize"})
         ),
         (
             {"voice": True, "foxglove": True},
-            [SLAM_LOCALIZE, NAV2_FOR_A_PERSON, VISION, ANNOUNCER, SPEECH, FOXGLOVE],
+            [
+                SLAM_LOCALIZE,
+                NAV2_FOR_A_PERSON,
+                VISION,
+                ANNOUNCER,
+                SPEECH,
+                MISSION,
+                FOXGLOVE,
+            ],
         ),
     ],
 )

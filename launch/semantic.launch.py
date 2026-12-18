@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # semantic.launch.py — robot activity: build a semantic map while slam maps
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-05
-# Updated: 2026-12-05
+# Updated: 2026-12-17
 # Open Source Under MIT license
 #
 # Usage (base.launch.py must already be running):
@@ -36,7 +36,7 @@ def semantic_launch(
         Required. The map slam saves and reloads; it also names the semantic
         map's file.
     voice : bool
-        Also start voice input, speech output and the spoken navigation
+        Also start voice input, speech output, the mission node and the spoken navigation
         announcements. Leave it False when pad.launch.py is running.
     foxglove : bool
         Also start the Foxglove bridge on port 8765.
@@ -53,5 +53,6 @@ def semantic_launch(
     if voice:
         bl.include("dome_nav", "robot.launch.py", unit="announcer")
         bl.include("dome_voice", "robot.launch.py")
+        bl.include("dome_mission", "robot.launch.py")
     if foxglove:
         bl.include("foxglove_bridge", "foxglove_bridge_launch.xml")

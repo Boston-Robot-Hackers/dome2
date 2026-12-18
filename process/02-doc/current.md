@@ -2,34 +2,47 @@
 
 ## Open
 
-### Status when we left off (2026-12-17, evening)
+### Status when we left off (2026-12-17, night)
 
-- **The bugs from a review of the whole stack are fixed and pass their tests:**
-  dome_nav I46 and I47, dome_vision I10 and I11, dome_voice I04 and I05, and two in
-  dome_mission (TF23.4). The cleanup is **F24**, not approved; it waits on D1 and D2.
-- **FIRST NEXT (user): an explore run with a bag, on 5 GHz Wi-Fi.** It checks the camera
-  stamps (dome_vision I10) and whether the EKF still stalls (I02):
+- **F23 is built up to TF23.5.** `mission_node` (dome_mission) handles every `/intent`,
+  now a typed message in the new `dome_mission_msgs`; dome2 starts it wherever it
+  starts voice; `pad` and `dev` no longer start dome_control. TF23.1 (announcement
+  heard) and TF23.2 (`line`, `square`) passed on the robot.
+- **FIRST NEXT (user): update the VM, then try voice.** The VM's `llm_node` and
+  `pad_buttons` still send the old `/intent` type, so spoken commands and the pad's
+  Status key do nothing until it is rebuilt:
 
 ```bash
-# pi: must say 5xxx
-iw dev wlan0 link | grep freq
+# vm
+dm pull
+cd ~/ros2_ws && colcon build --packages-select dome_mission_msgs dome_voice dome_pad dome_common dome_nav dome_semantic dome_mission dome_vision dome_vision_ros dome2
+# vm
+dm station
 # pi, terminal 1
-dm explore MAP=thu05
-# pi, terminal 2
-dm bag
-# pi, terminal 3: THE ROBOT MOVES. A minute or two, with several turns
-dm explore-start
-# pi, after stopping the bag; the lag should be near 0 ms
-cd ~/ros2_ws/src/dome2 && python3 tools/image_lag.py ~/.dome/bags/thu05-<date-time>
+dm explore MAP=<name> VOICE=1
+# pi, terminal 2: both publishers and mission_node must show dome_mission_msgs/msg/Intent
+ros2 topic info /intent -v | grep -E 'Node name|Topic type'
 ```
 
-- **A USB Wi-Fi dongle is planned** (I02 has the model and the reason).
-- **The VM needs `dm pull`, then `colcon build`** of `dome_common`, `dome_nav`,
-  `dome_semantic`, `dome_mission`, `dome_vision`, `dome_vision_ros` and `dome2`.
+  Then say "status", "left" (**the robot turns 90°**) and "stop".
+- **Still to run (user): the explore run with a bag on 5 GHz Wi-Fi**, for the camera
+  stamps (dome_vision I10), the EKF stalls (I02) and `dome_common` on the robot (TF23.3):
+  `iw dev wlan0 link | grep freq` must say 5xxx; `dm explore MAP=thu05`; `dm bag`;
+  `dm explore-start` (**the robot moves**); then
+  `python3 tools/image_lag.py ~/.dome/bags/thu05-<date-time>` in `~/ros2_ws/src/dome2`.
+- **A test run moved the robot today.** dome_mission's node tests, run while an explore
+  stack was up, sent it an exploration goal (19:51). Its `test/conftest.py` now turns
+  ROS discovery off. **The other packages' node tests have not been checked for this:**
+  do not run a test suite while a stack is up.
+- **Stale installed launch files on the Pi:** `mission_explore` and `robot_explore`
+  stay in `~/ros2_ws/install` until those packages' `install/` directories are cleared.
+- The whole-stack review's cleanup is **F24**, not approved. A USB Wi-Fi dongle is
+  planned (I02).
 
 ### Next
 
-**Approved to start: F17** (2026-12-10). F23 is approved up to TF23.3 only. The rest
+**Approved to start: F17** (2026-12-10). F23 is approved up to TF23.5, all built;
+TF23.6 needs a go. The rest
 is not in order; the order is `stack/backlog-rank.md`, which `make backlog`
 prints with every package's open work (F15).
 
@@ -40,13 +53,9 @@ prints with every package's open work (F15).
 
 **Ready, not approved**
 
-- **F23's robot check (user):** Nav2 not running, 2 m of clear floor. `dm base-restart`,
-  then `dm pattern NAME=line SIZE=1` and `NAME=square`. **The robot moves.** Also check
-  that a spoken announcement is heard.
 - **dome_nav I48 (decide, with a robot run):** the explorer gives up on a goal (20 s)
   before Nav2 tries to recover (30 s).
-- **F23's TF23.4**: dome_mission handles every `/intent`, with a typed message.
-  TF23.0 still has to amend dome_mission's F08 and check Nav2's behavior server.
+- **F23's TF23.6 (needs a go):** a `/stop` from the page cancels goals on the robot.
 - **The I42 and I38 robot test**, in dome_nav's `current.md`. Missions now use the
   explorer's own settings; that has not run on the robot either.
 - **F22**, `dm bag` (built, used once): `CAMERA=0` on the robot (TF22.3), then tests,

@@ -2,19 +2,18 @@
 
 **Date Created:** 2026-12-17
 
-**Not approved.** TF23.1, TF23.2 and TF23.3 depend on nothing else and can go
-first, in any order.
+**Approved for code: TF23.1 to TF23.3 only** (2026-12-17). TF23.4 and TF23.5 approved and built the same day. TF23.6 is next and needs a go.
 
 ## Status
 
 | Step | Title | Status |
 |---|---|---|
-| TF23.0 | Settle the decisions | answered 2026-12-17; F08 and the Nav2 check still to do |
-| TF23.1 | dome_voice stops importing dome_control | done 2026-12-17; not yet heard on the robot |
-| TF23.2 | `dm pattern`, and no logic in the Makefile | built 2026-12-17, run on a simulated base; robot run to do |
+| TF23.0 | Settle the decisions | done 2026-12-17: answered, dome_mission's F08 and TF08 amended, behavior server checked by reading |
+| TF23.1 | dome_voice stops importing dome_control | done 2026-12-17; heard on the robot 2026-12-17 (spoken, logged with its priority, empty one silent) |
+| TF23.2 | `dm pattern`, and no logic in the Makefile | built 2026-12-17; `line` and `square` driven on the robot 2026-12-17 |
 | TF23.3 | `dome_common`, with the one `dome_home()` | done 2026-12-17; not yet run on the robot |
-| TF23.4 | dome_mission handles every intent | not done |
-| TF23.5 | dome2 starts dome_mission | not done |
+| TF23.4 | dome_mission handles every intent | built 2026-12-17, run without Nav2; tests are TF08.6, robot run TF23.11 |
+| TF23.5 | dome2 starts dome_mission | built 2026-12-17; `bl dome_mission robot.launch.py` run alone, not yet through dome2 on the robot |
 | TF23.6 | A stop cancels goals on the robot | not done |
 | TF23.7 | Remove the dead code | not done |
 | TF23.8 | Archive dome_control | not done |

@@ -33,6 +33,7 @@ Each package keeps its spec and session handoff in its own repo, in `process/02-
 | `dome_common` | both | none (its `README.md`; its work is tracked in `dome2`) |
 | `dome_control` | robot | `process/02-doc/` |
 | `dome_mission` | robot | `process/02-doc/` |
+| `dome_mission_msgs` | both | none (interfaces only: `Intent`) |
 | `dome_nav` | both | `process/02-doc/` |
 | `dome_nav_msgs` | both | none (interfaces only: `ExploreArea` action) |
 | `dome_pad` | both | `process/02-doc/` |

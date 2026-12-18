@@ -33,8 +33,8 @@ have none. dome2's section was brought up to date for F13 on 2026-12-05.
 | `explore.launch.py` | `dome_nav` slam, Nav2 and explorer; optionally the camera with `depth_cloud` or `floor_clutter` | `map_name`, `explorer`, `camera`, `goals`, `low_obstacles`, `floor_clutter`, `voice`, `foxglove`, `sim_time` | 2026-12-05 | Refusal without `--map_name` shown on the VM; not run on the robot yet (TF13.7) | **keep** (F13) |
 | `navigate.launch.py` | `dome_nav` slam_localize and Nav2 (goals `person`), `dome_vision_ros`; optionally `depth_cloud`, `floor_clutter` | `map_name`, `low_obstacles`, `floor_clutter`, `voice`, `foxglove`, `sim_time` | 2026-12-14 | Dry runs and include lists only; not run on the robot yet (F21 TF21.4, TF21.6) | **keep** (F21) |
 | `semantic.launch.py` | `dome_nav` slam, `dome_vision_ros`, `dome_semantic` | `map_name`, `voice`, `foxglove`, `sim_time` | 2026-12-05 | As `explore.launch.py` | **keep** (F13) |
-| `pad.launch.py` | `dome_control`, `dome_voice` | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
-| `dev.launch.py` | `dome_control`, `dome_vision_ros` | `foxglove` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
+| `pad.launch.py` | `dome_voice`, `dome_mission` (was `dome_control`, `dome_voice` until 2026-12-17) | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
+| `dev.launch.py` | `dome_vision_ros` (also `dome_control` until 2026-12-17) | `foxglove` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
 | `station.launch.py` | `dome_viz` with drive arrows, `dome_voice`'s LLM node, `dome_pad`'s buttons, optionally `dome_nav`'s explorer | `viz`, `llm`, `pad`, `explorer`, `map_name`, `sim_time` | 2026-12-05 | Refusal shown on the VM; not run in full yet (TF13.7) | **keep** (F13) |
 | `vm_sim.launch.py` | Gazebo, the spawned robot, the bridge, `robot_state_publisher`, the laser frame, `sim_cmd_watchdog` | `world_name` | 2026-12-10 | Being built (F06) | **keep** (F06) |
 | `gendrv.launch.py` | `linorobot2_bringup` with dome2's URDF and EKF | none | 2026-11-05 | **Pass**: every run (`d`) | **rename** to `drivers.launch.py` (decided 2026-11-17; done 2026-11-19, TF05.4). dome2 owns the drivers. |
@@ -54,7 +54,8 @@ have none. dome2's section was brought up to date for F13 on 2026-12-05.
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `mission_explore.launch.py` | `mission_node`, plus `dome_nav`'s `sim_nav_full` (deleted 2026-12-10: sim mode broken) or `robot_explore` | `sim_mode`, `map_name`, `world_name`, `urdf_name` | 2026-08-01 | Can't be shown now: needs Nav2 | **blocked** on `dome_nav` I13 and `dome_control` F19. It includes `dome_nav`, which breaks the two-level rule. Later: the combined launch moves to dome2, and `dome_mission`'s own `robot.launch.py` starts only `mission_node`. |
+| `robot.launch.py` | `mission_node` | none | 2026-12-17 | `mission_node` run alone, 2026-12-17; not yet through dome2 on the robot | **keep** |
+| `mission_explore.launch.py` | `mission_node`, plus `dome_nav`'s `sim_nav_full` (deleted 2026-12-10: sim mode broken) or `robot_explore` | `sim_mode`, `map_name`, `world_name`, `urdf_name` | 2026-08-01 | Gone | **deleted** 2026-12-17 (dome2 TF23.5): dome2's launch files start `mission_node` through `robot.launch.py`. |
 
 ## dome_nav (12 files)
 
@@ -65,7 +66,7 @@ Robot modes. dome_nav's own docs list these as the real-robot commands.
 | `robot_map.launch.py` | `slam_toolbox` + Nav2 + `slam_manager_node` (Mode A) | `use_sim_time`, `map_name` | 2026-07-31 | SLAM part **passes** (TF36.7 runs). Its Nav2 half is broken (I13), and it starved the EKF in `mon09`. | **rename** to `robot.launch.py` with `--mode slam` (SLAM + `slam_manager`, no Nav2). E3 passed with this setup. It must make sure `slam_toolbox` reaches `active`. The Nav2 modes come back after I13. |
 | `remote.launch.py` | One remote-capable unit per include: `slam` or `explorer` (dome_nav F36, added 2026-11-23). `robot.launch.py` likewise now takes `--unit slam/nav2/explorer` in place of `--mode`. | `unit`, `map_name`, `sim_time`, `max_explore_radius`, `blacklist_radius` | 2026-11-23 | Not yet run (F36 TF36.5, dome2 TF10.6) | **keep** |
 | `robot_nav.launch.py` | AMCL + Nav2 on a saved map (Mode B) | `use_sim_time` | 2026-07-31 | Can't be shown now | **blocked** on I13. Later: `robot.launch.py --mode nav`. |
-| `robot_explore.launch.py` | SLAM + Nav2 + `slam_manager` + `explorer_manager` (Mode E) | `use_sim_time`, `map_name`, `max_explore_radius`, `blacklist_radius` | 2026-07-30 | Can't be shown now | **blocked** on I13. Later: `robot.launch.py --mode explore`. |
+| `robot_explore.launch.py` | SLAM + Nav2 + `slam_manager` + `explorer_manager` (Mode E) | `use_sim_time`, `map_name`, `max_explore_radius`, `blacklist_radius` | 2026-07-30 | Gone | **deleted** 2026-12-17 (dome2 TF23.5): `mission_explore` was its last user. |
 
 Sim. **Never tested** (user, 2026-11-17). The sim is a global
 configuration, so its top-level launch moves to dome2 in F06. F05 leaves
@@ -143,7 +144,7 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 - **delete**: 10. Four dome2 wrappers; `dome_control` and `dome_voice`
   `remote`; `dome_vision` `remote`; `nav_experiment`,
   `nav2_experiment_navigation` and `just_explorer`.
-- **blocked**: 3. `robot_nav`, `robot_explore`, `mission_explore`.
+- **blocked**: 1. `robot_nav`. (`robot_explore` and `mission_explore` were deleted 2026-12-17.)
 - **F06**: 6. The `sim_*` files, deleted 2026-12-10 (TF06.8).
 - **decide**: none left. The remaining confirmations are in TF05.1.
 

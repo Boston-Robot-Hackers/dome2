@@ -3,6 +3,12 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-17: **F23 up to TF23.5: one handler of `/intent`.** TF23.0's decisions
+  recorded in dome_mission's F08 and TF08. `/intent` is a typed message in the new
+  package `dome_mission_msgs`; `mission_node` handles all of it: a stop that cancels
+  every goal, 90° turns through Nav2's `Spin`, spoken answers, pose from TF. dome2
+  starts it wherever it starts voice; `mission_explore` and `robot_explore` launch
+  files deleted. TF23.1 and TF23.2 passed on the robot.
 - 2026-12-17: **Whole-stack code review, and its bugs fixed.** Lost goal cancels (new
   `dome_common.SingleGoal`, used by dome_nav and dome_mission), saved maps overwritten,
   camera pictures stamped 120 ms late, and silent voice failures. `tools/image_lag.py`

@@ -63,6 +63,7 @@ on both the robot and the remote computer.
 | dome_common | both | Plain Python that two or more packages need: `dome_home()`, safe file writing. No ROS, no DOME dependency |
 | dome_control | robot | CLI, intent routing, robot movement, behavior manager |
 | dome_mission | robot | Mission sequencing; owns `/intent` and composes nav primitives |
+| dome_mission_msgs | both | `Intent` message (`/intent`), published by dome_voice and dome_pad, handled by dome_mission |
 | dome_nav | both | SLAM, map persistence, localization, Nav2 configuration, exploration; the explorer and slam can run on the remote |
 | dome_nav_msgs | both | `ExploreArea` action |
 | dome_pad | both | Yellow Pad gamepad: firmware, rosbridge + teleop on the robot, button actions on the remote |

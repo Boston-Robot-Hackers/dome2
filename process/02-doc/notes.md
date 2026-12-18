@@ -125,3 +125,24 @@ Runs and measurements are in `process/04-tasks/results/TF06-results.md`.
   `install/`, so `dome_common` must be built.
 - **A program that publishes velocity must send zeros itself when it ends.** rclpy's
   own signal handling closes the publisher first; `drive_pattern` turns it off.
+
+## Tests and builds
+
+- **`uv` isn't installed on the Pi or the VM**, so `/checkpoint`'s `uv run` steps
+  fail there. Use `/usr/bin/python3 -m pytest`. For ruff, use `~/.local/bin/ruff`
+  on the VM and `~/ros2_ws/src/dome_vision/.ruff-venv/bin/ruff` on the Pi.
+- **Node tests can reach a running stack.** A test that builds a real node finds
+  live action servers and sends them real goals: on 2026-12-17 dome_mission's
+  tests started an exploration on the robot. dome_mission's `test/conftest.py`
+  sets `ROS_AUTOMATIC_DISCOVERY_RANGE=OFF`; the other packages are unchecked.
+- **The Mac's test run** has 23 failures from stale checkouts next to dome2. Run
+  the suite on the VM after `make pull`.
+- **A deleted message leaves stale type support behind.** After a `.msg` moves
+  out of a package, an incremental build keeps the old generated files and every
+  message of that package fails to import. Remove the package's `build/` and
+  `install/` dirs and rebuild (dome_control, 2026-12-05).
+- **A plain `colcon build` never removes an installed file**, so a deleted launch
+  file stays launchable until the package's `install/` directory is cleared.
+- **An unexplained sighting, no issue file:** on 2026-12-03 `/explore_manager_node`
+  was listed 9 times with no explorer on the VM. If it returns, run
+  `pgrep -af explore` on the Pi.

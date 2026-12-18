@@ -35,16 +35,16 @@ ros2 topic info /intent -v | grep -E 'Node name|Topic type'
   ROS discovery off. **The other packages' node tests have not been checked for this:**
   do not run a test suite while a stack is up.
 - **Stale installed launch files on the Pi:** `mission_explore` and `robot_explore`
-  stay in `~/ros2_ws/install` until those packages' `install/` directories are cleared.
+  stay in `~/ros2_ws/install` until those `install/` directories are cleared.
+- **dome_mission's literate docs were rewritten**; `LOCATE_START` and the `LOCATING`
+  state are removed (user). The Pi needs `colcon build --packages-select dome_mission`.
 - The whole-stack review's cleanup is **F24**, not approved. A USB Wi-Fi dongle is
   planned (I02).
 
 ### Next
 
 **Approved to start: F17** (2026-12-10). F23 is approved up to TF23.5, all built;
-TF23.6 needs a go. The rest
-is not in order; the order is `stack/backlog-rank.md`, which `make backlog`
-prints with every package's open work (F15).
+TF23.6 needs a go. The order is `stack/backlog-rank.md` (`make backlog`).
 
 **Approved**
 
@@ -78,17 +78,15 @@ prints with every package's open work (F15).
 
 **Waiting on something**
 
-- `dome_control`'s **F19** (dome_mission `/intent` integration) — tracked in
-  that package; F02's TF02.2 and TF02.3 wait for it.
+- **F02's TF02.2 and TF02.3** waited for one `/intent` handler. F23 built it
+  (TF23.4, TF23.5); they now wait on its robot check.
 
 ### Chores
 
 - `colcon test` on one sibling package. Unverified everywhere: on 2026-12-08
   the base stack was running, so nothing was rebuilt. Stop it, build one
   package (plain `colcon build`), then run `colcon test` on it.
-- **The sibling packages' `current.md` files still have the old handoff
-  heading and layout.** `.claude/` itself is in sync everywhere.
-
+- **Some sibling `current.md` files still have the old handoff heading** (dome_pad).
 - **metawtf has two unpushed commits** and is 6 behind its remote; combine them.
 - **Literate docs:** a subtle code block starts with an In/Out comment (tried only
   on dome_nav's doc 06). Other docs get it when next updated.
@@ -105,25 +103,14 @@ prints with every package's open work (F15).
 
 ### Caveats
 
-- **`uv` isn't installed on the Pi or the VM**, so `/checkpoint`'s `uv run`
-  steps fail. Use `/usr/bin/python3 -m pytest`. For ruff, use
-  `~/.local/bin/ruff` on the VM and
-  `~/ros2_ws/src/dome_vision/.ruff-venv/bin/ruff` on the Pi.
+- **`uv` isn't on the Pi or the VM**; the test and ruff commands are in `notes.md`
+  (*Tests and builds*), with the stale-type-support and Mac caveats.
+- **Do not run a test suite while a stack is up** (see the status above).
 - `package.xml` exec-depends on `dome_telemetry`, which isn't on the remote
   computer. `rosdep install` there will complain; `colcon build` won't.
-- **The Mac's test run** has 23 failures from stale checkouts next to dome2.
-  Run the suite on the VM after `make pull`.
-- `make status-repos` shows dome_control and dome_mission DIRTY (two deleted
-  PDFs; an untracked `__pycache__/`), not from recent sessions.
-- **A deleted message leaves stale type support behind.** After a `.msg`
-  moves out of a package, an incremental build keeps the old generated
-  files and every message of that package fails to import. Remove the
-  package's `build/` and `install/` dirs and rebuild (dome_control, 2026-12-05).
 
 ### Blocked
 
-- **F02 is parked pending `dome_control`'s F19.** `behavior_manager` and
-  `mission_node` both subscribe to `/intent` with no coordination.
 - **Driving on a saved map waits on dome_nav F36's TF36.3** (was I13).
 
 ### Open issues
@@ -135,6 +122,6 @@ prints with every package's open work (F15).
   `dm bag` run over that spot;** then decide whether turning comes from the IMU alone.
 - I02: the EKF stalls for up to 32 s while the Pi's Wi-Fi stalls. On 2026-12-17 it was
   much worse on 2.4 GHz. Next: the run above.
-- Unexplained, no issue file: on 2026-12-03 `/explore_manager_node` was
+
   listed 9 times with no explorer on the VM. Not seen on 2026-12-04. If it
   returns, run `pgrep -af explore` on the Pi.

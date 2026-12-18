@@ -110,7 +110,7 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Kind: fix
 - What: `mission_node` takes its pose from `/amcl_pose`, which nothing publishes in the explore stack.
 - Why: Proposed by Claude (2026-12-15). Blocks dome_mission/F04's live demo; likely solved once F36 brings `amcl`.
-- Now: Check again after dome_nav/F36
+- Now: The pose now comes from TF (2026-12-17); check on the robot, then close
 
 ### dome_mission/F04
 
@@ -133,12 +133,19 @@ An item not listed here is unranked. Delete a block when its item closes.
 - Why: Turns exploring from all-or-nothing into something that can be asked for: "map this room".
 - Now: Draft; open questions to settle, and needs dome_nav's extent fields
 
+### dome2/F23
+
+- Kind: finish
+- What: Clean package boundaries: one handler of `/intent` (dome_mission), dome_control split up and archived, shared pieces defined once.
+- Why: Placed by Claude next to dome_mission/F08, which is one of its steps (2026-12-17); the user has not ranked it. It is the work in hand.
+- Now: Built up to TF23.5; TF23.6 (a `/stop` cancels goals on the robot) needs a go
+
 ### dome_mission/F08
 
 - Kind: fix
 - What: Move `behavior_manager`'s intents into dome_mission, so one node handles every `/intent`.
 - Why: Two nodes act on `/intent` without coordination, and `stop` can't interrupt a motion in `behavior_manager`.
-- Now: Fixes the uncoordinated `stop`
+- Now: Built 2026-12-17 as dome2's TF23.4; tests (TF08.6) and the robot demo left
 
 ### dome2/F02
 

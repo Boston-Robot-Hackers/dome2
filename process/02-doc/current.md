@@ -8,23 +8,24 @@
   now a typed message in the new `dome_mission_msgs`; dome2 starts it wherever it
   starts voice; `pad` and `dev` no longer start dome_control. TF23.1 (announcement
   heard) and TF23.2 (`line`, `square`) passed on the robot.
-- **FIRST NEXT (user): update the VM, then try voice.** The VM's `llm_node` and
-  `pad_buttons` still send the old `/intent` type, so spoken commands and the pad's
-  Status key do nothing until it is rebuilt:
+- **Voice is on the keyword path for now** (user, 2026-12-17): `command_path: grammar`,
+  wake word "hey marvin", in dome_voice's `config/voice.yaml`. It needs no VM. The
+  LLM path failed that evening with "couldn't reach my brain": the VM's request to
+  Claude failed, **cause not found**; the reason is the `Claude request failed:` line
+  in the VM's `dm station` log. To go back: `command_path: llm`, `wake_word: hey_jarvis`.
+- **FIRST NEXT (user): the voice test on the robot.** Keep the page's Stop in reach.
 
 ```bash
-# vm
-dm pull
-cd ~/ros2_ws && colcon build --packages-select dome_mission_msgs dome_voice dome_pad dome_common dome_nav dome_semantic dome_mission dome_vision dome_vision_ros dome2
-# vm
-dm station
-# pi, terminal 1
+# pi, terminal 1; the log must say "grammar path"
 dm explore MAP=<name> VOICE=1
-# pi, terminal 2: both publishers and mission_node must show dome_mission_msgs/msg/Intent
+# pi, terminal 2: mission_node and voice_input must show dome_mission_msgs/msg/Intent
 ros2 topic info /intent -v | grep -E 'Node name|Topic type'
 ```
 
-  Then say "status", "left" (**the robot turns 90°**) and "stop".
+  Say "hey marvin", wait for the beep, then in turn: "status", "help", "left" (**the
+  robot turns 90°**), "explore" and then "stop" (**the robot moves**).
+- **The VM needs `dm pull`, a `colcon build` of the ten packages in `notes.md`
+  (*Tests and builds*) and `dm station`** before the pad's Status key works.
 - **Still to run (user): the explore run with a bag on 5 GHz Wi-Fi**, for the camera
   stamps (dome_vision I10), the EKF stalls (I02) and `dome_common` on the robot (TF23.3):
   `iw dev wlan0 link | grep freq` must say 5xxx; `dm explore MAP=thu05`; `dm bag`;

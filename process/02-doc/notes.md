@@ -128,6 +128,9 @@ Runs and measurements are in `process/04-tasks/results/TF06-results.md`.
 
 ## Tests and builds
 
+- **After a pull that touches messages, the VM builds:** `colcon build
+  --packages-select dome_mission_msgs dome_voice dome_pad dome_common dome_nav
+  dome_semantic dome_mission dome_vision dome_vision_ros dome2`.
 - **`uv` isn't installed on the Pi or the VM**, so `/checkpoint`'s `uv run` steps
   fail there. Use `/usr/bin/python3 -m pytest`. For ruff, use `~/.local/bin/ruff`
   on the VM and `~/ros2_ws/src/dome_vision/.ruff-venv/bin/ruff` on the Pi.

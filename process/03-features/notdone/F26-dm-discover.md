@@ -1,0 +1,47 @@
+# F26 — `dm discover`: a label-free discovery run in one command
+
+**Filed by the user's go-ahead, 2026-12-20. Building waits on dome_vision F74.**
+
+**Priority**: not set (only the user ranks; `stack/backlog-rank.md` is untouched)
+
+**Date Created:** 2026-12-20
+
+**Done:** no
+
+**Tasks File Created:** yes
+
+**Tests Written:** no
+
+**Test Passing:** no
+
+**Description**: One target that starts a run of dome_semantic's label-free
+discovery (F39): slam, Nav2, the camera with detection off, and
+`discovery_node`. It replaces today's routine of `dm slam` in one terminal,
+a lifecycle check, and `ros2 run dome_semantic discovery_node` in another.
+
+## Why
+
+A run uses one object chain or the other, never both (decided 2026-12-20).
+`dm semantic` is the can/cup run. A discovery run today goes through
+`dm slam`, which starts the camera with its YOLO detector on: Pi CPU spent
+on detections nothing reads, and `target_*` TF frames in RViz.
+
+## What it changes
+
+- **`dm discover MAP=<name>`**: as `dm slam` (explorer off, goals from
+  RViz, the same `LOW` and `CLUTTER` options), plus:
+  - the camera with `--detection false` (dome_vision F74);
+  - dome_semantic's discovery unit (dome_semantic TF39.4).
+- **`dm semantic` is unchanged**: detection on, the can/cup chain.
+
+## Decisions
+
+- **A new target, not an option on `dm slam`.** The run's purpose is in
+  its name, as with `dm semantic`.
+- **Open, for the user:** whether `dm slam` should also start the camera
+  with detection off, since nothing on that run reads detections.
+
+## Depends on
+
+- dome_vision F74 (the detection switch).
+- dome_semantic TF39.4 (a launch unit for `discovery_node`).

@@ -2,7 +2,23 @@
 
 ## Open
 
-### Status when we left off (2026-12-18)
+### Status when we left off (2026-12-20, from the dome_semantic session)
+
+- **Filed F26, `dm discover`** (user's go-ahead; not built): one command
+  for a dome_semantic F39 discovery run, with dome_vision's detection off
+  (dome_vision F74, built). Waits on dome_semantic TF39.4's launch unit.
+  Open for the user: should `dm slam` also start the camera with
+  detection off?
+- **Until it exists, a discovery run by hand** must keep something reading
+  the small depth info; fixed in dome_vision F74, so: `bl dome2
+  explore.launch.py --map_name <new> --explorer False --goals person`,
+  then `bl dome_vision_ros robot.launch.py --detection false`.
+- **Left uncommitted, not this session's:** `stack/backlog-rank.md` (F39
+  placed first) and `process/02-doc/design-object-discovery.md`.
+- **Seen 2026-12-20 20:44:** Nav2's controller_server lost its heartbeat
+  (4 s) and Nav2 shut down; once, not filed.
+
+### Status 2026-12-18
 
 - **This session's work is committed and pushed** in dome2, `~/j3`, dome_nav and
   the eight other siblings (the new *larger projects* text). **Left uncommitted:

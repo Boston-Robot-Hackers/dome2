@@ -24,12 +24,12 @@ closes; to add an eleventh, take one out.
 
 ## Ranked
 
-### dome_semantic/F38
+### dome_semantic/F39
 
 - Kind: new
-- What: Open-ended object discovery, the proofs of concept: offline, on one recording, can the robot catalogue the objects on the floor with no fixed list of classes?
-- Why: Placed first by the user (2026-12-18). It decides whether the can/cup detector and the label-based semantic map are replaced.
-- Now: Decisions settled; code only in `prototypes/`. Next: the checklist and a dry run (TF38.1), then and the recording session (TF38.2), which is also dome_nav TF51.1
+- What: Label-free object discovery on the robot: the merged design's geometric chain (depth proposer, distance gate, promotion, seeing-through removal, wall test) run live as the robot drives; then the Mac model server (H0), appearance proposals (H3) and naming (H5).
+- Why: Placed first by the user (2026-12-20). Follows F38, which answered yes for geometry on three recordings.
+- Now: TF39.0–TF39.3 done; TF39.4 first cut runs live with telemetry. Next: a live rerun, then the message, wall test, launch unit and tests.
 
 ### dome_nav/F36
 

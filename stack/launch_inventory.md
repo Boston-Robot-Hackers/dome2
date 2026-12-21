@@ -103,7 +103,7 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `semantic.launch.py` | `semantic_map_node`, plus a static `map → odom` TF if asked | `map_name`, `publish_every_n`, `static_map_odom` | 2026-11-05 | **Pass**: TF36.7 runs, `mon09` | **rename** to `robot.launch.py`. No `remote.launch.py` (decided 2026-11-17). New `semantic` subsystem in dome2. |
+| `robot.launch.py` (was `semantic.launch.py`) | one unit: `semantic_map` (default) starts `semantic_map_node`; `discovery` starts `discovery_node` (F39). Plus a static `map → odom` TF if asked | `unit`, `map_name` (for `semantic_map`), `publish_every_n`, `static_map_odom` | 2026-12-21 | `semantic_map`: **Pass**, TF36.7 runs, `mon09`. `discovery`: tested against a fake launcher only | **keep**. No `remote.launch.py` (decided 2026-11-17). `discovery` is for `dm discover` (F26). |
 
 ## dome_telemetry (1 file)
 

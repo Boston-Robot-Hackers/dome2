@@ -29,7 +29,7 @@ closes; to add an eleventh, take one out.
 - Kind: new
 - What: Label-free object discovery on the robot: the merged design's geometric chain (depth proposer, distance gate, promotion, seeing-through removal, wall test) run live as the robot drives; then the Mac model server (H0), appearance proposals (H3) and naming (H5).
 - Why: Placed first by the user (2026-12-20). Follows F38, which answered yes for geometry on three recordings.
-- Now: TF39.0–TF39.3 done; TF39.4 first cut runs live with telemetry. Next: a live rerun, then the message, wall test, launch unit and tests.
+- Now: Runs live with names. TF39.12 (measuring accuracy) in hand: two rooms scored; next the hard cases in the second room, then a live run with the post rule and two-view naming.
 
 ### dome_nav/F36
 

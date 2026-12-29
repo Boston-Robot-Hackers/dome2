@@ -14,7 +14,7 @@
 | TF18.5 | Demo on the robot | not done |
 | TF18.6 | Base speaks only; `pad` listens (redoes TF18.1 to TF18.4) | done |
 | TF18.7 | Mission node from `pad` into base | done (2026-12-29): include tests; not built or run |
-| TF18.8 | `pad_buttons` from `station` into base | done (2026-12-29): include tests; not built or run |
+| TF18.8 | `pad_buttons` from `station` into base | done (2026-12-29): include tests; built; the user pressed the pad's Status key with base alone and it spoke |
 
 ## TF18.0 — Check failure handling, settle the `--voice` name
 

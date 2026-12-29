@@ -12,7 +12,7 @@ Feature: `process/03-features/notdone/F26-dm-discover.md`.
 |---|---|---|
 | TF26.0 | A `discovery` option in `explore.launch.py` | done (2026-12-28): include list checked; not launched |
 | TF26.1 | The `discover` target and its help text | done (2026-12-28): `dm help` and dry run checked |
-| TF26.2 | Run on the robot | not started; needs the robot and a `colcon build` of dome2 |
+| TF26.2 | Run on the robot | done (2026-12-29): `dm discover MAP=disc4`, 12 min; run kept in `~/.dome/discovery_runs/disc4/2026-12-29-133929/` (the dated folder of TF26.6), 10 objects promoted and named, map saved. No bag is recorded by this command |
 | TF26.3 | Tests | done (2026-12-28): full suite 460 passed, 7 skipped |
 | TF26.4 | Naming and the run folder | done (2026-12-28): tests without ROS nodes pass; not launched |
 | TF26.5 | `dm slam` with detection off | done (2026-12-28): tests without ROS nodes pass; not launched |

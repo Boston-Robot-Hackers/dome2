@@ -86,3 +86,10 @@ closes; to add an eleventh, take one out.
 - What: Exploration with two options: how far to explore and when to stop, and whether to record semantic targets on the way.
 - Why: Turns exploring from all-or-nothing into something that can be asked for: "map this room".
 - Now: Draft; open questions to settle, and needs dome_nav's extent fields
+
+### dome_semantic/F43
+
+- Kind: new
+- What: Object or not: a small classifier on the robot scores each candidate from one masked image, before association. It filters out candidates that are not objects, and chooses the two views sent for naming.
+- Why: Placed tenth by the user (2026-12-29). On two replayed recordings it took false objects from 24 to 2.
+- Now: Checks done to TF43.4; the user chose the strict filter with the view chooser (2026-12-29). Two replay checks in hand, then TF43.5.

@@ -32,7 +32,7 @@ don't have anything appropriate we can create them."
 - **The data is on one machine.** Bags are in `~/.dome/bags/` on the
   robot (28 entries, 10 GB), telemetry in `~/.dome/telemetry/` (33 MB),
   and the scored run folders in `dome_semantic/process/07-runs/`
-  (gitignored, about 8 MB). One failed SD card loses all of it.
+  (gitignored, about 44 MB on 2026-12-29; `room2`'s is 2.6 MB). One failed SD card loses all of it.
 - **Work stops when the data is elsewhere.** `dome_semantic` F42 was
   written on the Mac with "the recordings are on the office computer" as
   its first obstacle.

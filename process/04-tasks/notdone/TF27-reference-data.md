@@ -8,9 +8,9 @@
 |---|---|---|
 | TF27.0 | Decide where the data lives | done (2026-12-28): a new private repo `dome_data`, bags as release files. Created empty 2026-12-28. `TF27-results.md` |
 | TF27.1 | Choose the sets | done (2026-12-28): eight sets, about 5 GB, accepted by the user. Open: which empty purposes get a recording. `TF27-results.md` |
-| TF27.2 | The layout and the card, agreed from one set | not done |
+| TF27.2 | The layout and the card, agreed from one set | done (2026-12-29): the user agreed the layout and the card (D18). `TF27-results.md` |
 | TF27.3 | Record what is missing | not done |
-| TF27.4 | Put the sets on GitHub | not done |
+| TF27.4 | Put the sets on GitHub | in part (2026-12-29, the user's D26): `room2` and the new set `object-labels` pushed, release `room2` made, the fetch checked from a fresh clone. The other sets are not made yet. `TF27-results.md` |
 | TF27.5 | The fetch command | not done |
 | TF27.6 | Spec, README and pointers from the other repos | not done |
 | TF27.7 | Write the tests | not done |
@@ -79,6 +79,10 @@ long) and make the recording with the user at the robot. Record with
 **Description**: Make each chosen set in the agreed layout and push it to
 the place decided in TF27.0. Then, on a second machine, fetch one set by
 hand and compare checksums.
+
+Attach `bag/metadata.yaml` to each set's release beside its `.mcap` files,
+as well as keeping it in git, so that a downloaded release is a complete
+bag (the user, 2026-12-29, D18).
 
 **Test**: none here; the check by checksum is run by hand. The fetch
 command's test covers it afterwards.

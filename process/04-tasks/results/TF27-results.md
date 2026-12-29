@@ -99,7 +99,8 @@ Each of these is one `.mcap` file.
   2.7 MB), 106 `explore-*` files (the explorer's decisions and
   snapshots, from 2026-11-24), and one old CSV.
 - **Maps** (`~/.dome/slam_maps/`, 515 MB, 72 names): 5 to 18 MB each.
-- **Run folders** (`dome_semantic/process/07-runs/`, about 8 MB): the
+- **Run folders** (`dome_semantic/process/07-runs/`, about 44 MB on 2026-12-29;
+  `room2`'s is 2.6 MB): the
   scored ones are `disc3-baseline`, `sun01-baseline`, `name01`, `hard01`
   and `room2`.
 - **`~/.dome/discovery_runs/`**: `hard01` and `room2`, the live runs'
@@ -134,3 +135,91 @@ Each of these is one `.mcap` file.
 user: which of the empty purposes are
 worth a recording; and whether `low6` should stand beside or in place of
 `low7`.
+
+## TF27.2 — `room2` assembled by hand (2026-12-29)
+
+**Assembled, waiting on the user's agreement of the form.** Built in a
+clone of `Boston-Robot-Hackers/dome_data` at
+`~/ros2_ws/src/dome_data`. Nothing committed, pushed or uploaded.
+
+    README.md                   the list of sets
+    .gitignore                  sets/*/bag/*.mcap
+    sets/room2/
+      README.md                 the card
+      SHA256SUMS                65 files
+      sheet.csv
+      bag/metadata.yaml         git
+      bag/room2_0..28.mcap      release `room2`, ignored by git (298.8 MB)
+      map/room2.{yaml,pgm,posegraph,data}        6.8 MB
+      run/{results.md,objects.json,names.jsonl,
+           names_qwen3_5.json,crops_names.png,crops/}   1.4 MB
+      telemetry/{battery,slam}.jsonl             10 KB
+
+About 8.5 MB would go into git. Left out of the run folder, as they can
+be remade: `objects_replay.json`, `crops.png`, `objects.png`. The
+checksums verify, and the bag copies match the originals.
+
+**Found while assembling:**
+
+- The saved map is from 18:01, 43 minutes after the recording ended; it
+  replaced the save made at 17:18.
+- `room2`'s `results.md` words the fitted start pose the wrong way round
+  (it gives the grid's origin as seen from the robot). The scoring
+  command is right; the card says which to use.
+
+**For the user to agree:**
+
+- The layout and the card.
+- Maps in git, `posegraph` and `data` included (6.9 MB here, up to 18 MB
+  a set), or those two as release files.
+- Whether the hand labels of TF43 (`07-runs/tf43-labels/`, which cover
+  four recordings) belong to the sets or to a set of their own.
+
+**Added the same day (the user: the data repo needs a README explaining
+each set, and the sets should be in good usable shape):**
+
+- The front `README.md` describes each set and how to clone, fetch, check,
+  play and score.
+- `room2` checked as a new user would: checksums, `ros2 bag info`, a short
+  isolated `ros2 bag play`, and the card's scoring command from a fresh
+  clone of `dome_semantic`, all as stated. Added `run/NOTES.md`.
+- A second set, `sets/object-labels/`: the TF43 hand labels (650 tiles,
+  87 object, 563 not), one table `labels.csv`, the source JSON and a card.
+  No bag, so all in git, 6 MB. It is beyond the eight sets of TF27.1.
+  This answers the question above on where the TF43 labels belong, subject
+  to the user's agreement.
+- Fetching by `gh release download` cannot be tried until TF27.4.
+
+**TF27.2 done (2026-12-29): the user agreed the layout and the card from
+`room2` (D18),** with four choices, applied the same day:
+
+- `map/room2.posegraph` and `map/room2.data` stay in git.
+- Checksums stay in a separate `SHA256SUMS`.
+- `bag/metadata.yaml` is in git and is also to be attached to the release
+  (an instruction for TF27.4).
+- The battery extract `telemetry/battery.jsonl` is dropped, the bag having
+  the same quantity at 2 Hz; `telemetry/slam.jsonl` stays. `room2`'s
+  `SHA256SUMS` now lists 65 files.
+
+`object-labels` follows the same layout where it applies (card,
+`SHA256SUMS`); it has no bag or telemetry.
+
+## TF27.4, in part — two sets uploaded (2026-12-29)
+
+The user's decision D26 (2026-12-29): upload the two finished sets now, not
+after all are made, because the hand labels existed only on the robot.
+
+- **Pushed to `Boston-Robot-Hackers/dome_data` (private), branch `main`:**
+  the front page, `sets/room2/` and `sets/object-labels/`, about 14.5 MB.
+  Before the push every file was searched for keys, passwords, email
+  addresses and the robot's home paths; none found.
+- **Release `room2`:** 30 files (29 MCAP files and `metadata.yaml`),
+  298,785,710 bytes.
+- **`object-labels` also holds the scripts that made its tiles** (D25), in
+  `scripts/`: prototype code copied from dome_semantic's
+  `prototypes/proto-6/` and `proto-1/`.
+- **Checked from a fresh clone:**
+  `gh release download room2 --dir sets/room2/bag --skip-existing` fetches
+  the bag files, and `sha256sum -c SHA256SUMS` passes in both sets.
+
+Left for TF27.4: the other sets, once made (TF27.3).

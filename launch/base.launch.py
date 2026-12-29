@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # base.launch.py — what the robot always runs: drivers, battery, pad driving, speech, mission
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-05
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -24,7 +24,8 @@ to dome_pad, which declares it.
 
 Base speaks but does not listen, so the robot can always say something:
 `voice_input` is in `pad.launch.py`. The mission node is here, so the pad's
-Status and Joke buttons, which publish `/intent`, work whenever base is up.
+Status button works whenever base is up: dome_pad's include starts
+`pad_buttons`, which publishes the `/intent` it acts on.
 It moves the robot only when an intent asks for it, and then only with Nav2
 running. It starts with `--voice False` too: it then acts on intents and its
 answers are not said.

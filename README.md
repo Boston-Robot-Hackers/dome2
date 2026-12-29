@@ -45,12 +45,12 @@ Config files are not chosen by environment variable ([`stack/config_conventions.
 ```bash
 dm base-log                  # robot: is base running? (Ctrl-C leaves it running)
 dm explore MAP=kitchen       # robot: one activity, in a second terminal
-dm station                   # remote: map view, LLM node, pad buttons
+dm station                   # remote: map view, LLM node
 dm explore-start             # robot: start exploring. THE ROBOT MOVES
 ```
 
 - **`dm help` lists every command**, by computer, with its options. `dm` works from any directory.
-- **Base first.** Every activity assumes base is up: it starts the drivers, battery telemetry, the Yellow Pad's driving, the mission node and speech output, so the robot can always speak and the pad's buttons work. It listens only with `pad.launch.py`.
+- **Base first.** Every activity assumes base is up: it starts the drivers, battery telemetry, the Yellow Pad's driving, the mission node and speech output, so the robot can always speak and the pad's Status button works. It listens only with `pad.launch.py`.
 - **Then one activity** on the robot, and `dm station` on the remote computer.
 - **`dm` refuses, and starts nothing,** for an option it doesn't know, a missing `MAP`, or the wrong computer.
 - **Each run command prints the `bl` line it runs.** `bl dome2 <file>` still works by hand, and `bl dome2 <file> --help` lists a file's arguments. Reach any of them through `dm` with `ARGS`: `dm explore MAP=kitchen ARGS="--foxglove True"`. Booleans take a value. Check the spelling: `bl` ignores an argument it doesn't know.
@@ -67,7 +67,8 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 | Label-free discovery, goals from rviz2 | `dm discover MAP=kitchen` (as `dm slam`, plus dome_semantic's discovery and naming; **sends object crops to Roboflow**, `NAMES=0` does not) | rviz2, "2D Goal Pose" |
 | Drive on a saved map, goals from rviz2 | `dm nav2 MAP=kitchen` (set the pose first; the camera is on with its detector off; `LOW=0` turns the low marks off) | `dm rviz`: 2D Pose Estimate, then 2D Goal Pose |
 | Semantic mapping | `dm semantic MAP=kitchen` | `dm station` (to drive) |
-| The Yellow Pad's Status and Joke buttons | nothing beyond base | `dm station` |
+| The Yellow Pad's Status button | nothing beyond base | none |
+| The Yellow Pad's Joke button | `bl dome2 pad.launch.py`, with dome_voice's `command_path: llm` | `dm station` |
 | Voice commands | `bl dome2 pad.launch.py` | `dm station` |
 | Vision only | `bl dome2 dev.launch.py` | none |
 
@@ -133,7 +134,9 @@ bl dome2 base.launch.py
 
 ### Driving
 
-The pad drives whenever base is up, in every activity. Its Status and Joke buttons need only base and `dm station`; spoken commands need `pad.launch.py`.
+The pad drives whenever base is up, in every activity. Its Status button needs only base. Its Joke button asks the LLM node, so without `dm station` it goes unanswered; the reply is spoken only with `pad.launch.py` up and dome_voice's `command_path: llm`. Spoken commands need `pad.launch.py`.
+
+**A remote checkout from before 2026-12-29 starts a second button node** from `station`, so every press is sent twice: `dm pull` and build dome2 and dome_pad there.
 
 **Only `twist_mux`, in base, publishes `/cmd_vel`.** Every source has its own input topic, and the highest priority that spoke in the last 0.5 s wins:
 
@@ -170,7 +173,7 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 | `--voice` | `base` | `True` | `False` leaves out speech output only. The mission node still starts, and listening is in `pad.launch.py` |
 | `--foxglove` | `explore`, `semantic`, `pad`, `dev` | `False` | Adds the Foxglove bridge on port 8765 |
 | `--bluetooth` | `base` | `False` | Also starts `joy_node`, for a pad flashed with the BLE build |
-| `--viz`, `--llm`, `--pad` | `station` | `True` | `False` leaves that part out |
+| `--viz`, `--llm` | `station` | `True` | `False` leaves that part out |
 | `--sim_time` | `explore`, `semantic`, `station` | `False` | Use `/clock`, for bag replay |
 
 ### The simulation
@@ -178,7 +181,7 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 The VM runs the robot in Gazebo (F06). **The sim must not reach the robot**: both use ROS 2, and the robot is on domain 0. The sim runs on domain 42; `vm_sim.launch.py` refuses domain 0.
 
 ```bash
-# terminal 1: Gazebo, the robot, slam, Nav2, the explorer, and station (page, LLM, pad buttons)
+# terminal 1: Gazebo, the robot, slam, Nav2, the explorer, and station (page, LLM)
 dm sim WORLD=house MAP=house1    # WORLD: house (default), multi_room, simple_room, narrow_door; MAP defaults to WORLD
 
 # terminal 2: start exploring (mission isn't in the sim, so no intent; the action directly)
@@ -213,7 +216,7 @@ dome2 holds **one launch file per activity**, plus base and the driver bringup. 
 | `semantic.launch.py` | robot | slam, vision, semantic map | yes |
 | `pad.launch.py` | robot | voice input: spoken commands | no |
 | `dev.launch.py` | robot | vision | no |
-| `station.launch.py` | remote | map view, LLM node, pad buttons | only with `--explorer True` |
+| `station.launch.py` | remote | map view, LLM node | only with `--explorer True` |
 | `drivers.launch.py` | robot | the drivers alone; `base.launch.py` includes it | no |
 | `vm_sim.launch.py` | remote | the robot simulated in Gazebo, and station; see *The simulation* | yes, unless `--slam False --explorer False` |
 

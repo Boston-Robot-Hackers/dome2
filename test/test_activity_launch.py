@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-12-05
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -47,7 +47,6 @@ FLOOR_CLUTTER = ("dome_nav", "robot.launch.py", {"unit": "floor_clutter"})
 SPEAK = ("dome_voice", "robot.launch.py", {"unit": "speak"})
 LISTEN = ("dome_voice", "robot.launch.py", {"unit": "listen"})
 LLM = ("dome_voice", "remote.launch.py", {})
-PAD_BUTTONS = ("dome_pad", "remote.launch.py", {})
 VIZ = ("dome_viz", "remote.launch.py", {"teleop": True, "sim_time": False})
 FOXGLOVE = ("foxglove_bridge", "foxglove_bridge_launch.xml", {})
 
@@ -178,14 +177,13 @@ def test_mapping_activity_includes(monkeypatch, name, launch_args, expected):
         ("pad", {"foxglove": True}, [LISTEN, FOXGLOVE]),
         ("dev", {}, [VISION]),
         ("dev", {"foxglove": True}, [VISION, FOXGLOVE]),
-        ("station", {}, [VIZ, LLM, PAD_BUTTONS]),
-        ("station", {"viz": False}, [LLM, PAD_BUTTONS]),
-        ("station", {"llm": False}, [VIZ, PAD_BUTTONS]),
-        ("station", {"pad": False}, [VIZ, LLM]),
+        ("station", {}, [VIZ, LLM]),
+        ("station", {"viz": False}, [LLM]),
+        ("station", {"llm": False}, [VIZ]),
         (
             "station",
             {"explorer": True, "map_name": "kitchen"},
-            [VIZ, LLM, PAD_BUTTONS, REMOTE_EXPLORER],
+            [VIZ, LLM, REMOTE_EXPLORER],
         ),
     ],
 )

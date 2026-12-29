@@ -7,7 +7,7 @@ This folder holds what is true of the DOME stack as a whole, robot and remote. E
 ## Two computers
 
 - **The robot**: a Raspberry Pi 5 running ROS 2 Kilted (`/opt/ros/kilted`). It runs the drivers, control, navigation, mission, perception, voice and telemetry. It has little CPU to spare.
-- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz`, dome_voice's LLM node (F14), `dome_pad`'s button node, and, with `station.launch.py --explorer True`, dome_nav's explorer. It can also run dome_nav's slam (`bl dome_nav remote.launch.py --unit slam`). Work that doesn't have to be on the robot should move here over time.
+- **The remote computer**: an Ubuntu VM in VMware on the Mac mini, on the same Wi-Fi DDS network (bridged networking). It runs `dome_viz`, dome_voice's LLM node (F14), and, with `station.launch.py --explorer True`, dome_nav's explorer. It can also run dome_nav's slam (`bl dome_nav remote.launch.py --unit slam`). Work that doesn't have to be on the robot should move here over time.
 
 dome2 is checked out on both. **Both computers keep every DOME package checked out**, whichever computer it runs on.
 
@@ -73,7 +73,7 @@ Both keep going past a failure, list every failure at the end, and exit nonzero 
 1. Clone dome2 into the workspace: `git clone git@github.com:Boston-Robot-Hackers/dome2.git ~/ros2_ws/src/dome2`.
 2. Run `make pull` in `~/ros2_ws/src/dome2`. It clones every other registered package next to dome2.
 3. From `~/ros2_ws`, run `colcon build`, then `source install/setup.bash`. The workspace is built without `--symlink-install`, so any edit, `config/` included, takes effect only after a rebuild ([`config_conventions.md`](config_conventions.md)).
-4. Run `dm station`: the map view, the LLM node and the Yellow Pad's buttons. For the map view alone, `dm station ARGS="--llm False --pad False"`.
+4. Run `dm station`: the map view and the LLM node. For the map view alone, `dm station ARGS="--llm False"`.
 
 ## Other stack-wide docs
 

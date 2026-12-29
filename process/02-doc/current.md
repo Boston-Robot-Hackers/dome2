@@ -97,8 +97,10 @@ TF23.6 needs a go. The order of features is `stack/backlog-rank.md` (`make backl
 - **F20's demo, TF20.8**, on the robot and the VM: all that is left of `dm`
   as the front door (built 2026-12-12). The robot moves in it.
 - **F18**, voice in base: built, not demoed (TF18.5). Changed 2026-12-29: base
-  speaks and runs the mission node (TF18.7), and `pad.launch.py` only listens.
-  Build `dome_voice` and `dome2` together.
+  speaks and runs the mission node (TF18.7) and, through dome_pad,
+  `pad_buttons` (TF18.8, dome_pad F03); `pad.launch.py` only listens. Build
+  `dome_voice`, `dome_pad` and `dome2` together, **on the VM too**, or its
+  `station` starts a second `pad_buttons`.
 - **F28**, camera detector off in `dm explore` and `dm nav2`: built, not run
   on the robot (TF28.2).
 - **F19**, launch files named for what they start, no `--unit`. Its make

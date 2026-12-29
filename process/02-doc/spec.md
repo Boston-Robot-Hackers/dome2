@@ -20,7 +20,8 @@ on both the robot and the remote computer.
   activity.
 - **The robot can always speak; it listens only when asked to.** Base runs
   `speech_output` and the mission node, which acts on every `/intent`, so the
-  pad's buttons work whenever base is up. `voice_input` starts from
+  pad's Status button works whenever base is up (`pad_buttons` starts with the
+  pad's driving). `voice_input` starts from
   `pad.launch.py`.
 - **Base runs `twist_mux`, the only publisher of `/cmd_vel`** (F14). DOME
   nodes publish velocity on their own `/cmd_vel_<source>` topic, never on
@@ -73,7 +74,7 @@ on both the robot and the remote computer.
 | dome_mission_msgs | both | `Intent` message (`/intent`), published by dome_voice and dome_pad, handled by dome_mission |
 | dome_nav | both | SLAM, map persistence, localization, Nav2 configuration, exploration; the explorer and slam can run on the remote |
 | dome_nav_msgs | both | `ExploreArea` action |
-| dome_pad | both | Yellow Pad gamepad: firmware, rosbridge + teleop on the robot, button actions on the remote |
+| dome_pad | both | Yellow Pad gamepad: firmware, rosbridge, teleop and button actions on the robot |
 | dome_semantic | both | Semantic map: confirmed object targets in the `map` frame |
 | dome_semantic_msgs | both | `SemanticTarget` / `SemanticTargetArray` messages |
 | dome_telemetry | robot | Stack telemetry: battery node; planned shared library, sampler and `domelog` analyzer (then needed on both) |

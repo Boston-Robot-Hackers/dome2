@@ -14,6 +14,7 @@
 | TF18.5 | Demo on the robot | not done |
 | TF18.6 | Base speaks only; `pad` listens (redoes TF18.1 to TF18.4) | done |
 | TF18.7 | Mission node from `pad` into base | done (2026-12-29): include tests; not built or run |
+| TF18.8 | `pad_buttons` from `station` into base | done (2026-12-29): include tests; not built or run |
 
 ## TF18.0 — Check failure handling, settle the `--voice` name
 
@@ -112,3 +113,22 @@ publish `/intent`, which nothing acted on unless `pad.launch.py` was running.
 
 **Test**: `test_activity_launch.py`; `test_launch_conventions.py` lists
 dome_mission among what only base includes.
+
+## TF18.8 — `pad_buttons` from `station` into base
+
+**Added 2026-12-29.** The user, after Status stayed silent with the mission
+node in base: "that should be running if voice (speaking) is running and if
+the pad is running." Nothing published `/intent`: `pad_buttons` ran only from
+`station.launch.py`.
+
+**Description**:
+
+- dome_pad's `robot.launch.py`, which base includes, starts `pad_buttons`
+  (dome_pad F03), and dome_pad's `remote.launch.py` is deleted.
+- `station.launch.py` drops that include and its `pad` argument.
+- **The remote computer must pull and build dome2 and dome_pad**, or its
+  `station` starts a second `pad_buttons` and Status is said twice.
+- **TF18.5 also checks:** one `pad_buttons` with `station` up; Status spoken
+  once with base alone.
+
+**Test**: `test_activity_launch.py`, station's include lists.

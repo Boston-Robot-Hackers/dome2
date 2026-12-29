@@ -50,6 +50,12 @@ The approved plan, which replaces what the sections below say about
 > that day they did nothing unless `pad` was running. `--voice False` still
 > governs speech output only; the mission node starts either way (TF18.7).
 
+> **Note, 2026-12-29:** the pad's button node, `pad_buttons`, moves from
+> `station.launch.py` on the remote computer into base, through dome_pad's
+> `robot.launch.py` (dome_pad F03). The user: "that should be running if voice
+> (speaking) is running and if the pad is running." `station` loses its `pad`
+> argument (TF18.8). Joke still needs `llm_node` on the remote computer.
+
 ### Why
 
 The user asked for voice in the basic launch (2026-12-10). Today voice runs

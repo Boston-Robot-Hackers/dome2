@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # pad.launch.py — robot activity: listening for spoken commands
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-05
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -12,9 +12,9 @@
 
 What acts on them, the mission node, runs in `base.launch.py`, as do the
 speech output that says the answers and the pad's rosbridge and teleop. So
-the pad drives, and its Status and Joke buttons work, without this file. With
+the pad drives, and its Status button works, without this file. With
 no microphone `voice_input` exits; there is no argument to leave it out, since
-it is all this file starts. The button node and the LLM node run on the remote computer,
+it is all this file starts. The LLM node runs on the remote computer,
 from `station.launch.py`. This file shares no node with
 `explore.launch.py` or `semantic.launch.py`, so it may run beside either.
 """

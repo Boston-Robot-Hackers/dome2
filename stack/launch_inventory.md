@@ -35,7 +35,7 @@ have none. dome2's section was brought up to date for F13 on 2026-12-05.
 | `semantic.launch.py` | `dome_nav` slam, `dome_vision_ros`, `dome_semantic` | `map_name`, `announcer`, `foxglove`, `sim_time` | 2026-12-05 | As `explore.launch.py` | **keep** (F13) |
 | `pad.launch.py` | `dome_voice`'s `listen` unit (also `dome_control` until 2026-12-17; `speech_output` and `dome_mission` moved to base 2026-12-29, F18) | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
 | `dev.launch.py` | `dome_vision_ros` (also `dome_control` until 2026-12-17) | `foxglove` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
-| `station.launch.py` | `dome_viz` with drive arrows, `dome_voice`'s LLM node, `dome_pad`'s buttons, optionally `dome_nav`'s explorer | `viz`, `llm`, `pad`, `explorer`, `map_name`, `sim_time` | 2026-12-05 | Refusal shown on the VM; not run in full yet (TF13.7) | **keep** (F13) |
+| `station.launch.py` | `dome_viz` with drive arrows, `dome_voice`'s LLM node (`dome_pad`'s buttons until 2026-12-29, F18), optionally `dome_nav`'s explorer | `viz`, `llm`, `explorer`, `map_name`, `sim_time` | 2026-12-05 | Refusal shown on the VM; not run in full yet (TF13.7) | **keep** (F13) |
 | `vm_sim.launch.py` | Gazebo, the spawned robot, the bridge, `robot_state_publisher`, the laser frame, `sim_cmd_watchdog` | `world_name` | 2026-12-10 | Being built (F06) | **keep** (F06) |
 | `gendrv.launch.py` | `linorobot2_bringup` with dome2's URDF and EKF | none | 2026-11-05 | **Pass**: every run (`d`) | **rename** to `drivers.launch.py` (decided 2026-11-17; done 2026-11-19, TF05.4). dome2 owns the drivers. |
 | `dome_control.launch.py` | Wrapper: picks `dome_control`'s robot or remote file from `$DOME_MODE` | none | 2026-08-05 | Pass via E2a | **delete**. `LAUNCH_FILES` points at `dome_control` directly. Removes the hidden `$DOME_MODE` switch. |
@@ -96,8 +96,8 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `robot.launch.py` | rosbridge, `teleop_twist_joy` with `config/pad.yaml`, `joy_watchdog` (since 2026-12-01; before, `joy_node` and teleop) | none | 2026-11-22 | Not run yet. Same nodes and config as `yellow_pad.launch.py`, which passed E2d (`d y`). | **keep**. `pad` in dome2's `robot.launch.py`. |
-| `remote.launch.py` | `pad_buttons` (rosbridge moved to the robot 2026-12-01) | none | 2026-11-22 | Not run yet (F09 demo) | **keep**. `pad` in dome2's `remote.launch.py`. |
+| `robot.launch.py` | rosbridge, `teleop_twist_joy` with `config/pad.yaml`, `joy_watchdog` (since 2026-12-01; before, `joy_node` and teleop), `pad_buttons` (since 2026-12-29) | none | 2026-11-22 | Not run yet. Same nodes and config as `yellow_pad.launch.py`, which passed E2d (`d y`). | **keep**. `pad` in dome2's `robot.launch.py`. |
+| `remote.launch.py` | `pad_buttons` | none | 2026-11-22 | Gone | **deleted** 2026-12-29 (dome_pad F03): `robot.launch.py` starts `pad_buttons`. |
 
 ## dome_semantic (1 file)
 

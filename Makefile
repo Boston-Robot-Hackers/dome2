@@ -156,7 +156,7 @@ pattern: ## Drive a test pattern: line, spin, square or circle. THE ROBOT MOVES.
 # too. Other terminals need `export ROS_DOMAIN_ID=42` to see the sim.
 .PHONY: station sim sim-go replay rviz
 
-station: ## The map page with drive arrows, the LLM, the pad's keys
+station: ## The map page with drive arrows, and the LLM (the pad's Joke key)
 	$(call launch,station.launch.py$(EXTRA_ARGS))
 
 sim: WORLD ?= house

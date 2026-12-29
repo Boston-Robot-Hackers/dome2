@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # vm_sim.launch.py — the DOME robot simulated in Gazebo on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-10
-# Updated: 2026-12-12
+# Updated: 2026-12-29
 # Open Source Under MIT license
 #
 # Usage (on the VM): `dm sim WORLD=house MAP=house1`, which sets the domain.
@@ -148,7 +148,7 @@ def vm_sim_launch(
         stall Nav2; the map page shows the sim without it.
     station : bool
         dome2's station.launch.py on sim time: the page (whose arrows drive
-        the sim robot), voice and the LLM, and the pad. Off to run station
+        the sim robot) and the LLM. Off to run station
         in its own terminal.
     """
     bl = BetterLaunch()

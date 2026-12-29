@@ -1,12 +1,19 @@
 # Design: open-ended object discovery
 
-**Version:** 3
+**Version:** 4
 
-**Last edited:** 2026-12-08
+**Last edited:** 2026-12-18
 
-Status: **agreed direction; nothing built, nothing filed as a feature.**
-Prototypes come first, outside the DOME repos. No DOME code changes until
-they pass.
+Status: **agreed direction; filed as `dome_semantic` F38 on 2026-12-18, not approved;
+nothing built.** Prototypes come first, outside the installed packages. No DOME code
+changes until they pass.
+
+- **The work is `dome_semantic` F38:**
+  `dome_semantic/process/03-features/done/F38-open-ended-object-discovery.md`.
+- **The steps and their status are TF38:**
+  `dome_semantic/process/04-tasks/done/TF38-open-ended-object-discovery.md`.
+- **This note is the design.** It says why and how; it does not track
+  progress.
 
 Sources:
 
@@ -60,7 +67,7 @@ today.
 | Record | Pi | Each sighting kept as evidence: the robot pose it was seen from, position relative to that pose, crop, depth patch, time |
 | Associate and promote | Pi | Same object when geometry agrees, plus appearance once an embedding exists; promoted after sightings from two or more viewpoints |
 | Describe | VM | Mask, image embedding, optional caption, for the best crops of each object; asynchronous |
-| Store | Pi | SQLite: observations and objects |
+| Store | Pi | Observations, each relative to the robot with its time and odometry pose; objects recomputed from them. Format undecided |
 | Query | Either | Text to embedding to ranked objects |
 
 Three points in it are deliberate:
@@ -80,15 +87,16 @@ Three points in it are deliberate:
 - **Scope:** floor objects only in the first version. The lens is 0.145 m
   above the floor and cannot see a tabletop.
 - **Cutover:** the can/cup detector stays until the new path matches it on
-  a recording (section 6, step 4).
+  a recording (section 6, proof 4).
 - **No Roboflow:** no account, no server connection, no fee. Open models,
   run locally. The only outside contact is the one-time download of model
   weights.
 - **Offboard machine:** the Linux VM on the Mac, not native macOS. So the
   models run on the VM's CPU; the Mac's GPU is not reachable from a VM
   **[unverified on this VM]**.
-- **Prototypes first:** a new scratch repo on the VM, plain Python, working
-  offline on recordings.
+- **Prototypes first:** plain Python, run on the VM, working offline on
+  recordings. **Changed 2026-12-18:** they live in `prototypes/` in the
+  `dome_semantic` repo, not in a separate scratch repo.
 - **Shared proposer:** as in section 3.
 - **Recording:** one session serves this work and `dome_nav` TF51.1. **RGB
   may be recorded** for it; the map builder itself needs depth only.
@@ -119,45 +127,31 @@ may be an online service; a model trained on one room will be weak.
 
 ## 6. Proofs of concept
 
-All offline, on one recording. Each has a question that can fail.
+All offline, on one recording. Each has a question that can fail. **The
+steps, their questions and their status are in TF38;** this is the list.
 
-1. **The recording.** Teleoperate through a room with cans, cups and
-   unlabelled things (a shoe, a sock, a box, a pen, a cable) at measured
-   positions, closing a loop. Record RGB, depth, scan, TF and the saved
-   posegraph, with the power log running.
-   *Question:* is the data complete, and did the 5 V rail hold?
-   The checklist for this session is section 11.
-2. **Geometric proposer.** *Question:* how many of the placed objects does
-   it find between 0.5 and 2 m, and how many false candidates per frame?
-   Known hazards (`dome_vision` F72): pale tape reads 3 to 5 cm high;
-   printed patterns are poorly seen.
-3. **Model timing on the VM.** A small segmenter and a small embedding
-   model, loaded directly from their open releases.
-   *Question:* seconds per crop, crops per minute with the explorer
-   running beside it, and does it all run with the network unplugged?
-4. **Late labelling against the old detector.** *Question:* on the same
-   frames, do "a soda can" and "a cup" rank the right crops first, as well
-   as the Roboflow model finds them? This is the cutover test.
-5. **Anchoring.** Project the sightings once through recorded TF and once
-   through the final posegraph. *Question:* does one can become one
-   cluster after the loop? This re-runs the failed TF33.0 case offline.
-6. **Association and promotion.** *Question:* does the object count on the
-   whole recording match the ground-truth sheet?
+| Proof | Step | What it settles |
+|---|---|---|
+| 1. The recording | TF38.2 | The data is complete and the 5 V rail held |
+| 2. Geometric proposer | TF38.4 | Geometry finds the placed objects, with few false candidates |
+| 3. Model timing on the VM | TF38.5 | The small models are fast enough on a CPU, with no network |
+| 4. Late labelling | TF38.6 | Text queries find cans and cups as well as the old detector: the cutover test |
+| 5. Anchoring | TF38.7 | One can stays one cluster after the loop closes |
+| 6. Association and promotion | TF38.8 | The object count matches the ground-truth sheet |
 
-Only after step 6 does anything go into DOME.
+Only after proof 6 does anything go into DOME (TF38.10).
 
-If step 3 or 4 fails with small models on a CPU, the fallback is a small
-native process on the Mac for the embedding only. Not built unless a
-measurement forces it.
+If proof 3 or 4 fails with small models on a CPU, there is no native-Mac
+fallback: nothing runs on the Mac outside the VM (the user, 2026-12-19). The
+choices are then the Pi, the camera's accelerator, or smaller models.
 
 ## 7. Power
 
 The Pi and the camera's hub shared one 5 V rail, and the Pi browned out
 below about 4.8 V (`power_testing.md`; `dome_vision` F69).
 
-**The owner believes the rail is already fixed, and this design assumes
-so.** F69 was still open on paper on 2026-12-08; the first recording
-session's power log is what confirms it.
+**The rail is fixed** (the owner, 2026-12-18). `dome_vision` F69 is still
+open on paper.
 
 - **Every proof of concept and every later gate reports power:** watts,
   5 V typical and minimum, the `throttled` flag, undervoltage events. On
@@ -215,8 +209,9 @@ Objects that move as a unit are a later refinement.
 - optional caption and hint labels, neither authoritative;
 - a status: candidate, confirmed, stale, removed.
 
-Embeddings need a vector index; one that runs inside SQLite keeps the
-store to a single file.
+Embeddings are searched by similarity. A room holds tens to a few hundred
+objects, so comparing a query with every one of them is enough; an index
+is needed only at a much larger scale.
 
 ### Queries
 
@@ -236,18 +231,55 @@ store to a single file.
 
 ## 9. Open questions
 
-- **Which small models.** Step 3 measures them; none is chosen.
-- **The trajectory source for anchoring.** The Kilted `slam_toolbox`
-  package has no pose-graph messages (checked on the robot 2026-12-08), so
-  the saved posegraph is the likely source. The same question is
-  `dome_nav` TF51.2.
+- **Which small models.** Proof 3 measures them; none is chosen.
+- **Settled 2026-12-18: the trajectory source for anchoring is the saved
+  posegraph.** `dome_semantic/prototypes/posegraph_reader.py` reads the
+  corrected pose of every key scan from it (`dome_semantic` TF38.7). It
+  depends on the file layout of one `slam_toolbox` build. The same reader
+  answers `dome_nav` TF51.2.
 - **How rooms join in.** `dome_nav` F48 finds rooms and doors offline;
   assigning an object to a room is small but crosses packages.
 - **Where the code lands in DOME** once the prototypes pass: the camera
   node stays in `dome_vision`, the tracker in `dome_semantic` is rebuilt,
   and the shared proposer needs a home that `dome_nav` can use without
   depending on semantics.
-- **Model licences** were not checked.
+- **Model licences:** MobileSAM and SigLIP are both Apache-2.0 (checked
+  2026-12-19, `dome_semantic` TF38.5).
+- **The storage format** (changed 2026-12-19): SQLite was a starting value
+  from the proposal, untested, and the prototypes do not need a store. The
+  follow-on features choose: an append-only file of sightings, flushed as it
+  goes, is the simpler option; SQLite earns its place only with many kinds
+  of query or several writers.
+
+### From the literature (2026-12-19)
+
+Ten papers were read in part: abstract, introduction, and the passages on
+segmentation, compute, association and clustering. They are kept locally in
+`dome_semantic/papers/`, not in git. The design is UNION's mechanism (geometry
+proposes, the camera crop is embedded) inside an OVI-MAP kind of system
+(indoor, class-agnostic instances first, semantics from a few views). Neither
+changed the design. Four ideas address weaknesses the prototypes found; none
+is needed to close F38.
+
+- **Cluster at several scales and choose by an objectness score** (UNIT,
+  AutoInst). One 3 cm grid cannot keep a wall whole and also split off a can
+  10 cm in front of it; at 1.5 m the can merges with the wall (`dome_semantic`
+  TF38.4, and the `wall1` test in TF38.5). No extra model, so it costs little
+  on the Pi. The first thing to try if objects against walls matter.
+- **Cluster anchored points gathered over several frames** (UNION uses 15
+  lidar scans). This would fill in thin or low objects seen in a few pixels a
+  frame, such as the 6 cm ball promoted from one viewpoint.
+- **Associate on overlap of the 3D points plus appearance similarity**
+  (ConceptGraphs), instead of the distance between centres under a gate that
+  grows with size. Needs the embeddings of step 5.
+- **What counts as one object depends on the task** (Clio): one wire or the
+  pile, one record sleeve or the row. Several of the unlisted objects in the
+  recordings are of this kind. A question for the queries, not the proposer.
+
+The systems that segment the colour image first (ConceptGraphs, Clio,
+HOV-SG, RayFronts) all run on a GPU on every frame; even OVI-MAP finds SAM
+on every frame too slow. On the Pi, MobileSAM takes 3.3 s a frame (TF38.5),
+so colour describes what depth found and does not propose.
 
 ## 10. Where this came from
 
@@ -257,8 +289,11 @@ dropped: it contacts Roboflow unless a paid offline mode is used.
 
 ## 11. The recording session: checklist
 
-Written 2026-12-08 for the first session. The objects were already placed
-that day; nothing else was done.
+Written 2026-12-08 for the first session. The objects placed that day
+have since moved (2026-12-18), so they are placed and measured again.
+
+**Rewritten 2026-12-18 (`dome_semantic` TF38.1):** `dm slam` starts the
+stack and one script records everything.
 
 ### What it is for
 
@@ -301,42 +336,60 @@ Then move nothing until the recording is finished.
 
 ### What to run
 
-Each `bl` command in its own terminal. `bl` started from a shell with no
-terminal failed on 2026-12-08 ("Aborted!", then the node did not spawn),
-so the owner starts the launches.
+Each command in its own terminal, on the robot. The owner starts them.
 
-1. The base (drivers, battery):
-
-```
-bl dome2 base.launch.py
-```
-
-2. SLAM for teleop mapping, with a new map name:
+1. Slam, Nav2 and the camera, with a new map name. Drive by teleop; set no
+   goals.
 
 ```
-bl dome_nav robot.launch.py --map_name <name>
+dm slam MAP=<name>
 ```
 
-3. The camera:
+2. The recording, one bag, until Ctrl-C. It goes to `~/.dome/bags/<name>`.
+   The script stops at once if a topic is missing, and prints the
+   `throttled` flag first.
 
 ```
-bl dome_vision_ros robot.launch.py --depth true
+~/ros2_ws/src/dome_semantic/prototypes/record_session.sh <name>
 ```
 
-4. The recording. Check the names with `ros2 topic list` first.
+3. After Ctrl-C, power:
 
 ```
-ros2 bag record -o ~/bags/<name> --max-bag-duration 10 --storage-preset-profile zstd_fast --topics /oak/image/compressed /oak/depth /oak/camera_info /oak/detections_3d /scan /odom /tf /tf_static /map /telemetry/battery
+vcgencmd get_throttled
 ```
 
-5. A power log beside it: the 5 V level, `vcgencmd get_throttled`, and
-   kernel undervoltage messages (`power_testing.md`).
+**The script records** `/oak/depth` (640x360), `/oak/depth_small` (160x90)
+and its `camera_info`, `/oak/image/compressed`, `/oak/camera_info`,
+`/oak/detections_3d`, `/scan`, `/odom`, `/imu/data`, `/tf`, `/tf_static`,
+`/map` and `/telemetry/battery`.
 
-After the first minute, stop and read the recording back once, to check
-the depth images decode, before driving the full route. At the end, save
-the map and check it has a `.pgm` (`dome_nav` I16), and keep the posegraph.
+- **`dm bag` is not used** (the owner, 2026-12-18): it records only the
+  160x90 depth and leaves out three topics this work needs.
+- **Nav2 runs during the drive,** because `dm slam` starts it.
+- **Measured standing still (2026-12-18):** 61 MiB a minute, about 610 MiB
+  for 10 minutes; no dropped camera frames; 11 W; 5 V minimum 5.14 V.
+  Not measured while driving.
 
-### What the dry run measured (2026-12-08, robot stationary)
+After the first minute, stop and have the recording read back once, before
+driving the full route. At the end, save the map and check it has a `.pgm`
+(`dome_nav` I16), and keep the posegraph.
+
+### The dry run of 2026-12-18
+
+Measured with the commands above, robot standing still. In full:
+`dome_semantic/process/04-tasks/results/TF38-results.md`.
+
+- **`/oak/depth_small` is 160x90,** a quarter of the 640x360 the camera
+  sends as `/oak/depth`. `dm bag` records only the small one. A 5 cm object
+  is about 3 pixels wide at 2 m.
+- **43 MiB a minute,** about 430 MiB for a 10-minute session.
+- **Depth and RGB decode,** arrive at 10 Hz and carry the same time stamps.
+- **`throttled` stayed `0x0`.**
+- **The second bag held only `/oak/detections_3d`;** `/oak/camera_info` and
+  `/telemetry/battery` were missing.
+
+### What the first dry run measured (2026-12-08, robot stationary; old topics)
 
 | | Value |
 |---|---|

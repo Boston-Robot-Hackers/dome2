@@ -34,8 +34,9 @@ on detections nothing reads, and `target_*` TF frames in RViz.
   - dome_semantic's discovery unit (dome_semantic TF39.4);
   - naming (user, 2026-12-28): dome_semantic's Roboflow model server, started
     with the run. **Object crops go to Roboflow.** `NAMES=0` runs without;
-  - the run kept in `~/.dome/discovery_runs/<MAP>` (lead's call, the user to
-    confirm).
+  - each run kept in its own folder,
+    `~/.dome/discovery_runs/<MAP>/<date-time>` (user, 2026-12-29, decision
+    D6; before that one folder a map, and a second run refused).
 - **`dm semantic` is unchanged**: detection on, the can/cup chain.
 
 ## Decisions

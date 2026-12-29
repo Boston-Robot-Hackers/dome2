@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-12-06
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -145,7 +145,7 @@ def test_on_off_option_takes_only_0_or_1(make):
 
 @pytest.mark.parametrize(
     ("target", "default_marks"),
-    [("explore", " --low_obstacles True"), ("semantic", "")],
+    [("explore", " --detector False --low_obstacles True"), ("semantic", "")],
 )
 def test_activity_gets_the_map_and_options(make, target, default_marks):
     start = f"bl dome2 {target}.launch.py --map_name k{default_marks}"
@@ -159,7 +159,7 @@ def test_activity_gets_the_map_and_options(make, target, default_marks):
 
 
 def test_explore_passes_on_what_the_camera_should_mark(make):
-    start = "bl dome2 explore.launch.py --map_name k"
+    start = "bl dome2 explore.launch.py --map_name k --detector False"
     low, clutter = "--low_obstacles True", "--floor_clutter True"
     assert bl_line(make("-n", "explore", "MAP=k", "LOW=0", "CLUTTER=0")) == start
     assert bl_line(make("-n", "explore", "MAP=k")) == f"{start} {low}"
@@ -224,6 +224,15 @@ def test_help_lists_slam_and_save_map(make):
     assert any(line.startswith("  save-map ") for line in lines)
 
 
+@pytest.mark.parametrize("target", ["explore", "slam", "discover", "nav2"])
+def test_drive_targets_start_the_camera_with_the_detector_off(make, saved_map, target):
+    assert "--detector False" in bl_line(make("-n", target, "MAP=k"))
+
+
+def test_semantic_keeps_the_detector(make):
+    assert "--detector" not in bl_line(make("-n", "semantic", "MAP=k"))
+
+
 # --- dm discover ---
 
 
@@ -267,7 +276,7 @@ def test_help_lists_discover(make):
 
 # --- dm nav2 ---
 
-NAV2_START = "bl dome2 navigate.launch.py --map_name k"
+NAV2_START = "bl dome2 navigate.launch.py --map_name k --detector False"
 
 
 @pytest.fixture
@@ -334,7 +343,7 @@ def test_nav2_refuses_an_option_it_does_not_take(make, saved_map):
 def test_nav2_and_slam_leave_explore_alone(make, saved_map):
     assert (
         bl_line(make("-n", "explore", "MAP=k"))
-        == f"bl dome2 explore.launch.py --map_name k {LOW_ON}"
+        == f"bl dome2 explore.launch.py --map_name k --detector False {LOW_ON}"
     )
     assert bl_line(make("-n", "slam", "MAP=k")) == f"{SLAM_START} {LOW_ON}"
 

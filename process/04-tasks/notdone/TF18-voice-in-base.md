@@ -13,6 +13,7 @@
 | TF18.4 | Write the F18 test suite | done |
 | TF18.5 | Demo on the robot | not done |
 | TF18.6 | Base speaks only; `pad` listens (redoes TF18.1 to TF18.4) | done |
+| TF18.7 | Mission node from `pad` into base | done (2026-12-29): include tests; not built or run |
 
 ## TF18.0 — Check failure handling, settle the `--voice` name
 
@@ -93,3 +94,21 @@ what was built first.
 is up. Start `pad.launch.py` before speaking to the robot.
 
 **Test**: `test_activity_launch.py`.
+
+## TF18.7 — Mission node from `pad` into base
+
+**Added 2026-12-29 (decision D5: "b").** The pad's Status and Joke buttons
+publish `/intent`, which nothing acted on unless `pad.launch.py` was running.
+
+**Description**:
+
+- `base.launch.py` includes dome_mission's `robot.launch.py`, with or without
+  `--voice False`: that argument stays about speech output only.
+- `pad.launch.py` starts only `voice_input`.
+- README, spec, launch conventions and inventory say the same.
+- **TF18.5 also checks:** with base alone, `ros2 node list` shows one
+  `mission_node` and the pad's Status button is answered aloud; with `pad` up
+  there is still one.
+
+**Test**: `test_activity_launch.py`; `test_launch_conventions.py` lists
+dome_mission among what only base includes.

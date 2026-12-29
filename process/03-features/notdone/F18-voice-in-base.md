@@ -34,16 +34,21 @@ The approved plan, which replaces what the sections below say about
 |---|---|---|
 | Speak (`speech_output`) | yes | |
 | Listen (`voice_input`) | | yes |
-| Act on commands (mission node) | | yes |
+| Act on commands (mission node) | yes (since D5, below) | |
 
 - base includes dome_voice's `robot.launch.py` with `unit="speak"` (dome_voice
   F16). `--voice False` leaves out speech output only.
 - `pad.launch.py` includes it with `unit="listen"`. It has no argument to turn
-  listening off: with no microphone `voice_input` exits and the mission node
-  stays up.
+  listening off: with no microphone `voice_input` exits.
 - **The demo changes:** after a boot, `ros2 node list` shows `speech_output`
   and no `voice_input`. With `pad.launch.py` also up it shows one of each, and
   only then does the robot answer to the wake word.
+
+> **Note, 2026-12-29 (decision D5: "b"):** the mission node moves from
+> `pad.launch.py` into `base.launch.py`, so the pad's Status and Joke buttons
+> work whenever base is up, and `pad.launch.py` only listens. As first built
+> that day they did nothing unless `pad` was running. `--voice False` still
+> governs speech output only; the mission node starts either way (TF18.7).
 
 ### Why
 

@@ -16,6 +16,7 @@ Feature: `process/03-features/notdone/F26-dm-discover.md`.
 | TF26.3 | Tests | done (2026-12-28): full suite 460 passed, 7 skipped |
 | TF26.4 | Naming and the run folder | done (2026-12-28): tests without ROS nodes pass; not launched |
 | TF26.5 | `dm slam` with detection off | done (2026-12-28): tests without ROS nodes pass; not launched |
+| TF26.6 | A dated folder for each run | done (2026-12-29): tests without ROS nodes pass; not launched |
 
 ## TF26.0 — A `discovery` option in `explore.launch.py`
 
@@ -55,7 +56,7 @@ default to the local ip address and do the naming".
 - `NAMES=0` (`--naming False`): no server, no URL, no key needed.
 - The run is kept in `~/.dome/discovery_runs/<MAP>` (lead's call, the user to
   confirm). A folder that already holds a run is refused, since discovery would
-  overwrite its crops and object list.
+  overwrite its crops and object list. **Replaced by TF26.6.**
 
 **Test**: what the launch file starts and includes, its two refusals, and the
 Makefile's `NAMES`.
@@ -67,3 +68,26 @@ detector off, through `explore.launch.py --detector False`. Depth and colour
 images are still published, so the low marks work as before.
 
 **Test**: the include list with `detector` False, and the line `dm slam` runs.
+
+## TF26.6 — A dated folder for each run
+
+**Why:** the user's decision D6 (2026-12-29). With one folder a map, a
+second `dm discover` on the same map was refused; `room2` and `hard01` were
+already refused, since their folders held the F39 runs.
+
+**Description**:
+
+- `explore.launch.py` gives the discovery unit
+  `~/.dome/discovery_runs/<MAP>/<date-time>`, the moment the launch started,
+  local time, to the second (`2026-12-29-101530`).
+- The refusal of a folder that holds a run is removed: no run can write
+  over another.
+- The two runs already in `~/.dome/discovery_runs/` are moved once, each
+  into a dated folder under its map, named from its files' times.
+- Not built: a pointer to the newest run of a map. Nothing reads a run
+  folder but the scorer, which is given the folder.
+
+**Test**: the run folder is a dated folder under the map's; a run starts
+when the map already holds an earlier run. (`test_activity_launch.py`,
+changed with the behaviour.)
+

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-12-05
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -15,6 +15,8 @@ argument includes nothing and shuts down.
 
 import inspect
 import logging
+import re
+from pathlib import Path
 
 import pytest
 from conftest import load_launch_file
@@ -86,8 +88,8 @@ def run_launch(monkeypatch, name: str, **launch_args) -> RecordingLaunch:
 @pytest.mark.parametrize(
     "launch_args, expected",
     [
-        ({}, [DRIVERS, BATTERY, PAD, SPEAK]),
-        ({"voice": False}, [DRIVERS, BATTERY, PAD]),
+        ({}, [DRIVERS, BATTERY, PAD, MISSION, SPEAK]),
+        ({"voice": False}, [DRIVERS, BATTERY, PAD, MISSION]),
     ],
 )
 def test_base_includes(monkeypatch, launch_args, expected):
@@ -172,8 +174,8 @@ def test_mapping_activity_includes(monkeypatch, name, launch_args, expected):
 @pytest.mark.parametrize(
     "name, launch_args, expected",
     [
-        ("pad", {}, [LISTEN, MISSION]),
-        ("pad", {"foxglove": True}, [LISTEN, MISSION, FOXGLOVE]),
+        ("pad", {}, [LISTEN]),
+        ("pad", {"foxglove": True}, [LISTEN, FOXGLOVE]),
         ("dev", {}, [VISION]),
         ("dev", {"foxglove": True}, [VISION, FOXGLOVE]),
         ("station", {}, [VIZ, LLM, PAD_BUTTONS]),
@@ -236,7 +238,7 @@ def test_no_activity_starts_base(monkeypatch, name):
     if "map_name" in parameters:
         everything_on["map_name"] = "kitchen"
     includes = run_launch(monkeypatch, name, **everything_on).includes
-    for base_include in (DRIVERS, BATTERY, PAD, SPEAK):
+    for base_include in (DRIVERS, BATTERY, PAD, MISSION, SPEAK):
         assert base_include not in includes
 
 
@@ -313,6 +315,11 @@ def test_navigate_always_starts_the_camera_once(monkeypatch):
         assert includes.count(VISION) == 1
 
 
+def test_navigate_detector_false_starts_the_camera_with_detection_off(monkeypatch):
+    recording = run_launch(monkeypatch, "navigate", map_name="k", detector=False)
+    assert recording.includes == [SLAM_LOCALIZE, NAV2_FOR_A_PERSON, VISION_NO_DETECTOR]
+
+
 def test_navigate_without_a_map_name_includes_nothing(monkeypatch):
     recording = run_launch(monkeypatch, "navigate")
     assert recording.includes == []
@@ -343,9 +350,15 @@ def run_discovery(monkeypatch, **launch_args) -> RecordingLaunch:
     )
 
 
-def discovery_include(folder, **extra):
-    run_folder = str(folder / "discovery_runs" / "kitchen")
-    args = {"unit": "discovery", "run_folder": run_folder, **extra}
+def run_folder_of(recording) -> Path:
+    """The run folder the discovery include was given."""
+    [args] = [args for _, _, args in recording.includes if "run_folder" in args]
+    return Path(args["run_folder"])
+
+
+def discovery_include(recording, **extra):
+    """The discovery include, with whichever dated folder the run was given."""
+    args = {"unit": "discovery", "run_folder": str(run_folder_of(recording)), **extra}
     return ("dome_semantic", "robot.launch.py", args)
 
 
@@ -355,7 +368,7 @@ def test_discovery_names_with_a_server_it_starts(monkeypatch, dome_folder):
         SLAM,
         NAV2_FOR_A_PERSON,
         VISION_NO_DETECTOR,
-        discovery_include(dome_folder, model_server_url=SERVER_URL),
+        discovery_include(recording, model_server_url=SERVER_URL),
     ]
     [command] = recording.processes
     assert "dome_semantic.model_service.roboflow_models" in command
@@ -369,7 +382,7 @@ def test_discovery_without_naming_needs_no_key_and_no_server(monkeypatch, dome_f
         SLAM,
         NAV2_FOR_A_PERSON,
         VISION_NO_DETECTOR,
-        discovery_include(dome_folder),
+        discovery_include(recording),
         DEPTH_CLOUD,
     ]
     assert recording.processes == []
@@ -384,15 +397,19 @@ def test_discovery_refuses_to_name_without_a_key(monkeypatch, dome_folder):
     assert "ROBOFLOW_API_KEY" in recording.errors[0]
 
 
-@pytest.mark.parametrize("kept", ["objects.json", "names.jsonl"])
-def test_discovery_never_writes_over_a_run(monkeypatch, dome_folder, kept):
-    folder = dome_folder / "discovery_runs" / "kitchen"
-    folder.mkdir(parents=True)
-    (folder / kept).write_text("")
+def test_discovery_run_folder_is_dated_under_the_map(monkeypatch, dome_folder):
+    folder = run_folder_of(run_discovery(monkeypatch))
+    assert folder.parent == dome_folder / "discovery_runs" / "kitchen"
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}-\d{6}", folder.name)
+
+
+def test_discovery_starts_beside_an_earlier_run(monkeypatch, dome_folder):
+    earlier = dome_folder / "discovery_runs" / "kitchen" / "2026-12-23-171337"
+    earlier.mkdir(parents=True)
+    (earlier / "objects.json").write_text("")
     recording = run_discovery(monkeypatch)
-    assert recording.includes == []
-    assert recording.processes == []
-    assert str(folder) in recording.errors[0]
+    assert recording.errors == []
+    assert run_folder_of(recording) != earlier
 
 
 def test_explore_without_discovery_starts_no_server(monkeypatch):

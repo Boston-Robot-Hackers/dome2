@@ -108,7 +108,7 @@ help:
 
 explore: ## Get ready to map a new space: slam, Nav2, the explorer
 ##|                     dm explore MAP=kitchen [LOW=0] [CLUTTER=1]
-	$(call launch,explore.launch.py --map_name $(MAP)$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
+	$(call launch,explore.launch.py --map_name $(MAP) --detector False$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 explore-start: ## Start exploring. THE ROBOT MOVES.
 	@$(SOURCE_WS) && python3 -m dome2.explore_start
@@ -128,11 +128,11 @@ discover: ## As slam, plus label-free discovery and naming
 	@$(SOURCE_WS) && python3 -m dome2.saved_maps slam $(MAP)
 	$(call launch,explore.launch.py $(BY_HAND_ARGS) --discovery True$(NAMES_ARG)$(BY_HAND_OPTIONS))
 
-nav2: ## Drive to goals set in rviz2, on a saved map; the camera is on
+nav2: ## Drive to goals set in rviz2, on a saved map; camera (detector off)
 ##|                     dm nav2 MAP=kitchen [LOW=0] [CLUTTER=1]
 ##|                 Set the robot's pose in rviz2 before the first goal.
 	@$(SOURCE_WS) && python3 -m dome2.saved_maps nav2 $(MAP)
-	$(call launch,navigate.launch.py --map_name $(MAP)$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
+	$(call launch,navigate.launch.py --map_name $(MAP) --detector False$(LOW_ARG)$(CLUTTER_ARG)$(VOICE_ARG)$(EXTRA_ARGS))
 
 bag: ## Record the running map to a bag, until Ctrl-C
 ##|                     dm bag [CAMERA=0]
@@ -190,6 +190,7 @@ save-map: ## Save the map now, and say whether it worked
 	@$(SOURCE_WS) && python3 -m dome2.save_map
 
 ##@ Options on explore, slam, discover and nav2 (the lidar misses what is below it, about 17 cm)
+##| All four start the camera, if they start it, with its can/cup detector off.
 ##|   LOW=0         Do not steer around things 4 to 30 cm high, seen by the
 ##|                 camera (on by default; it starts the camera)
 ##|   CLUTTER=1     Steer around flat things on the floor, seen by the camera

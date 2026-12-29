@@ -41,7 +41,7 @@
   in the VM's `dm station` log. To go back: `command_path: llm`, `wake_word: hey_jarvis`.
 - **FIRST NEXT (user): the voice test on the robot.** Keep the page's Stop in reach.
 
-Base must be up (it speaks). Then:
+Base must be up (it speaks and runs `mission_node`). Then:
 
 ```bash
 dm explore MAP=<name>      # pi
@@ -49,8 +49,8 @@ bl dome2 pad.launch.py     # pi
 ros2 topic info /intent -v | grep -E 'Node name|Topic type'      # pi
 ```
 
-  The `pad.launch.py` log must say "grammar path", and `mission_node` and
-  `voice_input` must show `dome_mission_msgs/msg/Intent`.
+  The `pad.launch.py` log must say "grammar path", and `mission_node` (from
+  base) and `voice_input` must show `dome_mission_msgs/msg/Intent`.
 
   Say "hey marvin", wait for the beep, then in turn: "status", "help", "left" (**the
   robot turns 90°**), "explore" and then "stop" (**the robot moves**).
@@ -97,8 +97,10 @@ TF23.6 needs a go. The order of features is `stack/backlog-rank.md` (`make backl
 - **F20's demo, TF20.8**, on the robot and the VM: all that is left of `dm`
   as the front door (built 2026-12-12). The robot moves in it.
 - **F18**, voice in base: built, not demoed (TF18.5). Changed 2026-12-29: base
-  only speaks, and `pad.launch.py` listens. Build `dome_voice` and `dome2`
-  together.
+  speaks and runs the mission node (TF18.7), and `pad.launch.py` only listens.
+  Build `dome_voice` and `dome2` together.
+- **F28**, camera detector off in `dm explore` and `dm nav2`: built, not run
+  on the robot (TF28.2).
 - **F19**, launch files named for what they start, no `--unit`. Its make
   targets were done in F20; TF19.0's decisions are settled. Next: TF19.1.
 - **F16's demo, TF16.6**, on the VM — all that is left of `dm`.

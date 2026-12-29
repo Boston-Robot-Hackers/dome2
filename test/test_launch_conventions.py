@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch_conventions — static checks of stack/launch_conventions.md
 # Author: Pito Salas and Claude Code
-# Version: 16
+# Version: 17
 # Created: 2026-11-17
-# Updated: 2026-12-17
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """Check every DOME launch file against stack/launch_conventions.md.
 
@@ -357,6 +357,7 @@ BASE_ONLY_INCLUDES = {
     ("linorobot2_bringup", "bringup.launch.py"),
     ("dome_telemetry", "robot.launch.py"),
     ("dome_pad", "robot.launch.py"),
+    ("dome_mission", "robot.launch.py"),
 }
 
 

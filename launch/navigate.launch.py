@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # navigate.launch.py — robot activity: drive to goals a person sets, on a saved map
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-14
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -20,7 +20,8 @@ can lie outside the map. **With a wrong or missing pose it stays wrong, with no 
 Nav2 takes the tolerances for a goal set by a person (`goals person`), and
 rviz's "2D Goal Pose" sends the goals.
 
-The camera always starts. `low_obstacles` and `floor_clutter` add what it sees
+The camera always starts; `detector False` (`dm nav2`) starts it with its
+can/cup detector off. `low_obstacles` and `floor_clutter` add what it sees
 to Nav2's local costmap; the lidar misses what is below it. better_launch
 passes this file's `map_name` and `sim_time` on to dome_nav.
 """
@@ -33,6 +34,7 @@ from dome2.launch_refusal import refuse
 @launch_this(ui=True)
 def navigate_launch(
     map_name: str = "",
+    detector: bool = True,
     low_obstacles: bool = False,
     floor_clutter: bool = False,
     announcer: bool = False,
@@ -45,6 +47,8 @@ def navigate_launch(
     ----------
     map_name : str
         Required. The saved map to find the robot on. Not changed.
+    detector : bool
+        False starts the camera with its can/cup detector off.
     low_obstacles : bool
         Also mark things 4 to 30 cm high from the camera's depth.
     floor_clutter : bool
@@ -63,7 +67,8 @@ def navigate_launch(
         return
     bl.include("dome_nav", "robot.launch.py", unit="slam_localize")
     bl.include("dome_nav", "robot.launch.py", unit="nav2", goals="person")
-    bl.include("dome_vision_ros", "robot.launch.py")
+    vision_args = {} if detector else {"detection": "false"}
+    bl.include("dome_vision_ros", "robot.launch.py", **vision_args)
     if low_obstacles:
         bl.include("dome_nav", "robot.launch.py", unit="depth_cloud")
     if floor_clutter:

@@ -29,11 +29,11 @@ have none. dome2's section was brought up to date for F13 on 2026-12-05.
 |---|---|---|---|---|---|
 | `robot.launch.py` | Top level: included the chosen subsystems | `preset`, `options`, `map_name`, `sim_time` | 2026-11-16 | **Pass**: E1, E2a, E2c, E2d, `d b` in many runs | **delete** (2026-12-05, F13). Replaced by the activity files. |
 | `remote.launch.py` | Top level: the remote computer's subsystems | same | 2026-11-16 | **Pass**: F03, F04 on the VM | **delete** (2026-12-05, F13). Replaced by `station.launch.py`. |
-| `base.launch.py` | `drivers.launch.py`, `dome_telemetry`, `dome_pad`, `dome_voice`'s `speak` unit | `bluetooth`, `voice` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
+| `base.launch.py` | `drivers.launch.py`, `dome_telemetry`, `dome_pad`, `dome_mission`, `dome_voice`'s `speak` unit | `bluetooth`, `voice` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
 | `explore.launch.py` | `dome_nav` slam, Nav2 and explorer; optionally the camera with `depth_cloud` or `floor_clutter`; with `discovery`, the camera with detection off and `dome_semantic`'s discovery unit, and unless `--naming False` its Roboflow model server, which sends object crops to Roboflow | `map_name`, `explorer`, `camera`, `detector`, `goals`, `low_obstacles`, `floor_clutter`, `discovery`, `naming`, `announcer`, `foxglove`, `sim_time` | 2026-12-05 | Refusal without `--map_name` shown on the VM; not run on the robot yet (TF13.7) | **keep** (F13) |
-| `navigate.launch.py` | `dome_nav` slam_localize and Nav2 (goals `person`), `dome_vision_ros`; optionally `depth_cloud`, `floor_clutter` | `map_name`, `low_obstacles`, `floor_clutter`, `announcer`, `foxglove`, `sim_time` | 2026-12-14 | Dry runs and include lists only; not run on the robot yet (F21 TF21.4, TF21.6) | **keep** (F21) |
+| `navigate.launch.py` | `dome_nav` slam_localize and Nav2 (goals `person`), `dome_vision_ros`; optionally `depth_cloud`, `floor_clutter` | `map_name`, `detector`, `low_obstacles`, `floor_clutter`, `announcer`, `foxglove`, `sim_time` | 2026-12-14 | Dry runs and include lists only; not run on the robot yet (F21 TF21.4, TF21.6) | **keep** (F21) |
 | `semantic.launch.py` | `dome_nav` slam, `dome_vision_ros`, `dome_semantic` | `map_name`, `announcer`, `foxglove`, `sim_time` | 2026-12-05 | As `explore.launch.py` | **keep** (F13) |
-| `pad.launch.py` | `dome_voice`'s `listen` unit, `dome_mission` (also `dome_control` until 2026-12-17; `speech_output` moved to base 2026-12-29, F18) | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
+| `pad.launch.py` | `dome_voice`'s `listen` unit (also `dome_control` until 2026-12-17; `speech_output` and `dome_mission` moved to base 2026-12-29, F18) | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
 | `dev.launch.py` | `dome_vision_ros` (also `dome_control` until 2026-12-17) | `foxglove` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
 | `station.launch.py` | `dome_viz` with drive arrows, `dome_voice`'s LLM node, `dome_pad`'s buttons, optionally `dome_nav`'s explorer | `viz`, `llm`, `pad`, `explorer`, `map_name`, `sim_time` | 2026-12-05 | Refusal shown on the VM; not run in full yet (TF13.7) | **keep** (F13) |
 | `vm_sim.launch.py` | Gazebo, the spawned robot, the bridge, `robot_state_publisher`, the laser frame, `sim_cmd_watchdog` | `world_name` | 2026-12-10 | Being built (F06) | **keep** (F06) |
@@ -55,7 +55,7 @@ have none. dome2's section was brought up to date for F13 on 2026-12-05.
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
 | `robot.launch.py` | `mission_node` | none | 2026-12-17 | `mission_node` run alone, 2026-12-17; not yet through dome2 on the robot | **keep** |
-| `mission_explore.launch.py` | `mission_node`, plus `dome_nav`'s `sim_nav_full` (deleted 2026-12-10: sim mode broken) or `robot_explore` | `sim_mode`, `map_name`, `world_name`, `urdf_name` | 2026-08-01 | Gone | **deleted** 2026-12-17 (dome2 TF23.5): dome2's launch files start `mission_node` through `robot.launch.py`. |
+| `mission_explore.launch.py` | `mission_node`, plus `dome_nav`'s `sim_nav_full` (deleted 2026-12-10: sim mode broken) or `robot_explore` | `sim_mode`, `map_name`, `world_name`, `urdf_name` | 2026-08-01 | Gone | **deleted** 2026-12-17 (dome2 TF23.5): dome2's launch files start `mission_node` through `robot.launch.py` (from `base.launch.py` since 2026-12-29, F18). |
 
 ## dome_nav (12 files)
 

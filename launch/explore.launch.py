@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # explore.launch.py — robot activity: map a space by frontier exploration
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-05
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -28,15 +28,16 @@ Without the explorer, a person sends the goals (rviz's "2D Goal Pose"). Then
 heading; the explorer's are far looser (dome_nav `launch_units`).
 
 `discovery` adds dome_semantic's label-free discovery. It reads no detections,
-so the camera then starts with its detector off. The run is kept in
-`~/.dome/discovery_runs/<map_name>`, and a folder that already holds a run is
-never written into again. With `naming`, this file also starts dome_semantic's
+so the camera then starts with its detector off. Each run is kept in
+its own folder, `~/.dome/discovery_runs/<map_name>/<date-time>`, so a second
+run on the same map never writes over the first. With `naming`, this file also starts dome_semantic's
 Roboflow model server, which **sends a crop of each object to Roboflow**. It
 needs ROBOFLOW_API_KEY in the environment.
 """
 
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from better_launch import BetterLaunch, launch_this
@@ -50,8 +51,13 @@ MODEL_SERVER_PORT = 8765
 KEY_VARIABLE = "ROBOFLOW_API_KEY"
 
 
-def discovery_run_folder(map_name: str) -> Path:
-    return dome_home() / "discovery_runs" / map_name
+# The name of one run's folder: when it started, to the second, local time.
+RUN_STAMP = "%Y-%m-%d-%H%M%S"
+
+
+def discovery_run_folder(map_name: str, started: datetime) -> Path:
+    """A folder of its own for the run that started at `started`."""
+    return dome_home() / "discovery_runs" / map_name / started.strftime(RUN_STAMP)
 
 
 def discovery_problem(map_name: str, naming: bool) -> str | None:
@@ -61,12 +67,6 @@ def discovery_problem(map_name: str, naming: bool) -> str | None:
             f"{KEY_VARIABLE} is not set, so objects can't be named. Set it, or run "
             "without names: dm discover NAMES=0 (--naming False)."
         )
-    folder = discovery_run_folder(map_name)
-    if any((folder / name).exists() for name in ("objects.json", "names.jsonl")):
-        return (
-            f"{folder} already holds a run, which a new one would overwrite. "
-            "Move or rename that folder first."
-        )
     return None
 
 
@@ -74,7 +74,7 @@ def start_discovery(bl, map_name: str, naming: bool) -> None:
     """dome_semantic's discovery unit and, to name objects, its model server."""
     discovery_args = {
         "unit": "discovery",
-        "run_folder": str(discovery_run_folder(map_name)),
+        "run_folder": str(discovery_run_folder(map_name, datetime.now())),
     }
     if naming:
         bl.process(

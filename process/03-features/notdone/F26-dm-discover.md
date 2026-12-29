@@ -31,15 +31,20 @@ on detections nothing reads, and `target_*` TF frames in RViz.
 - **`dm discover MAP=<name>`**: as `dm slam` (explorer off, goals from
   RViz, the same `LOW` and `CLUTTER` options), plus:
   - the camera with `--detection false` (dome_vision F74);
-  - dome_semantic's discovery unit (dome_semantic TF39.4).
+  - dome_semantic's discovery unit (dome_semantic TF39.4);
+  - naming (user, 2026-12-28): dome_semantic's Roboflow model server, started
+    with the run. **Object crops go to Roboflow.** `NAMES=0` runs without;
+  - the run kept in `~/.dome/discovery_runs/<MAP>` (lead's call, the user to
+    confirm).
 - **`dm semantic` is unchanged**: detection on, the can/cup chain.
 
 ## Decisions
 
 - **A new target, not an option on `dm slam`.** The run's purpose is in
   its name, as with `dm semantic`.
-- **Open, for the user:** whether `dm slam` should also start the camera
-  with detection off, since nothing on that run reads detections.
+- **`dm slam` also starts the camera with detection off** (user, 2026-12-28:
+  "the can/cup detection is deprecated"). `dm semantic` is not changed; what
+  else follows is for the user to say.
 
 ## Depends on
 

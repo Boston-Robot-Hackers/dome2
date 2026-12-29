@@ -12,14 +12,38 @@ Feature file name must be `FNN-<slug>.md` where `NN` matches the feature number.
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: Start the robot's voice — `dome_voice`'s `robot.launch.py`,
 which runs `voice_input` and `speech_output` — from `base.launch.py`, so it
 is up from boot with the drivers, battery telemetry and the pad's driving.
 No other launch file starts it any more.
+
+### Changed 2026-12-29: base speaks, `pad` listens
+
+**The user's words** (2026-12-29): "i want the base always to be able to
+speak but listening and acting on commands can be enabled through a different
+launch."
+
+The approved plan, which replaces what the sections below say about
+`voice_input`:
+
+| | Base (always) | `pad.launch.py` |
+|---|---|---|
+| Speak (`speech_output`) | yes | |
+| Listen (`voice_input`) | | yes |
+| Act on commands (mission node) | | yes |
+
+- base includes dome_voice's `robot.launch.py` with `unit="speak"` (dome_voice
+  F16). `--voice False` leaves out speech output only.
+- `pad.launch.py` includes it with `unit="listen"`. It has no argument to turn
+  listening off: with no microphone `voice_input` exits and the mission node
+  stays up.
+- **The demo changes:** after a boot, `ros2 node list` shows `speech_output`
+  and no `voice_input`. With `pad.launch.py` also up it shows one of each, and
+  only then does the robot answer to the wake word.
 
 ### Why
 
@@ -93,7 +117,7 @@ base without taking it out of `pad`, `explore` and `semantic` would start
 3. Say the wake word and a command; the robot answers.
 4. Start `bl dome2 pad.launch.py`; `ros2 node list` shows one
    `voice_input`, not two.
-5. Start `bl dome2 explore.launch.py --map_name f18 --voice True`; the
+5. Start `bl dome2 explore.launch.py --map_name f18 --announcer True`; the
    announcer starts and voice is not started a second time.
 
 **Expected output**: voice works from boot with no launch file run by hand,

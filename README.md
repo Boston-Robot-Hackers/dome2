@@ -50,7 +50,7 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 ```
 
 - **`dm help` lists every command**, by computer, with its options. `dm` works from any directory.
-- **Base first.** Every activity assumes base is up: it starts the drivers, battery telemetry and the Yellow Pad's driving.
+- **Base first.** Every activity assumes base is up: it starts the drivers, battery telemetry, the Yellow Pad's driving and speech output, so the robot can always speak. It listens only with `pad.launch.py`.
 - **Then one activity** on the robot, and `dm station` on the remote computer.
 - **`dm` refuses, and starts nothing,** for an option it doesn't know, a missing `MAP`, or the wrong computer.
 - **Each run command prints the `bl` line it runs.** `bl dome2 <file>` still works by hand, and `bl dome2 <file> --help` lists a file's arguments. Reach any of them through `dm` with `ARGS`: `dm explore MAP=kitchen ARGS="--foxglove True"`. Booleans take a value. Check the spelling: `bl` ignores an argument it doesn't know.
@@ -61,17 +61,20 @@ dm explore-start             # robot: start exploring. THE ROBOT MOVES
 |---|---|---|
 | Explore, all on the robot | `dm explore MAP=kitchen` (the camera is on, for low things; `LOW=0` turns it off) | `dm station` (to watch) |
 | Explore, steering around flat things too | `dm explore MAP=kitchen CLUTTER=1` | `dm station` |
-| Explore, saying what is going on | `dm explore MAP=kitchen VOICE=1` (the microphone is on too) | `dm station` |
+| Explore, saying what is going on | `dm explore MAP=kitchen VOICE=1` | `dm station` |
 | Explore, explorer on the remote | `dm explore MAP=kitchen ARGS="--explorer False"` | `dm station ARGS="--explorer True --map_name kitchen"` |
-| Map by hand, goals from rviz2 | `dm slam MAP=kitchen` (no explorer; the camera is on, and `LOW=0` turns the low marks off) | rviz2, "2D Goal Pose" |
+| Map by hand, goals from rviz2 | `dm slam MAP=kitchen` (no explorer; the camera is on with its detector off, and `LOW=0` turns the low marks off) | rviz2, "2D Goal Pose" |
+| Label-free discovery, goals from rviz2 | `dm discover MAP=kitchen` (as `dm slam`, plus dome_semantic's discovery and naming; **sends object crops to Roboflow**, `NAMES=0` does not) | rviz2, "2D Goal Pose" |
 | Drive on a saved map, goals from rviz2 | `dm nav2 MAP=kitchen` (set the pose first; the camera is on; `LOW=0` turns the low marks off) | `dm rviz`: 2D Pose Estimate, then 2D Goal Pose |
 | Semantic mapping | `dm semantic MAP=kitchen` | `dm station` (to drive) |
-| Yellow Pad buttons, with voice | `bl dome2 pad.launch.py` | `dm station` |
+| Voice commands, and the Yellow Pad's Status and Joke buttons | `bl dome2 pad.launch.py` | `dm station` |
 | Vision only | `bl dome2 dev.launch.py` | none |
 
 **`dm explore` doesn't start exploring by itself.** The explorer waits for a goal, which `dm explore-start` sends. `dm explore-start` then shows the progress; Ctrl-C there cancels the goal.
 
 **`dm slam` and the map.** It resumes `MAP` if it is saved, from the dock where that map began, else starts a new one, and says which. Save with `dm save-map` in a second terminal before Ctrl-C: the save at shutdown fails under a launch (dome_nav I30). `dm save-map` says whether the pose graph was saved, or that it heard nothing. The `.pgm` and `.yaml` are written just after and are not reported.
+
+**`dm discover`** treats the map as `dm slam` does. It names the objects: it starts dome_semantic's Roboflow model server on `127.0.0.1:8765`, which stops with the run. **A crop of each object goes to Roboflow over the internet**, and the server needs `ROBOFLOW_API_KEY` in the environment; without it `dm discover` starts nothing. `NAMES=0` runs without names and sends nothing. The run is kept for scoring in `~/.dome/discovery_runs/<MAP>`; if that folder already holds a run, `dm discover` starts nothing, so move it first. One run uses one object pipeline: `discover` or `semantic`, never both.
 
 **`dm nav2` reads the map and never changes it.** It needs `MAP.posegraph` and `MAP.data` in `~/.dome/slam_maps`, else it stops with one line. The robot is taken to be at the map's (0, 0), which is where odometry was zero (usually the last base start) and not where mapping began, until you set its pose in rviz2 ("2D Pose Estimate"); **a wrong or missing pose stays wrong with no warning**, so `dm nav2` reminds you every time. `dm rviz` (on the VM, `ROS_DOMAIN_ID=42 dm rviz` for the sim) opens `config/dome_nav.rviz`: the map, both costmaps, the global plan and the scan; no camera image.
 
@@ -124,13 +127,13 @@ bl dome2 base.launch.py
 ### What may run together
 
 - **One of `explore`, `semantic` and `dev` at a time.** `explore` and `semantic` both start slam; `semantic` and `dev` both start vision.
-- **`pad.launch.py` may run beside `explore` or `semantic`**, in a second terminal. Then don't give them `--voice`: `pad` already starts voice.
+- **`pad.launch.py` may run beside `explore` or `semantic`**, in a second terminal. That is what hears and acts on spoken commands, and answers the pad's buttons, while the robot maps.
 - **Not `pad` with `dev`:** both start control.
 - **Start the explorer on one computer only.**
 
 ### Driving
 
-The pad drives whenever base is up, in every activity. Its Status and Joke buttons need `pad.launch.py` as well.
+The pad drives whenever base is up, in every activity. Its Status and Joke buttons need `pad.launch.py` as well, as spoken commands do.
 
 **Only `twist_mux`, in base, publishes `/cmd_vel`.** Every source has its own input topic, and the highest priority that spoke in the last 0.5 s wins:
 
@@ -155,12 +158,16 @@ The pad drives whenever base is up, in every activity. Its Status and Joke butto
 | `--map_name <name>` | `explore`, `semantic`, `station` | none | The map slam saves and the explorer and semantic map record. Without it, a file that needs it starts nothing |
 | `--explorer` | `explore` | `True` | `False` leaves the explorer out, to run it on the remote computer |
 | `--explorer` | `station` | `False` | `True` starts the explorer on the remote computer |
-| `--map_name` and the rest | `navigate` | | `--map_name` (required, a saved map), `--low_obstacles`, `--floor_clutter`, `--voice`, `--foxglove`, `--sim_time`: as for `explore`. The camera always starts |
+| `--map_name` and the rest | `navigate` | | `--map_name` (required, a saved map), `--low_obstacles`, `--floor_clutter`, `--announcer`, `--foxglove`, `--sim_time`: as for `explore`. The camera always starts |
 | `--camera` | `explore` | `False` | `True` starts the camera alone (`dm slam` sets it) |
+| `--detector` | `explore` | `True` | `False` starts the camera with its can/cup detector off (`dm slam` and `dm discover` set it) |
 | `--goals` | `explore` | `explorer` | `person` gives Nav2 the tolerances for a goal set in rviz2 (0.25 m, 0.25 rad), in place of the explorer's (0.5 m, any heading). `dm slam` sets it |
 | `--low_obstacles` | `explore` | `False` | `True` (`dm explore`, `dm slam` and `dm nav2` set it unless `LOW=0`) starts the camera and marks things 4 to 30 cm high in Nav2's local costmap. The lidar sees nothing below about 17 cm |
 | `--floor_clutter` | `explore` | `False` | `True` (`CLUTTER=1`) starts the camera and marks flat things on the floor there |
-| `--voice` | `explore`, `semantic` | `False` | Adds voice input, speech output and spoken navigation announcements |
+| `--discovery` | `explore` | `False` | `True` starts the camera with detection off and dome_semantic's discovery unit (`dm discover` sets it) |
+| `--naming` | `explore` | `True` | With `--discovery`: start the model server and name the objects, which sends their crops to Roboflow. `False` (`NAMES=0`) does neither |
+| `--announcer` | `explore`, `semantic` | `False` | Adds spoken navigation announcements (`VOICE=1`) |
+| `--voice` | `base` | `True` | `False` leaves out speech output. It does not affect listening, which is in `pad.launch.py` |
 | `--foxglove` | `explore`, `semantic`, `pad`, `dev` | `False` | Adds the Foxglove bridge on port 8765 |
 | `--bluetooth` | `base` | `False` | Also starts `joy_node`, for a pad flashed with the BLE build |
 | `--viz`, `--llm`, `--pad` | `station` | `True` | `False` leaves that part out |
@@ -200,11 +207,11 @@ dome2 holds **one launch file per activity**, plus base and the driver bringup. 
 
 | File | Computer | Starts | `--map_name` |
 |---|---|---|---|
-| `base.launch.py` | robot | drivers, battery telemetry, Yellow Pad driving | no |
-| `explore.launch.py` | robot | slam, Nav2, explorer; the camera with `--camera`; `dm slam` runs it with no explorer | yes |
+| `base.launch.py` | robot | drivers, battery telemetry, Yellow Pad driving, speech output | no |
+| `explore.launch.py` | robot | slam, Nav2, explorer; the camera with `--camera`; `dm slam` runs it with no explorer; `dm discover` adds `--discovery` | yes |
 | `navigate.launch.py` | robot | slam_toolbox localization on a saved map, Nav2, vision | yes |
 | `semantic.launch.py` | robot | slam, vision, semantic map | yes |
-| `pad.launch.py` | robot | voice and the mission node, for the pad's Status and Joke buttons | no |
+| `pad.launch.py` | robot | voice input and the mission node: spoken commands and the pad's Status and Joke buttons | no |
 | `dev.launch.py` | robot | vision | no |
 | `station.launch.py` | remote | map view, LLM node, pad buttons | only with `--explorer True` |
 | `drivers.launch.py` | robot | the drivers alone; `base.launch.py` includes it | no |

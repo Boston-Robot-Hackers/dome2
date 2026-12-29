@@ -6,12 +6,13 @@
 
 | Step | Title | Status |
 |---|---|---|
-| TF18.0 | Check failure handling, settle the `--voice` name | not done |
-| TF18.1 | `voice` argument on `base.launch.py` | not done |
-| TF18.2 | Take voice out of `pad`, `explore` and `semantic` | not done |
-| TF18.3 | Spec and README | not done |
-| TF18.4 | Write the F18 test suite | not done |
+| TF18.0 | Check failure handling, settle the `--voice` name | done |
+| TF18.1 | `voice` argument on `base.launch.py` | done |
+| TF18.2 | Take voice out of `pad`, `explore` and `semantic` | done |
+| TF18.3 | Spec and README | done |
+| TF18.4 | Write the F18 test suite | done |
 | TF18.5 | Demo on the robot | not done |
+| TF18.6 | Base speaks only; `pad` listens (redoes TF18.1 to TF18.4) | done |
 
 ## TF18.0 — Check failure handling, settle the `--voice` name
 
@@ -26,6 +27,9 @@
 **No code before this step is approved.**
 
 **Test**: none — a check and a decision.
+
+**Done** (2026-12-28): `--announcer`; a voice node that exits does not stop
+base. See `../results/TF18-results.md`.
 
 ## TF18.1 — `voice` argument on `base.launch.py`
 
@@ -69,3 +73,23 @@ the EKF for "Failed to meet update rate" and note whether it is worse than
 before. Record the results in `process/04-tasks/results/TF18-results.md`.
 
 **Test**: manual only. It needs the robot, its microphone and its speaker.
+
+## TF18.6 — Base speaks only; `pad` listens
+
+**Added 2026-12-29.** The user: "i want the base always to be able to speak but
+listening and acting on commands can be enabled through a different launch."
+
+**Description**: Redoes parts of the steps above, which stay as the record of
+what was built first.
+
+- TF18.1: base includes `robot.launch.py` with `unit="speak"` (dome_voice F16).
+- TF18.2: `pad.launch.py` starts voice again, `unit="listen"`, with the mission
+  node. `explore`, `semantic` and `navigate` are unchanged.
+- TF18.3: README, spec, launch conventions and inventory say the same.
+- TF18.4: the include lists in `test_activity_launch.py`, plus a test that only
+  `pad` listens.
+
+**TF18.5 changes:** after a restart of `dome-base.service` only `speech_output`
+is up. Start `pad.launch.py` before speaking to the robot.
+
+**Test**: `test_activity_launch.py`.

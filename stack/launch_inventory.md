@@ -29,11 +29,11 @@ have none. dome2's section was brought up to date for F13 on 2026-12-05.
 |---|---|---|---|---|---|
 | `robot.launch.py` | Top level: included the chosen subsystems | `preset`, `options`, `map_name`, `sim_time` | 2026-11-16 | **Pass**: E1, E2a, E2c, E2d, `d b` in many runs | **delete** (2026-12-05, F13). Replaced by the activity files. |
 | `remote.launch.py` | Top level: the remote computer's subsystems | same | 2026-11-16 | **Pass**: F03, F04 on the VM | **delete** (2026-12-05, F13). Replaced by `station.launch.py`. |
-| `base.launch.py` | `drivers.launch.py`, `dome_telemetry`, `dome_pad` | `bluetooth` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
-| `explore.launch.py` | `dome_nav` slam, Nav2 and explorer; optionally the camera with `depth_cloud` or `floor_clutter` | `map_name`, `explorer`, `camera`, `goals`, `low_obstacles`, `floor_clutter`, `voice`, `foxglove`, `sim_time` | 2026-12-05 | Refusal without `--map_name` shown on the VM; not run on the robot yet (TF13.7) | **keep** (F13) |
-| `navigate.launch.py` | `dome_nav` slam_localize and Nav2 (goals `person`), `dome_vision_ros`; optionally `depth_cloud`, `floor_clutter` | `map_name`, `low_obstacles`, `floor_clutter`, `voice`, `foxglove`, `sim_time` | 2026-12-14 | Dry runs and include lists only; not run on the robot yet (F21 TF21.4, TF21.6) | **keep** (F21) |
-| `semantic.launch.py` | `dome_nav` slam, `dome_vision_ros`, `dome_semantic` | `map_name`, `voice`, `foxglove`, `sim_time` | 2026-12-05 | As `explore.launch.py` | **keep** (F13) |
-| `pad.launch.py` | `dome_voice`, `dome_mission` (was `dome_control`, `dome_voice` until 2026-12-17) | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
+| `base.launch.py` | `drivers.launch.py`, `dome_telemetry`, `dome_pad`, `dome_voice`'s `speak` unit | `bluetooth`, `voice` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
+| `explore.launch.py` | `dome_nav` slam, Nav2 and explorer; optionally the camera with `depth_cloud` or `floor_clutter`; with `discovery`, the camera with detection off and `dome_semantic`'s discovery unit, and unless `--naming False` its Roboflow model server, which sends object crops to Roboflow | `map_name`, `explorer`, `camera`, `detector`, `goals`, `low_obstacles`, `floor_clutter`, `discovery`, `naming`, `announcer`, `foxglove`, `sim_time` | 2026-12-05 | Refusal without `--map_name` shown on the VM; not run on the robot yet (TF13.7) | **keep** (F13) |
+| `navigate.launch.py` | `dome_nav` slam_localize and Nav2 (goals `person`), `dome_vision_ros`; optionally `depth_cloud`, `floor_clutter` | `map_name`, `low_obstacles`, `floor_clutter`, `announcer`, `foxglove`, `sim_time` | 2026-12-14 | Dry runs and include lists only; not run on the robot yet (F21 TF21.4, TF21.6) | **keep** (F21) |
+| `semantic.launch.py` | `dome_nav` slam, `dome_vision_ros`, `dome_semantic` | `map_name`, `announcer`, `foxglove`, `sim_time` | 2026-12-05 | As `explore.launch.py` | **keep** (F13) |
+| `pad.launch.py` | `dome_voice`'s `listen` unit, `dome_mission` (also `dome_control` until 2026-12-17; `speech_output` moved to base 2026-12-29, F18) | `foxglove` | 2026-12-05 | **Pass** on the robot, 2026-12-05 (then with `dome_pad` too; moved to base the same day) | **keep** (F13) |
 | `dev.launch.py` | `dome_vision_ros` (also `dome_control` until 2026-12-17) | `foxglove` | 2026-12-05 | Not run on the robot yet (TF13.7) | **keep** (F13) |
 | `station.launch.py` | `dome_viz` with drive arrows, `dome_voice`'s LLM node, `dome_pad`'s buttons, optionally `dome_nav`'s explorer | `viz`, `llm`, `pad`, `explorer`, `map_name`, `sim_time` | 2026-12-05 | Refusal shown on the VM; not run in full yet (TF13.7) | **keep** (F13) |
 | `vm_sim.launch.py` | Gazebo, the spawned robot, the bridge, `robot_state_publisher`, the laser frame, `sim_cmd_watchdog` | `world_name` | 2026-12-10 | Being built (F06) | **keep** (F06) |
@@ -103,7 +103,7 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `robot.launch.py` (was `semantic.launch.py`) | one unit: `semantic_map` (default) starts `semantic_map_node`; `discovery` starts `discovery_node` (F39). Plus a static `map → odom` TF if asked | `unit`, `map_name` (for `semantic_map`), `publish_every_n`, `static_map_odom` | 2026-12-21 | `semantic_map`: **Pass**, TF36.7 runs, `mon09`. `discovery`: tested against a fake launcher only | **keep**. No `remote.launch.py` (decided 2026-11-17). `discovery` is for `dm discover` (F26). |
+| `robot.launch.py` | was `semantic.launch.py`; one unit: `semantic_map` (default) starts `semantic_map_node`; `discovery` starts `discovery_node` (F39). Plus a static `map → odom` TF if asked | `unit`, `map_name` (for `semantic_map`), `publish_every_n`, `static_map_odom` | 2026-12-21 | `semantic_map`: **Pass**, TF36.7 runs, `mon09`. `discovery`: tested against a fake launcher only | **keep**. No `remote.launch.py` (decided 2026-11-17). `discovery` is for `dm discover` (F26). |
 
 ## dome_telemetry (1 file)
 
@@ -129,7 +129,7 @@ Added 2026-11-22 (F09), after the inventory above was taken. dome_pad was
 
 | File | Starts | Args | Last change | Status | Proposed |
 |---|---|---|---|---|---|
-| `robot.launch.py` | `voice_input`, `speech_output` | 5 args with `os.environ.get(...)` defaults | 2026-05-14 | **Fail**: E2b. `openwakeword` is missing and the voice board is out. | **keep but park**. It is the only voice launch file. Fix the defaults to literals. Re-test when the board is back. |
+| `robot.launch.py` | `voice_input`, `speech_output`; `--unit listen` or `speak` starts one (dome_voice F16) | `unit` | 2026-12-29 | Both nodes run on the robot (2026-11-20, dome_voice TF14). The units have not run on the robot yet (dome_voice TF16.3). | **keep**. base includes `speak`, `pad` includes `listen` (F18). |
 | `remote.launch.py` | `llm_node` (Whisper, Claude) | none | 2026-11-20 | New in dome_voice F14 | **keep**. The LLM command path's VM side; `voice` in dome2's `remote.launch.py`. |
 
 ## Summary of proposals

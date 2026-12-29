@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_makefile_forwarding.py — what dm's targets run, and what they refuse
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-12-06
-# Updated: 2026-12-17
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """Every run target is checked by dry run only: for real, the robot may move.
 
@@ -27,6 +27,7 @@ ROBOT_RUNS = (
     ("explore", "MAP=k"),
     ("semantic", "MAP=k"),
     ("slam", "MAP=k"),
+    ("discover", "MAP=k"),
     ("explore-start",),
 )
 VM_RUNS = (("station",), ("sim",), ("sim-go",), ("replay",), ("rviz",))
@@ -109,6 +110,7 @@ def test_other_targets_run_on_any_computer(make, run, mode):
         ("explore", "MAP=k", "WORLD=house"),  # another target's option
         ("semantic", "MAP=k", "LOW=1"),  # nothing there drives by Nav2
         ("slam", "MAP=k", "WORLD=house"),
+        ("discover", "MAP=k", "WORLD=house"),
         ("save-map", "MAP=k"),
         ("explore-start", "MAP=k"),
         ("backlog", "FOO=1"),
@@ -121,7 +123,7 @@ def test_option_the_target_does_not_take_is_refused(make, run):
     assert run[-1].split("=")[0] in refused.stderr
 
 
-@pytest.mark.parametrize("target", ["explore", "semantic", "slam"])
+@pytest.mark.parametrize("target", ["explore", "semantic", "slam", "discover"])
 def test_missing_map_is_refused(make, target):
     refused = make("-n", target)
     assert refused.returncode != 0
@@ -149,7 +151,9 @@ def test_activity_gets_the_map_and_options(make, target, default_marks):
     start = f"bl dome2 {target}.launch.py --map_name k{default_marks}"
     assert bl_line(make("-n", target, "MAP=k")) == start
     assert bl_line(make("-n", target, "MAP=k", "VOICE=0")) == start
-    assert bl_line(make("-n", target, "MAP=k", "VOICE=1")) == f"{start} --voice True"
+    assert (
+        bl_line(make("-n", target, "MAP=k", "VOICE=1")) == f"{start} --announcer True"
+    )
     passed_on = make("-n", target, "MAP=k", "ARGS=--foxglove True")
     assert bl_line(passed_on) == f"{start} --foxglove True"
 
@@ -170,7 +174,7 @@ def test_explore_passes_on_what_the_camera_should_mark(make):
 
 SLAM_START = (
     "bl dome2 explore.launch.py --map_name k --explorer False --camera True "
-    "--goals person"
+    "--goals person --detector False"
 )
 LOW_ON = "--low_obstacles True"
 
@@ -199,7 +203,7 @@ def test_slam_passes_on_clutter_voice_and_args(make):
         "VOICE=1",
         "ARGS=--foxglove True",
     )
-    expected = f"{SLAM_START} --floor_clutter True --voice True --foxglove True"
+    expected = f"{SLAM_START} --floor_clutter True --announcer True --foxglove True"
     assert bl_line(make(*run)) == expected
 
 
@@ -218,6 +222,47 @@ def test_help_lists_slam_and_save_map(make):
     lines = make("help").stdout.splitlines()
     assert any(line.startswith("  slam ") for line in lines)
     assert any(line.startswith("  save-map ") for line in lines)
+
+
+# --- dm discover ---
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        (),
+        ("LOW=0",),
+        ("LOW=0", "CLUTTER=1", "VOICE=1", "ARGS=--foxglove True"),
+    ],
+)
+def test_discover_is_slam_plus_discovery(make, options):
+    slam = bl_line(make("-n", "slam", "MAP=k", *options))
+    discover = bl_line(make("-n", "discover", "MAP=k", *options))
+    assert discover == slam.replace(
+        "--detector False", "--detector False --discovery True"
+    )
+
+
+def test_discover_names_unless_names_is_0(make):
+    assert "--naming" not in bl_line(make("-n", "discover", "MAP=k"))
+    assert "--naming" not in bl_line(make("-n", "discover", "MAP=k", "NAMES=1"))
+    off = bl_line(make("-n", "discover", "MAP=k", "NAMES=0"))
+    assert "--discovery True --naming False" in off
+
+
+def test_slam_takes_no_names_option(make):
+    assert make("-n", "slam", "MAP=k", "NAMES=0").returncode != 0
+
+
+def test_discover_says_whether_the_map_is_new_as_slam_does(make):
+    assert (
+        "python3 -m dome2.saved_maps slam k" in make("-n", "discover", "MAP=k").stdout
+    )
+
+
+def test_help_lists_discover(make):
+    lines = make("help").stdout.splitlines()
+    assert any(line.startswith("  discover ") for line in lines)
 
 
 # --- dm nav2 ---
@@ -255,7 +300,7 @@ def test_nav2_passes_on_clutter_voice_and_args(make, saved_map):
         "VOICE=1",
         "ARGS=--sim_time True",
     )
-    expected = f"{NAV2_START} --floor_clutter True --voice True --sim_time True"
+    expected = f"{NAV2_START} --floor_clutter True --announcer True --sim_time True"
     assert bl_line(make(*run)) == expected
 
 

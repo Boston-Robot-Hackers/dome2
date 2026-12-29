@@ -10,10 +10,12 @@ Feature: `process/03-features/notdone/F26-dm-discover.md`.
 
 | Step | Title | Status |
 |---|---|---|
-| TF26.0 | A `discovery` option in `explore.launch.py` | not started; waits on dome_vision F74 and dome_semantic TF39.4 |
-| TF26.1 | The `discover` target and its help text | not started |
-| TF26.2 | Run on the robot | not started |
-| TF26.3 | Tests | not started |
+| TF26.0 | A `discovery` option in `explore.launch.py` | done (2026-12-28): include list checked; not launched |
+| TF26.1 | The `discover` target and its help text | done (2026-12-28): `dm help` and dry run checked |
+| TF26.2 | Run on the robot | not started; needs the robot and a `colcon build` of dome2 |
+| TF26.3 | Tests | done (2026-12-28): full suite 460 passed, 7 skipped |
+| TF26.4 | Naming and the run folder | done (2026-12-28): tests without ROS nodes pass; not launched |
+| TF26.5 | `dm slam` with detection off | done (2026-12-28): tests without ROS nodes pass; not launched |
 
 ## TF26.0 — A `discovery` option in `explore.launch.py`
 
@@ -40,3 +42,28 @@ markers in RViz, no `/oak/detections`, no `target_*` frames.
 ## TF26.3 — Tests
 
 **Description**: Write the tests named above. The suite passes.
+
+## TF26.4 — Naming and the run folder
+
+**Description** (user, 2026-12-28): "it should run the model server, and
+default to the local ip address and do the naming".
+
+- `explore.launch.py` with `discovery` starts the Roboflow model server on
+  `127.0.0.1:8765` and passes that URL to the discovery unit. **Object crops go
+  to Roboflow.**
+- Without `ROBOFLOW_API_KEY` it starts nothing and says why.
+- `NAMES=0` (`--naming False`): no server, no URL, no key needed.
+- The run is kept in `~/.dome/discovery_runs/<MAP>` (lead's call, the user to
+  confirm). A folder that already holds a run is refused, since discovery would
+  overwrite its crops and object list.
+
+**Test**: what the launch file starts and includes, its two refusals, and the
+Makefile's `NAMES`.
+
+## TF26.5 — `dm slam` with detection off
+
+**Description** (user, 2026-12-28): `dm slam` starts the camera with its
+detector off, through `explore.launch.py --detector False`. Depth and colour
+images are still published, so the low marks work as before.
+
+**Test**: the include list with `detector` False, and the line `dm slam` runs.

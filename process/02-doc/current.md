@@ -32,7 +32,7 @@
 - **The items below are from 2026-12-17 and still stand.**
 - **F23 is built up to TF23.5.** `mission_node` (dome_mission) handles every `/intent`,
   now a typed message in the new `dome_mission_msgs`; dome2 starts it wherever it
-  starts voice; `pad` and `dev` no longer start dome_control. TF23.1 (announcement
+  starts voice input; `pad` and `dev` no longer start dome_control. TF23.1 (announcement
   heard) and TF23.2 (`line`, `square`) passed on the robot.
 - **Voice is on the keyword path for now** (user, 2026-12-17): `command_path: grammar`,
   wake word "hey marvin", in dome_voice's `config/voice.yaml`. It needs no VM. The
@@ -41,12 +41,16 @@
   in the VM's `dm station` log. To go back: `command_path: llm`, `wake_word: hey_jarvis`.
 - **FIRST NEXT (user): the voice test on the robot.** Keep the page's Stop in reach.
 
+Base must be up (it speaks). Then:
+
 ```bash
-# pi, terminal 1; the log must say "grammar path"
-dm explore MAP=<name> VOICE=1
-# pi, terminal 2: mission_node and voice_input must show dome_mission_msgs/msg/Intent
-ros2 topic info /intent -v | grep -E 'Node name|Topic type'
+dm explore MAP=<name>      # pi
+bl dome2 pad.launch.py     # pi
+ros2 topic info /intent -v | grep -E 'Node name|Topic type'      # pi
 ```
+
+  The `pad.launch.py` log must say "grammar path", and `mission_node` and
+  `voice_input` must show `dome_mission_msgs/msg/Intent`.
 
   Say "hey marvin", wait for the beep, then in turn: "status", "help", "left" (**the
   robot turns 90°**), "explore" and then "stop" (**the robot moves**).
@@ -92,7 +96,9 @@ TF23.6 needs a go. The order of features is `stack/backlog-rank.md` (`make backl
   (tests, spec, README).
 - **F20's demo, TF20.8**, on the robot and the VM: all that is left of `dm`
   as the front door (built 2026-12-12). The robot moves in it.
-- **F18**, voice in base (not to start yet; after F19).
+- **F18**, voice in base: built, not demoed (TF18.5). Changed 2026-12-29: base
+  only speaks, and `pad.launch.py` listens. Build `dome_voice` and `dome2`
+  together.
 - **F19**, launch files named for what they start, no `--unit`. Its make
   targets were done in F20; TF19.0's decisions are settled. Next: TF19.1.
 - **F16's demo, TF16.6**, on the VM — all that is left of `dm`.

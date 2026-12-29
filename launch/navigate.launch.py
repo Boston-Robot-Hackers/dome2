@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # navigate.launch.py — robot activity: drive to goals a person sets, on a saved map
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-14
-# Updated: 2026-12-17
+# Updated: 2026-12-29
 # Open Source Under MIT license
 #
 # Usage (base.launch.py must already be running):
 #   bl dome2 navigate.launch.py --map_name kitchen
 #   bl dome2 navigate.launch.py --map_name kitchen --low_obstacles True
-#   bl dome2 navigate.launch.py --map_name kitchen --voice True --foxglove True
+#   bl dome2 navigate.launch.py --map_name kitchen --announcer True --foxglove True
 """Start localization on a saved map, Nav2 and the camera on the robot.
 
 dome_nav's `slam_localize` unit puts slam_toolbox on the saved map in its
@@ -35,7 +35,7 @@ def navigate_launch(
     map_name: str = "",
     low_obstacles: bool = False,
     floor_clutter: bool = False,
-    voice: bool = False,
+    announcer: bool = False,
     foxglove: bool = False,
     sim_time: bool = False,
 ):
@@ -49,9 +49,9 @@ def navigate_launch(
         Also mark things 4 to 30 cm high from the camera's depth.
     floor_clutter : bool
         Also mark flat things on the floor from the camera's colour image.
-    voice : bool
-        Also start voice input, speech output, the mission node and the spoken navigation
-        announcements. Leave it False when pad.launch.py is running.
+    announcer : bool
+        Also start the spoken navigation announcements. base.launch.py's voice
+        speaks them.
     foxglove : bool
         Also start the Foxglove bridge on port 8765.
     sim_time : bool
@@ -68,9 +68,7 @@ def navigate_launch(
         bl.include("dome_nav", "robot.launch.py", unit="depth_cloud")
     if floor_clutter:
         bl.include("dome_nav", "robot.launch.py", unit="floor_clutter")
-    if voice:
+    if announcer:
         bl.include("dome_nav", "robot.launch.py", unit="announcer")
-        bl.include("dome_voice", "robot.launch.py")
-        bl.include("dome_mission", "robot.launch.py")
     if foxglove:
         bl.include("foxglove_bridge", "foxglove_bridge_launch.xml")

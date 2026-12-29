@@ -53,6 +53,10 @@ useful, not redundant, few enough to keep track of, and easy to remember.
   decide the computer.
 - What the nodes do does not change.
 
+> **Note, 2026-12-29:** dome_voice's `robot.launch.py` now takes `--unit listen`
+> or `speak` (dome_voice F16, for F18: base speaks, `pad` listens). Part 1
+> turns those two units into `listen.launch.py` and `speak.launch.py`.
+
 ### Part 2: dome2's activity files
 
 - They include the new files. `explore.launch.py` reads as a list: slam,

@@ -70,11 +70,11 @@ Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
 
 | File | Computer | Includes |
 |---|---|---|
-| `base.launch.py` | robot | `drivers.launch.py`, battery telemetry, pad driving |
-| `explore.launch.py` | robot | slam, Nav2, explorer; vision with `--camera` (F21: `dm slam` runs it with the explorer off) |
+| `base.launch.py` | robot | `drivers.launch.py`, battery telemetry, pad driving, speech output (dome_voice `speak`) |
+| `explore.launch.py` | robot | slam, Nav2, explorer; vision with `--camera` (F21: `dm slam` runs it with the explorer off and `--detector False`); discovery with `--discovery` (F26: `dm discover`), and with `--naming` (default) the model server, which sends object crops to Roboflow |
 | `navigate.launch.py` | robot | slam_toolbox localization on a saved map, Nav2, vision (F21: `dm nav2`) |
 | `semantic.launch.py` | robot | slam, vision, semantic map |
-| `pad.launch.py` | robot | voice, mission |
+| `pad.launch.py` | robot | voice input (dome_voice `listen`), mission |
 | `dev.launch.py` | robot | vision |
 | `station.launch.py` | remote | map view, LLM node, pad buttons |
 | `vm_sim.launch.py` | remote | the simulated robot in Gazebo (F06) |
@@ -85,8 +85,9 @@ Redone 2026-12-05 (F13). It replaces the two top-level launchers, their
 - **A new activity is a new file.** An optional part of an existing
   activity is a boolean argument on its file.
 - **Base runs first and once.** `base.launch.py` starts the drivers,
-  battery telemetry and the pad's driving (dome_pad's `robot.launch.py`),
-  and stays up. **No other file includes what base starts**, so activities
+  battery telemetry, the pad's driving (dome_pad's `robot.launch.py`) and
+  speech output (dome_voice's `speak` unit, F18),
+  and stays up. Voice input is not base's: `pad.launch.py` starts it. **No other file includes what base starts**, so activities
   can't start the drivers twice. The pad drives in every activity.
 - **Base includes only what always starts.** A failed include stops the
   whole launch, base's drivers with it.

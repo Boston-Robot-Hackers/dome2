@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_activity_launch — what each of dome2's launch files includes
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-12-05
-# Updated: 2026-12-17
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """Run each dome2 launch file's entry function against a recording stand-in.
 
@@ -39,15 +39,18 @@ REMOTE_EXPLORER = (
 MISSION = ("dome_mission", "robot.launch.py", {})
 VISION = ("dome_vision_ros", "robot.launch.py", {})
 SEMANTIC = ("dome_semantic", "robot.launch.py", {})
+VISION_NO_DETECTOR = ("dome_vision_ros", "robot.launch.py", {"detection": "false"})
 DEPTH_CLOUD = ("dome_nav", "robot.launch.py", {"unit": "depth_cloud"})
 FLOOR_CLUTTER = ("dome_nav", "robot.launch.py", {"unit": "floor_clutter"})
-SPEECH = ("dome_voice", "robot.launch.py", {})
+SPEAK = ("dome_voice", "robot.launch.py", {"unit": "speak"})
+LISTEN = ("dome_voice", "robot.launch.py", {"unit": "listen"})
 LLM = ("dome_voice", "remote.launch.py", {})
 PAD_BUTTONS = ("dome_pad", "remote.launch.py", {})
 VIZ = ("dome_viz", "remote.launch.py", {"teleop": True, "sim_time": False})
 FOXGLOVE = ("foxglove_bridge", "foxglove_bridge_launch.xml", {})
 
 ACTIVITY_FILES = ["explore", "navigate", "semantic", "pad", "dev", "station"]
+MAP_FILES = {"explore", "navigate", "semantic"}
 
 
 class RecordingLaunch:
@@ -55,10 +58,14 @@ class RecordingLaunch:
 
     def __init__(self):
         self.includes = []
+        self.processes = []
         self.shutdown_reasons = []
         self.errors = []
         self.logger = logging.getLogger("recording_launch")
         self.logger.error = self.errors.append
+
+    def process(self, cmd, name):
+        self.processes.append(cmd)
 
     def include(self, package, launch_file, **fixed_args):
         self.includes.append((package, launch_file, fixed_args))
@@ -76,8 +83,15 @@ def run_launch(monkeypatch, name: str, **launch_args) -> RecordingLaunch:
     return recording
 
 
-def test_base_includes_drivers_battery_and_pad(monkeypatch):
-    assert run_launch(monkeypatch, "base").includes == [DRIVERS, BATTERY, PAD]
+@pytest.mark.parametrize(
+    "launch_args, expected",
+    [
+        ({}, [DRIVERS, BATTERY, PAD, SPEAK]),
+        ({"voice": False}, [DRIVERS, BATTERY, PAD]),
+    ],
+)
+def test_base_includes(monkeypatch, launch_args, expected):
+    assert run_launch(monkeypatch, "base", **launch_args).includes == expected
 
 
 @pytest.mark.parametrize(
@@ -87,8 +101,8 @@ def test_base_includes_drivers_battery_and_pad(monkeypatch):
         ("explore", {"explorer": False}, [SLAM, NAV2]),
         (
             "explore",
-            {"voice": True},
-            [SLAM, NAV2, EXPLORER, ANNOUNCER, SPEECH, MISSION],
+            {"announcer": True},
+            [SLAM, NAV2, EXPLORER, ANNOUNCER],
         ),
         ("explore", {"foxglove": True}, [SLAM, NAV2, EXPLORER, FOXGLOVE]),
         (
@@ -131,14 +145,20 @@ def test_base_includes_drivers_battery_and_pad(monkeypatch):
         ),
         (
             "explore",
-            {"explorer": False, "goals": "person", "voice": True},
-            [SLAM, NAV2_FOR_A_PERSON, ANNOUNCER, SPEECH, MISSION],
+            {"explorer": False, "goals": "person", "announcer": True},
+            [SLAM, NAV2_FOR_A_PERSON, ANNOUNCER],
         ),
+        (
+            "explore",
+            {"explorer": False, "camera": True, "goals": "person", "detector": False},
+            [SLAM, NAV2_FOR_A_PERSON, VISION_NO_DETECTOR],
+        ),
+        ("explore", {"detector": False}, [SLAM, NAV2, EXPLORER]),
         ("semantic", {}, [SLAM, VISION, SEMANTIC]),
         (
             "semantic",
-            {"voice": True},
-            [SLAM, VISION, SEMANTIC, ANNOUNCER, SPEECH, MISSION],
+            {"announcer": True},
+            [SLAM, VISION, SEMANTIC, ANNOUNCER],
         ),
         ("semantic", {"foxglove": True}, [SLAM, VISION, SEMANTIC, FOXGLOVE]),
     ],
@@ -152,8 +172,8 @@ def test_mapping_activity_includes(monkeypatch, name, launch_args, expected):
 @pytest.mark.parametrize(
     "name, launch_args, expected",
     [
-        ("pad", {}, [SPEECH, MISSION]),
-        ("pad", {"foxglove": True}, [SPEECH, MISSION, FOXGLOVE]),
+        ("pad", {}, [LISTEN, MISSION]),
+        ("pad", {"foxglove": True}, [LISTEN, MISSION, FOXGLOVE]),
         ("dev", {}, [VISION]),
         ("dev", {"foxglove": True}, [VISION, FOXGLOVE]),
         ("station", {}, [VIZ, LLM, PAD_BUTTONS]),
@@ -192,7 +212,7 @@ def test_station_passes_sim_time_itself(monkeypatch):
     "name, launch_args",
     [
         ("explore", {}),
-        ("explore", {"voice": True, "foxglove": True}),
+        ("explore", {"announcer": True, "foxglove": True}),
         ("semantic", {}),
         ("station", {"explorer": True}),
     ],
@@ -216,8 +236,21 @@ def test_no_activity_starts_base(monkeypatch, name):
     if "map_name" in parameters:
         everything_on["map_name"] = "kitchen"
     includes = run_launch(monkeypatch, name, **everything_on).includes
-    for base_include in (DRIVERS, BATTERY, PAD):
+    for base_include in (DRIVERS, BATTERY, PAD, SPEAK):
         assert base_include not in includes
+
+
+@pytest.mark.parametrize("name", ["base", *ACTIVITY_FILES])
+def test_only_pad_listens(monkeypatch, name):
+    recording = run_launch(
+        monkeypatch, name, **({"map_name": "k"} if name in MAP_FILES else {})
+    )
+    units = [
+        args.get("unit")
+        for package, file_name, args in recording.includes
+        if (package, file_name) == SPEAK[:2]
+    ]
+    assert units == {"base": ["speak"], "pad": ["listen"]}.get(name, [])
 
 
 def test_explore_refuses_a_goals_value_it_does_not_know(monkeypatch):
@@ -247,14 +280,12 @@ SLAM_LOCALIZE = ("dome_nav", "robot.launch.py", {"unit": "slam_localize"})
             [SLAM_LOCALIZE, NAV2_FOR_A_PERSON, VISION, DEPTH_CLOUD, FLOOR_CLUTTER],
         ),
         (
-            {"voice": True, "foxglove": True},
+            {"announcer": True, "foxglove": True},
             [
                 SLAM_LOCALIZE,
                 NAV2_FOR_A_PERSON,
                 VISION,
                 ANNOUNCER,
-                SPEECH,
-                MISSION,
                 FOXGLOVE,
             ],
         ),
@@ -268,7 +299,7 @@ def test_navigate_includes(monkeypatch, launch_args, expected):
 
 def test_navigate_never_includes_slam_the_mapper_or_the_explorer(monkeypatch):
     recording = run_launch(
-        monkeypatch, "navigate", map_name="k", low_obstacles=True, voice=True
+        monkeypatch, "navigate", map_name="k", low_obstacles=True, announcer=True
     )
     units = {args.get("unit") for _, _, args in recording.includes}
     assert not units & {"slam", "explorer"}
@@ -287,3 +318,82 @@ def test_navigate_without_a_map_name_includes_nothing(monkeypatch):
     assert recording.includes == []
     assert recording.shutdown_reasons == ["nothing launched"]
     assert "--map_name" in recording.errors[0]
+
+
+SERVER_URL = "http://127.0.0.1:8765"
+
+
+@pytest.fixture
+def dome_folder(monkeypatch, tmp_path):
+    """An empty DOME_HOME, and a Roboflow key that is not a real one."""
+    monkeypatch.setenv("DOME_HOME", str(tmp_path))
+    monkeypatch.setenv("ROBOFLOW_API_KEY", "not-a-key")
+    return tmp_path
+
+
+def run_discovery(monkeypatch, **launch_args) -> RecordingLaunch:
+    return run_launch(
+        monkeypatch,
+        "explore",
+        map_name="kitchen",
+        explorer=False,
+        goals="person",
+        discovery=True,
+        **launch_args,
+    )
+
+
+def discovery_include(folder, **extra):
+    run_folder = str(folder / "discovery_runs" / "kitchen")
+    args = {"unit": "discovery", "run_folder": run_folder, **extra}
+    return ("dome_semantic", "robot.launch.py", args)
+
+
+def test_discovery_names_with_a_server_it_starts(monkeypatch, dome_folder):
+    recording = run_discovery(monkeypatch)
+    assert recording.includes == [
+        SLAM,
+        NAV2_FOR_A_PERSON,
+        VISION_NO_DETECTOR,
+        discovery_include(dome_folder, model_server_url=SERVER_URL),
+    ]
+    [command] = recording.processes
+    assert "dome_semantic.model_service.roboflow_models" in command
+    assert command[-4:] == ["--host", "127.0.0.1", "--port", "8765"]
+
+
+def test_discovery_without_naming_needs_no_key_and_no_server(monkeypatch, dome_folder):
+    monkeypatch.delenv("ROBOFLOW_API_KEY")
+    recording = run_discovery(monkeypatch, naming=False, low_obstacles=True)
+    assert recording.includes == [
+        SLAM,
+        NAV2_FOR_A_PERSON,
+        VISION_NO_DETECTOR,
+        discovery_include(dome_folder),
+        DEPTH_CLOUD,
+    ]
+    assert recording.processes == []
+
+
+def test_discovery_refuses_to_name_without_a_key(monkeypatch, dome_folder):
+    monkeypatch.delenv("ROBOFLOW_API_KEY")
+    recording = run_discovery(monkeypatch)
+    assert recording.includes == []
+    assert recording.processes == []
+    assert recording.shutdown_reasons == ["nothing launched"]
+    assert "ROBOFLOW_API_KEY" in recording.errors[0]
+
+
+@pytest.mark.parametrize("kept", ["objects.json", "names.jsonl"])
+def test_discovery_never_writes_over_a_run(monkeypatch, dome_folder, kept):
+    folder = dome_folder / "discovery_runs" / "kitchen"
+    folder.mkdir(parents=True)
+    (folder / kept).write_text("")
+    recording = run_discovery(monkeypatch)
+    assert recording.includes == []
+    assert recording.processes == []
+    assert str(folder) in recording.errors[0]
+
+
+def test_explore_without_discovery_starts_no_server(monkeypatch):
+    assert run_launch(monkeypatch, "explore", map_name="k").processes == []

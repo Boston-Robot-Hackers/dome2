@@ -13,10 +13,13 @@ on both the robot and the remote computer.
 - **Arguments are declared where they are used.** A file that needs
   `--map_name` checks it before it includes anything, and starts nothing
   without it.
-- **Base is a boot service.** `base.launch.py` (drivers, battery and the
-  pad's driving) is run on the robot by a systemd unit kept in this repo.
+- **Base is a boot service.** `base.launch.py` (drivers, battery, the
+  pad's driving and speech output, F18) is run on the robot by a systemd unit kept in this repo.
   No other launch file starts what base starts. The pad drives in every
   activity.
+- **The robot can always speak; it listens only when asked to.** Base runs
+  `speech_output`. `voice_input` and the mission node, which acts on what is
+  heard, start together from `pad.launch.py`.
 - **Base runs `twist_mux`, the only publisher of `/cmd_vel`** (F14). DOME
   nodes publish velocity on their own `/cmd_vel_<source>` topic, never on
   `/cmd_vel`. While `/stop` is true, only the stop's zeros get through.
@@ -39,7 +42,7 @@ on both the robot and the remote computer.
   `dm <target>`, and `dm help` lists them. `dm`, a shell function in
   `~/rosutils/ros2_dome_bashrc.bash`, runs dome2's Makefile from any
   directory.
-  - **Run targets:** `explore`, `explore-start`, `semantic`, `slam` and `nav2` on the robot (F21: `nav2` drives on a saved map, found by slam_toolbox's localization, with goals from rviz2 and a reminder to set the pose; `slam` is `explore.launch.py` with no explorer and the camera on; `save-map`, on either computer, saves its map and reports how the save ended); `station`,
+  - **Run targets:** `explore`, `explore-start`, `semantic`, `slam`, `discover` and `nav2` on the robot (F21: `nav2` drives on a saved map, found by slam_toolbox's localization, with goals from rviz2 and a reminder to set the pose; `slam` is `explore.launch.py` with no explorer and the camera on, its detector off; F26: `discover` is `slam` plus dome_semantic's label-free discovery, naming its objects through a model server it starts, which sends object crops to Roboflow (`NAMES=0` does not), and keeping the run in `~/.dome/discovery_runs/<MAP>`; `save-map`, on either computer, saves its map and reports how the save ended); `station`,
     `sim`, `sim-go`, `replay` and `rviz` (dome2's rviz config) on the VM. Each launch target is one `bl`
     line, echoed before it runs. The launch files still work with `bl`.
   - **A target refuses, with one line, and starts nothing** when an option is

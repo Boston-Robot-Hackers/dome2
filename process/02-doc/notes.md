@@ -112,6 +112,17 @@ Runs and measurements are in `process/04-tasks/results/TF06-results.md`.
 - **twist_mux sends no zero when the lock turns on**, and **a restarted
   twist_mux starts unlocked**: the map page's bridge sends the zeros and
   republishes `/stop` once a second while stopped.
+- **The base stops by itself when `/cmd_vel` falls silent** (measured
+  2026-12-30). The firmware zeroes the motors once no command has come for
+  200 ms (`~/linorobot2_hardware/firmware/src/firmware.cpp:202`). In one
+  in-place turn at 0.3 rad/s through `/cmd_vel_control`, ended with no zero
+  sent, `/odom/unfiltered` held full rate for about 380 ms and read zero
+  512 ms after the last command. So a source that dies costs about half a
+  second of travel; the stop's zeros skip the 200 ms wait. Not measured: a
+  straight run, a higher speed, or how fast the base stops on a zero. The probe is
+  `~/ros2_ws/review/probes/r6_cmd_timeout.py`. **This is the one place that
+  says it**; older files that say the base keeps its last command are wrong
+  for the real robot (only Gazebo's diff drive does that).
 - **The Pi needs `ros-kilted-twist-mux`** (apt). Without it base fails to
   start, drivers included.
 

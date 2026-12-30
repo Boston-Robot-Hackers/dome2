@@ -27,6 +27,12 @@ inputs and recorded `/cmd_vel`.
 
 - **The stop zeros are needed.** twist_mux sends nothing itself when the lock
   turns on; without them the base keeps its last command.
+
+  *Correction, 2026-12-30:* the last clause is wrong for the real robot. This
+  test watched twist_mux's output, not the base. Measured since: the firmware
+  stops the base about half a second after the last `/cmd_vel`
+  (`process/02-doc/notes.md`, *The velocity gate*). The zeros are still
+  wanted, because they skip the firmware's 200 ms wait.
 - **Priorities and the lock work as settled.** An input passes the lock only if
   its priority is above the lock's (the code masks `priority < lock`).
 - **A restarted twist_mux forgets a stop.** Restarting base (a pull, `make

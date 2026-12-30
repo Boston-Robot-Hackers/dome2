@@ -3,6 +3,11 @@
 Archived entries from `current.md`'s Recent completions, oldest work moved
 here to keep `current.md` focused on what's recent and relevant.
 
+- 2026-12-30: **Review follow-up R64.** The statements that the base keeps its last
+  command were wrong for the real robot and are corrected; the measurement is in
+  `notes.md`.
+- 2026-12-28: **F26, `dm discover`, built** and run on the robot the next day; status
+  in `TF26`. `dm slam` starts the camera with detection off (TF26.5).
 - 2026-12-17: **F23 up to TF23.5: one handler of `/intent`.** TF23.0's decisions
   recorded in dome_mission's F08 and TF08. `/intent` is a typed message in the new
   package `dome_mission_msgs`; `mission_node` handles all of it: a stop that cancels

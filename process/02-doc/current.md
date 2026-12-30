@@ -2,21 +2,22 @@
 
 ## Open
 
-### Status when we left off (2026-12-20, from the dome_semantic session)
+### Status when we left off (2026-12-30, review follow-up)
 
-- **Filed F26, `dm discover`** (user's go-ahead; not built): one command
-  for a dome_semantic F39 discovery run, with dome_vision's detection off
-  (dome_vision F74, built). Waits on dome_semantic TF39.4's launch unit.
-  Open for the user: should `dm slam` also start the camera with
-  detection off?
-- **Until it exists, a discovery run by hand** must keep something reading
-  the small depth info; fixed in dome_vision F74, so: `bl dome2
-  explore.launch.py --map_name <new> --explorer False --goals person`,
-  then `bl dome_vision_ros robot.launch.py --detection false`.
-- **Left uncommitted, not this session's:** `stack/backlog-rank.md` (F39
-  placed first) and `process/02-doc/design-object-discovery.md`.
-- **Seen 2026-12-20 20:44:** Nav2's controller_server lost its heartbeat
-  (4 s) and Nav2 shut down; once, not filed.
+- **A review of the whole stack is being worked through, one item at a time.**
+  The checklist is `~/ros2_ws/review/RECOMMENDATIONS.md` (R1 to R65); that
+  folder is on the Pi only, in no repo. Next is R13's import test in dome2,
+  proposed and not approved.
+- **Decided (user, 2026-12-30):** the dome_control CLI is deprecated; the
+  can/cup detector is deprecated and discovery is the product; a stop holds
+  until it is released by hand, and only a base restart starts released (R21
+  builds it; not started).
+- **Measured on the robot:** the base stops by itself about 0.5 s after the
+  last `/cmd_vel` (`notes.md`, *The velocity gate*).
+- **On the Pi, still to build:** `dome_vision_ros` first, then
+  `cbp -c dome_semantic`. `cbp -c` is a clean build, new in `~/rosutils` and
+  not committed there.
+- **Left uncommitted, not this session's:** `stack/backlog-rank.md` (D22, D24).
 
 ### Status 2026-12-18
 
@@ -66,7 +67,7 @@ ros2 topic info /intent -v | grep -E 'Node name|Topic type'      # pi
   ROS discovery off. **The other packages' node tests have not been checked for this:**
   do not run a test suite while a stack is up.
 - **Stale installed launch files on the Pi:** `mission_explore` and `robot_explore`
-  stay in `~/ros2_ws/install` until those `install/` directories are cleared.
+  stay in `~/ros2_ws/install` until those `install/` directories are cleared (`cbp -c`).
 - **dome_mission's literate docs were rewritten**; `LOCATE_START` and the `LOCATING`
   state are removed (user). The Pi needs `colcon build --packages-select dome_mission`.
 - The whole-stack review's cleanup is **F24**, not approved. A USB Wi-Fi dongle is
@@ -152,6 +153,8 @@ TF23.6 needs a go. The order of features is `stack/backlog-rank.md` (`make backl
 
 ### Open issues
 
+- Not filed: on 2026-12-20 Nav2's controller_server lost its heartbeat (4 s) and
+  Nav2 shut down; seen once.
 - I01: wheel/EKF odometry drifts a lot (`map → odom` reached about 1 m).
   Medium; next is a calibration drive, which no longer waits on I02.
 - I03: `dm explore` starts a second stack while one runs; spoiled `low4`.

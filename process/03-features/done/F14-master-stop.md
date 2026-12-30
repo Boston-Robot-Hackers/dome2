@@ -48,7 +48,10 @@ graph LR
   is true. It is twist_mux's own *lock* mechanism.
 - **Stopping sends zeros** (user, 2026-12-05). Blocking new commands is not
   enough: the base would keep its last velocity until something else
-  stopped it. So the moment Stop is pressed, a zero `Twist` reaches
+  stopped it. (*Correction, 2026-12-30:* the firmware stops it about half a
+  second after the last command, measured; see `process/02-doc/notes.md`,
+  *The velocity gate*. The zeros skip its 200 ms wait.) So the moment
+  Stop is pressed, a zero `Twist` reaches
   `/cmd_vel`. It goes through twist_mux on one more input, `/cmd_vel_stop`,
   whose priority is **above** the lock, so the lock never blocks it. Only
   the stop control publishes there, and only zeros: a burst of a few over

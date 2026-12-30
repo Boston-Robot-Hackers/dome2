@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # drive_pattern — drives a test pattern and compares it with /odom
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-17
-# Updated: 2026-12-17
+# Updated: 2026-12-30
 # Open Source Under MIT license
 """What `dm pattern` runs on the robot, with base up. **The robot moves.**
 
@@ -11,10 +11,13 @@ It publishes on `/cmd_vel_control`, one of `twist_mux`'s inputs, so the master
 stop, the pad and the page's arrows all outrank it. `pattern_moves` decides the
 moves; this plays them and prints the motion commanded beside `/odom`'s.
 
-**It always ends by sending zeros.** The base keeps its last command when
-nothing follows it (F14), so Ctrl-C, a kill and a lost terminal all count as a
-normal stop here, and rclpy's own signal handling, which would close the
-publisher first, is off. Only `kill -9` gets past this.
+**It always ends by sending zeros.** They tell the base to stop without
+waiting for its firmware's timeout, which leaves the robot moving for about
+half a second after the last command (measured 2026-12-30;
+`process/02-doc/notes.md`, *The velocity gate*). So Ctrl-C, a kill and a lost terminal all count as a normal
+stop here, and rclpy's own signal handling, which would close the publisher
+first, is off. After `kill -9` no zeros go out and the firmware's stop is all
+there is.
 
 **It refuses to start** while the master stop is on, while Nav2 is up (this
 outranks Nav2 in `twist_mux`), or without base.

@@ -5,9 +5,9 @@
 - **Open** questions come first, oldest first. *Blocks* says what cannot go ahead until the answer comes, or "Nothing".
 - **Answered** ones follow, in number order, each with the answer and its date.
 - A question moves from the first table to the second when it is answered. Nothing is deleted.
-- **Ids are this repo's own, from D1** (user, 2026-12-30). An id is never reused. **The next id is D24.** A decision in another repo's list is written with the repo: "dome2 D5".
+- **Ids are this repo's own, from D1** (user, 2026-12-30). An id is never reused. **The next id is D25.** A decision in another repo's list is written with the repo: "dome2 D5".
 
-**A trial (2026-12-30).** Every DOME repo with a `process/` folder has this file. Whether it becomes the rule in `.claude/process.md` is dome_semantic D74.
+**The rule** is in `.claude/process.md`, under *decisions for the user* (user, 2026-12-30).
 
 **Also here, dome2 being the lead repo:** questions that span repos, those about the robot as a whole, about `dome_data` (dome2 F27) and about the j3 kit.
 
@@ -15,12 +15,13 @@
 
 Not yet gathered here: questions that sit as prose in this repo's `current.md` or feature files without an id.
 
-## Open (2)
+## Open (3)
 
 | Id | Asked as | Asked | Question | Repo | Recommended | Blocks |
 |---|---|---|---|---|---|---|
 | D20 | D57 | 2026-12-29 | `dm discover` records a bag of each run into the run folder, so a live run can be replayed and scored | dome2 | No recommendation; the cost on the Pi is unmeasured | Replaying and scoring a live `dm discover` run: `disc4` had no bag and could not be scored |
 | D22 | D63 | 2026-12-30 | Commit the rank file change in dome2 (F43's block deleted, F39's "Now" rewritten), without pushing? | dome2 | Yes | Nothing. dome2 has one uncommitted file until then |
+| D24 | | 2026-12-30 | dome_semantic F39 is closed and still first in the rank file `stack/backlog-rank.md`, so the backlog prints a `CHECK`. Delete its block? And should dome_semantic F45 (the hard cases F39 left open; nothing approved in it) be ranked, and where? | dome2 | Delete the block. No recommendation on ranking F45: it is the user's order | Nothing; the backlog prints a `CHECK` until then |
 
 ## Answered (21 rows)
 
